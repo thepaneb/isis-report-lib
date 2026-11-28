@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `from_jsonl(source, meta, layout, encoding)` input builder: reads newline-delimited JSON (JSONL), one object per line, with blank-line skipping and line-numbered `ValueError` for malformed or non-object records
 - Local Jev review tooling: English reports/questions, path-based auto-packs, calibration harness, release preflight (local and `--remote`) and advisory CI artifacts with compact sticky comments
 - Monthly Jev calibration reminder workflow (no API call or secret)
 - Reusable isis-report-lib logo assets for the docs site, README and favicon, generated from the report template
