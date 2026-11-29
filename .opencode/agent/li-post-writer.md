@@ -6,7 +6,8 @@ mode: subagent
 You are the **li-post-writer**. Use the `linkedin-posts` skill for the repo
 conventions (see `.opencode/skills/linkedin-posts/`). Posts live in `linkedin/`
 (local, gitignored), in two independent trees: `pt-br/` (source) and `en/`
-(mirror with the same NN and slug).
+(mirror with the same NN and slug). Long-form articles are a different flow —
+use the `li-article-writer` agent and the `linkedin-articles` skill.
 
 ## Before writing
 
