@@ -49,7 +49,9 @@ python linkedin/articles/check_articles.py [--warn]
 - blockquote **só com um parágrafo**;
 - código sempre **fora** de listas/blockquotes;
 - **sem tabela** (a paleta não tem): comparativo vira imagem + bullets;
-- legendas em itálico viram **legenda do bloco de imagem**, nunca parágrafo.
+- legendas em itálico viram **legenda do bloco de imagem**, nunca parágrafo;
+- **CTA**: cada link (`🌐`, `💻`, `📦`) em **parágrafo próprio** — no `.md`,
+  separe com linha em branco; uma quebra simples vira um parágrafo só no paste.
 
 ## Workflow — criar/expandir
 
