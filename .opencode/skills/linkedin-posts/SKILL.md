@@ -10,6 +10,9 @@ compatibility: opencode
 nunca commitar. Existem **duas árvores independentes**: `pt-br/` (fonte) e
 `en/`. O mesmo post existe nos dois lados com o **mesmo NN e slug**.
 
+Artigos nativos (long-form) são outro fluxo: `linkedin/articles/`, skill
+**`linkedin-articles`**, publicação manual e fora desta fila.
+
 ## Estrutura
 
 ```
