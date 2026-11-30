@@ -311,6 +311,10 @@ Build a payload from JSON Lines: each line must be a JSON object.
 - `meta` and `layout` are merged into the resulting payload the same way
   `from_json` does.
 
+Input builders are synchronous by design (like `from_csv` and
+`from_json`): they parse local data and do not use the event loop or
+the browser.
+
 ### `payload_schema`
 
 ```python
