@@ -1,0 +1,80 @@
+# ADR-0002: Native Rust core - deferred
+
+- **Status:** Deferred
+- **Date:** 2026-11-30
+- **Related:** [roadmap](../ROADMAP.md), [standards section 3.4](../STANDARDS.md)
+
+## Context
+
+The library already reuses foreign cores: Chromium (C++) through Playwright,
+`cryptography` (Rust), and `MarkupSafe` (C). A future Rust extension could
+accelerate the tabular engine (`layout.py` aggregates/sort/`$print_when`/
+`running_balance` and `crosstab.py` pivots) or the XLSX writer, but the current
+evidence does not justify it:
+
+- `bench/bench.py --check` is a **smoke gate**: 300 rows, 5 orders, 2 repeats,
+  with budgets of 2s/1s/3s/12s (HTML/CSV/XLSX/PDF). It cannot expose a 1M-row
+  bottleneck.
+- The recorded baseline is 3,000 rows: render 0.55s, CSV 0.53s, XLSX 1.8s.
+- The 1M-record / 64 MiB quota is a **DoS cap**, not a performance target.
+- The stated "adapters first" step (Arrow/Polars/DuckDB) is input
+  compatibility; it does not accelerate the library's internal Python loops
+  unless the pipeline itself starts using Arrow/Polars. That is a separate
+  architectural decision.
+- A Rust core is expensive to own: PyO3/maturin, wheels for Python 3.11-3.15
+  across Linux/macOS/Windows, `cargo-audit`, hash-pinned toolchain,
+  reproducible multi-platform wheels, SBOM, a pure-Python fallback and parity
+  for `None`-last, `median`/`distinct` and determinism.
+
+The project's current constraint is adoption, not CPU throughput.
+
+## Decision
+
+- **Do not add a Rust core now.** Keep `layout.py`, `crosstab.py` and the XLSX
+  writer in Python.
+- **Measure before optimizing.** Add a realistic benchmark (100k and 1M rows,
+  with phase timings for shaping, aggregation, rendering and export) before
+  discussing a native rewrite. Do not gate CI on the large benchmark; use it
+  for decisions.
+- **Optimize Python first.** Look for repeated scans, uncached medians,
+  `itertools`/`bisect` opportunities and avoidable materialization.
+- **Consider optional Arrow/Polars for internal compute only if the benchmark
+  proves the tabular engine is the bottleneck.** It must remain optional and
+  keep the pure-Python path.
+- **Keep `.toon` and `formatting.py` in Python.** Payloads are small and
+  Babel/CLDR fidelity is a higher risk than the parser's speed.
+- **Revisit only on a trigger** (below), not because the rewrite is
+  technically possible.
+
+## If a trigger fires
+
+Shape a separate `isis-report-core` crate (`PyO3`/`maturin`) behind an optional
+`[core]` extra, with a pure-Python fallback. Gate it with:
+
+- parity tests (Hypothesis + the fuzz corpus) and the existing `bench_budgets`;
+- no semantic change (`None`-last, `median`/`distinct`, determinism);
+- the supply-chain gate in [STANDARDS section 3.4](../STANDARDS.md):
+  `cargo-audit`, hash-pinned Rust toolchain, reproducible wheels and SBOM.
+
+## Consequences
+
+- No native build matrix or second implementation today.
+- Performance work stays in Python or in optional, reversible dependencies.
+- The roadmap keeps a short "evaluated, not committed" note instead of a
+  full design.
+
+## Alternatives considered
+
+- **Rust core now.** Rejected: no measured bottleneck and high maintenance /
+  supply-chain cost.
+- **Mandatory Polars/Arrow.** Rejected: a heavy dependency for all users,
+  including HTML/XLSX/CSV-only installs.
+- **Cython.** Rejected for now: still a native build, with less ecosystem
+  leverage than PyO3 and no clear win over Python optimizations.
+
+## Revisit triggers
+
+- a realistic 100k/1M-row benchmark exceeds the agreed budget for two
+  consecutive releases;
+- recurring user reports of latency or memory on real payloads;
+- a customer or integration requires a native extension.

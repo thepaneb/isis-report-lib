@@ -21,6 +21,7 @@ nav = [
   { "Security model (ASVS)" = "ASVS.md" },
   { "Contributing" = "contributing.md" },
   { "Roadmap" = "ROADMAP.md" },
+  { "ADRs" = "adr/index.md" },
   { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
   { "Security policy" = "security.md" },
 ]

@@ -21,14 +21,20 @@ and GHCR image, followed by 0.17.0 with the security redaction, AI governance
 and safe text export (see [Done](#done-2026-11-27)); distribution is now the
 main constraint and is tracked under Adoption below.
 
+**Update (2026-11-30):** `from_jsonl` landed; Dependabot alerts/security
+updates are enabled and the two Semgrep alerts are fixed. Planning details for
+PDF backends, Playwright enrichment and the native core moved to
+[ADRs](adr/index.md).
+
 ### Adoption
 - **Distribution (in progress)** — 0.17.0 is out; the distribution kickoff used
-  0.16.0. Published: r/coolgithubprojects post + first comment, and the 0.16.0
-  LinkedIn posts in EN and PT-BR. Submitted: PyCoder's Weekly, the Console.dev
-  beta pitch and the Python Bytes news item. Scheduled: Hacker News
-  (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both citing
-  0.17.0. Pending: Python Weekly (curator contact), Lobsters (invitation-only)
-  and awesome lists (deferred until 1.0/traction).
+  0.16.0. Published: r/coolgithubprojects post + first comment, and the
+  0.16.0/0.17.0 LinkedIn posts in EN and PT-BR. The first native article is
+  scheduled for 2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's
+  Weekly, the Console.dev beta pitch and the Python Bytes news item. Scheduled:
+  Hacker News (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both
+  citing 0.17.0. Pending: Python Weekly (curator contact), Lobsters
+  (invitation-only) and awesome lists (deferred until 1.0/traction).
   The GitHub Action, Dockerfile, Discussions and starter issues are done (see
   [Done](#done-2026-11-26)).
 
@@ -38,11 +44,24 @@ main constraint and is tracked under Adoption below.
 
 ### 1.0 — packaging and contract
 - **Playwright as an optional `[pdf]` extra** so HTML/XLSX/CSV users do not
-  download a browser. Breaking change; schedule it with 1.0.
+  download a browser. Breaking change; schedule it with 1.0. Shape: `pyproject`
+  moves `playwright` to `[pdf]`; `pdf.py` imports it lazily with an
+  install-hint `ImportError`; `prepare_report`/export stay browser-free.
 - **Support/deprecation policy** — last two minors, Python 3.11+, one-minor
   warning before removal.
 - **CI smoke on Windows/macOS** (currently Ubuntu only) and
   `Development Status :: 5 - Production/Stable`.
+
+### PDF engine
+- **0.18 — Playwright fidelity** — `print_background` (default on), `scale`,
+  `page_ranges`, explicit width/height, hardening, redacted render logs and a
+  configurable timeout. Scope and exclusions in
+  [ADR-0003](adr/0003-playwright-pdf.md).
+- **Backends** — Chromium stays the default; a second backend is an experiment
+  behind an optional extra, never a mandatory dependency. See
+  [ADR-0001](adr/0001-pdf-backends.md).
+- **Native core** — evaluated and deferred; no Rust crate now. Triggers and
+  alternatives in [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
 Hypothesis property tests + mutation testing; RTL (`meta.direction`);
