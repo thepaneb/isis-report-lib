@@ -22,9 +22,9 @@ and safe text export (see [Done](#done-2026-11-27)); distribution is now the
 main constraint and is tracked under Adoption below.
 
 **Update (2026-11-30):** `from_jsonl` landed; Dependabot alerts/security
-updates are enabled and the two Semgrep alerts are fixed. Planning details for
-PDF backends, Playwright enrichment and the native core moved to
-[ADRs](adr/index.md).
+updates are enabled and the two Semgrep alerts are fixed. The Windows/macOS PDF
+smoke is now advisory in CI. Planning details for PDF backends, Playwright
+enrichment and the native core moved to [ADRs](adr/index.md).
 
 ### Adoption
 - **Distribution (in progress)** — 0.17.0 is out; the distribution kickoff used
@@ -49,8 +49,9 @@ PDF backends, Playwright enrichment and the native core moved to
   install-hint `ImportError`; `prepare_report`/export stay browser-free.
 - **Support/deprecation policy** — last two minors, Python 3.11+, one-minor
   warning before removal.
-- **CI smoke on Windows/macOS** (currently Ubuntu only) and
-  `Development Status :: 5 - Production/Stable`.
+- **`Development Status :: 5 - Production/Stable`** once the Windows/macOS
+  PDF smoke has a few green runs (the smoke job is advisory in CI, not part of
+  `gate` yet).
 
 ### PDF engine
 - **0.18 — Playwright fidelity** — `print_background` (default on), `scale`,
@@ -76,6 +77,17 @@ Future (only with demand): a `data` pack (determinism/locale/rounding/mutation)
 and an `async` pack (cancellation/timeouts/browser lifecycle); add them only if
 recurring findings justify the extra passes and calibration. Also consider a
 CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
+
+## Done (2026-11-30)
+
+- **`from_jsonl`** - newline-delimited JSON input builder with line-numbered
+  validation and the docs/API reference updated; closes #91.
+- **Security hardening** - Dependabot alerts/security updates enabled; the
+  Semgrep SARIF upload now drops in-source suppressions, closing #122/#125.
+- **Roadmap hygiene** - PDF backends, Playwright enrichment and the native core
+  moved to [ADRs](adr/index.md); the roadmap now tracks decisions, not designs.
+- **Windows/macOS PDF smoke** - CI renders a real PDF on both OSes (Python
+  3.14, Chromium without `--with-deps`); advisory until the matrix stabilizes.
 
 ## Done (2026-11-27)
 
