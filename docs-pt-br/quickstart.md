@@ -4,8 +4,9 @@ Crie relatórios tabulares em PDF a partir de um dicionário Python ou de um
 arquivo `.toon` compacto. Esta página cobre apenas o caminho da instalação ao
 primeiro PDF; a tabela completa de parâmetros está no README do projeto.
 
-> **Nota:** esta é uma página PT-BR isolada. A documentação completa — guia,
-> galeria, referência da API, changelog e políticas — é mantida em inglês.
+> **Nota:** esta é a documentação PT-BR. O guia completo, a galeria e a
+> referência da API estão em inglês por enquanto; o seletor de idioma no topo
+> alterna entre os sites.
 
 ## Instalação
 
@@ -82,7 +83,8 @@ navegador.
 
 ## Próximos passos
 
-- Veja saídas reais na [Galeria](../gallery.md).
-- Consulte assinaturas e docstrings na [Referência da API](../api.md).
+- Veja saídas reais na [Galeria](gallery.md).
+- Consulte assinaturas e docstrings na [Referência da API](https://thepaneb.github.io/isis-report-lib/api/).
 - Para agrupamentos, assinatura, limites de segurança e todas as opções de
-  `meta`, `layout` e `data`, leia o guia do usuário e o README do projeto.
+  `meta`, `layout` e `data`, leia o [guia do usuário](guide.md) e o
+  [README do projeto](https://github.com/thepaneb/isis-report-lib#readme).

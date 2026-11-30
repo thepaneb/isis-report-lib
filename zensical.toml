@@ -12,7 +12,6 @@ repo_name = "thepaneb/isis-report-lib"
 
 nav = [
   { "Home" = "index.md" },
-  { "Guia rápido (PT-BR)" = "pt-br/quickstart.md" },
   { "User guide" = "guide.md" },
   { "Gallery" = "gallery.md" },
   { "Comparison" = "comparison.md" },
@@ -88,6 +87,12 @@ media = "(prefers-color-scheme: dark)"
 scheme = "slate"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
+
+[project.extra]
+alternate = [
+  { name = "English", link = "/isis-report-lib/", lang = "en" },
+  { name = "Português (BR)", link = "/isis-report-lib/pt-br/", lang = "pt-BR" },
+]
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"

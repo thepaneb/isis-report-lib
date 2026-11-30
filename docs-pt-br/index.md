@@ -1,0 +1,43 @@
+# isis-report-lib
+
+Relatórios tabulares em PDF a partir de Python — layouts hierárquicos,
+renderização Jinja2 e Playwright. Uma chamada para transformar dados em um
+documento pronto para impressão: síncrono ou assíncrono, a partir de um
+dicionário Python ou de um arquivo `.toon` compacto.
+
+[PyPI](https://pypi.org/project/isis-report-lib/) · [Código](https://github.com/thepaneb/isis-report-lib) · [Releases](https://github.com/thepaneb/isis-report-lib/releases) · [Wiki](https://github.com/thepaneb/isis-report-lib/wiki)
+
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17047/badge)](https://www.bestpractices.dev/projects/17047)
+
+> **Porta PT-BR.** O guia completo, a galeria e a referência da API estão em
+> inglês por enquanto. Use o seletor de idioma no topo para alternar entre os
+> sites; os atalhos abaixo levam à documentação completa quando necessário.
+
+## Comece aqui
+
+- [Guia rápido](quickstart.md) — do `pip install` ao primeiro PDF.
+- [Guia do usuário](guide.md) — visão geral dos conceitos e atalho para o guia completo.
+- [Galeria](gallery.md) — saídas reais e atalho para a galeria completa.
+- [Referência da API](https://thepaneb.github.io/isis-report-lib/api/) — assinaturas e docstrings (em inglês).
+
+## O que faz
+
+- **Layouts hierárquicos** — grupos aninhados viram seções; listas filhas viram tabelas.
+- **JSON ou `.toon`** — passe um dicionário/`ReportPayload` ou um documento `.toon` compacto.
+- **Templates Jinja2** — incluídos no pacote; aponte `template_dir` para o seu diretório para sobrescrever o layout ou reutilizar macros.
+- **Quatro saídas** — PDF, XLSX (com gráficos nativos), CSV e HTML, a partir do mesmo payload.
+- **PDF via Playwright** — o Chromium renderiza o documento final. A API síncrona abre/fecha o navegador por chamada; a assíncrona reutiliza um pool.
+- **Síncrono e assíncrono** — `generate_pdf`, `agenerate_pdf` e `render_html` para o HTML intermediário (sem navegador).
+- **Máscaras por locale** — `str`, `int`, `float`, `date`, `percent`, `currency` e `bool` via Babel/CLDR.
+
+## Instalação
+
+```bash
+pip install isis-report-lib
+playwright install chromium   # necessário para gerar PDFs
+```
+
+> Depois de atualizar o `playwright`, reinstale o navegador: cada versão fixa
+> uma build específica do Chromium.
+
+O [guia rápido](quickstart.md) mostra o primeiro relatório em poucos minutos.

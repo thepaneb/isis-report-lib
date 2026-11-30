@@ -23,8 +23,9 @@ main constraint and is tracked under Adoption below.
 
 **Update (2026-11-30):** `from_jsonl` landed; Dependabot alerts/security
 updates are enabled and the two Semgrep alerts are fixed. The Windows/macOS PDF
-smoke is now advisory in CI. Planning details for PDF backends, Playwright
-enrichment and the native core moved to [ADRs](adr/index.md).
+smoke is now advisory in CI, and the PT-BR site is built alongside English with
+a language selector. Planning details for PDF backends, Playwright enrichment
+and the native core moved to [ADRs](adr/index.md).
 
 ### Adoption
 - **Distribution (in progress)** — 0.17.0 is out; the distribution kickoff used
@@ -90,6 +91,8 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
   3.14, Chromium without `--with-deps`); advisory until the matrix stabilizes.
 - **CLI `--version`** - `isis-report --version` prints the installed package
   version; closes #90.
+- **PT-BR documentation foundation** - `docs-pt-br/` + `zensical.pt-br.toml`,
+  Portuguese nav, language selector and a shared Pages deploy; closes #99.
 
 ## Done (2026-11-27)
 
@@ -126,9 +129,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **Adoption surface** — issue forms, pull-request template, Discussions and
   five starter issues (#89–#93: PT-BR quickstart, `--version`, `from_jsonl`,
   Windows/macOS CI and RTL); #89 is closed, #90–#93 remain open.
-- **PT-BR quickstart** — `docs/pt-br/quickstart.md`, scoped with a notice that
-  the full documentation stays in English; the two-build foundation is tracked
-  in #99.
+- **PT-BR quickstart** - `docs-pt-br/quickstart.md` (moved from `docs/pt-br/`),
+  scoped with a notice that the full documentation stays in English; the
+  two-build foundation landed in #99.
 - **Fork PR SARIF** — docs-only fork PRs get trusted empty GuardDog, Semgrep and
   CodeQL analyses; code- or dependency-changing forks require a same-repo
   integration branch.
