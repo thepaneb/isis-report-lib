@@ -19,6 +19,7 @@ release last.
 - Roadmap split into ADRs for PDF backends, Playwright PDF fidelity and the deferred native core
 - Windows/macOS PDF smoke job (Python 3.14; advisory until the matrix is stable)
 - PT-BR documentation site built alongside English, with a language selector and Portuguese landing/quickstart/guide/gallery pages
+- Roadmap now links the scoped contributor issues (#93 and #130-#135)
 ### Fixed
 - The docs header revalidates the cached GitHub release tag hourly, so long-lived tabs no longer keep an old project version
 - Semgrep CI drops in-source suppressed findings from the SARIF before upload, so reviewed `# nosemgrep` calls no longer remain open in code scanning
