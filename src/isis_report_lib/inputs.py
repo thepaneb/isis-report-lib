@@ -120,6 +120,24 @@ def _with_meta_layout(payload: dict[str, Any], meta: dict[str, Any] | None, layo
     return payload
 
 
+def _read_jsonl(handle: TextIO) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for idx, raw in enumerate(handle, start=1):
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Malformed JSON on line {idx}: {e.msg}") from e
+        except RecursionError as e:
+            raise ValueError(f"JSON on line {idx} is nested too deeply to parse") from e
+        if not isinstance(obj, dict):
+            raise ValueError(f"JSON value on line {idx} is not an object")
+        records.append(obj)
+    return records
+
+
 def from_jsonl(
     source: str | Path | TextIO,
     meta: dict[str, Any] | None = None,
@@ -134,30 +152,14 @@ def from_jsonl(
       :class:`ValueError` is raised with the offending line number (1-based).
     - ``meta`` and ``layout`` are merged into the resulting payload the same way
       :func:`from_json` does.
+
+    Input builders are synchronous by design (like :func:`from_csv` and
+    :func:`from_json`): they parse local data and do not use the event loop or
+    the browser.
     """
-    close = False
-    handle: TextIO
     if isinstance(source, (str, Path)):
-        handle = open(source, encoding=encoding)
-        close = True
+        with open(source, encoding=encoding) as handle:
+            records = _read_jsonl(handle)
     else:
-        handle = source
-    try:
-        records: list[dict[str, Any]] = []
-        for idx, raw in enumerate(handle, start=1):
-            line = raw.strip()
-            if not line:
-                continue
-            try:
-                obj = json.loads(line)
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Malformed JSON on line {idx}: {e.msg}") from e
-            except RecursionError as e:
-                raise ValueError(f"JSON on line {idx} is nested too deeply to parse") from e
-            if not isinstance(obj, dict):
-                raise ValueError(f"JSON value on line {idx} is not an object")
-            records.append(obj)
-    finally:
-        if close:
-            handle.close()
+        records = _read_jsonl(source)
     return _with_meta_layout({"data": records}, meta, layout)
