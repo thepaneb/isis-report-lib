@@ -209,6 +209,7 @@ jobs:
           verbose: true
 
   smoke:
+    name: smoke (${{ matrix.os }})
     # Back the "OS Independent" classifier with a real Chromium PDF render on
     # Windows and macOS. Kept out of `gate` while the matrix stabilizes; add it
     # to branch protection once it has a few green runs.
