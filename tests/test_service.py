@@ -318,6 +318,34 @@ async def test_execute_forwards_pdf_accessibility_options():
         assert kwargs["prefer_css_page_size"] is True
 
 
+async def test_execute_forwards_new_pdf_options_and_width_overrides_format():
+    service = TabularReportService(
+        pdf_options={
+            "scale": 0.8,
+            "page_ranges": "1-2",
+            "width": "8.5in",
+            "height": "11in",
+            "print_background": False,
+            "timeout": 2500,
+        }
+    )
+    with (
+        patch("isis_report_lib.rendering.arender_report_html", new_callable=AsyncMock) as mock_render,
+        patch("isis_report_lib.pdf.get_pdf_from_html", new_callable=AsyncMock) as mock_pdf,
+    ):
+        mock_render.return_value = "<html>OK</html>"
+        mock_pdf.return_value = b"%PDF-1.4"
+        await service.execute({"meta": {"title": "T", "page": {"size": "A4"}}, "data": []})
+        kwargs = mock_pdf.call_args.kwargs
+        assert "format" not in kwargs
+        assert kwargs["width"] == "8.5in"
+        assert kwargs["height"] == "11in"
+        assert kwargs["scale"] == 0.8
+        assert kwargs["page_ranges"] == "1-2"
+        assert kwargs["print_background"] is False
+        assert kwargs["timeout"] == 2500
+
+
 async def test_execute_enables_pdf_outline_by_default():
     service = TabularReportService()
     with (

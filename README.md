@@ -239,6 +239,14 @@ generate_pdf(
 )
 ```
 
+| Option | Default | Notes |
+| --- | --- | --- |
+| `print_background` | `true` | Prints CSS backgrounds, so data bars/color scales keep their fills; set `False` to opt out |
+| `scale` | `1` | 0.1–2 |
+| `page_ranges` | all pages | e.g. `"1-3,5"` |
+| `width` / `height` | A4 | Both required; override `format`/`meta.page.size` |
+| `timeout` | Playwright default | Milliseconds; applies to the HTML load and PDF render |
+
 Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` (`pt` → "Impresso em / Página X de Y").
 
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.

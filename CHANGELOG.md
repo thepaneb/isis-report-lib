@@ -10,6 +10,7 @@ release last.
 ## [Unreleased]
 ### Added
 - `from_jsonl(source, meta, layout, encoding)` input builder: reads newline-delimited JSON (JSONL), one object per line, with blank-line skipping and line-numbered `ValueError` for malformed or non-object records
+- PDF options: `print_background` (default true), `scale` (0.1–2), `page_ranges`, `width`/`height` and `timeout`; service workers blocked and render logs redacted
 - CLI: `isis-report --version` prints the installed package version
 - Local Jev review tooling: English reports/questions, path-based auto-packs, calibration harness, release preflight (local and `--remote`) and advisory CI artifacts with compact sticky comments
 - Monthly Jev calibration reminder workflow (no API call or secret)
@@ -17,6 +18,7 @@ release last.
 ### Changed
 - The Jev review CI workflow now uses `--auto-packs` for PRs and only comments when there are findings or a `comment`/`block` verdict
 - Roadmap split into ADRs for PDF backends, Playwright PDF fidelity and the deferred native core
+- PDF CSS backgrounds (data bars/color scales) are printed by default; set `print_background=False` to opt out
 - Windows/macOS PDF smoke job (Python 3.14; advisory until the matrix is stable)
 - PT-BR documentation site built alongside English, with a language selector and Portuguese landing/quickstart/guide/gallery pages
 - Roadmap now links the scoped contributor issues (#93 and #130-#135)

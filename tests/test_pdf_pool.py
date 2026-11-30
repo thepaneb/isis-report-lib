@@ -115,6 +115,52 @@ def test_close_owned_browser_without_owner_is_noop():
     asyncio.run(pool.close_owned_browser())
 
 
+class FakeContextBrowser(FakeBrowser):
+    def __init__(self):
+        super().__init__()
+        self.context_kwargs = None
+
+    async def new_context(self, **kwargs):
+        self.context_kwargs = kwargs
+        return object()
+
+
+class FakeChromium:
+    def __init__(self, browser):
+        self.browser = browser
+
+    async def launch(self, **kwargs):
+        return self.browser
+
+
+class FakePlaywright:
+    def __init__(self, browser):
+        self.chromium = FakeChromium(browser)
+
+
+class FakePlaywrightCM:
+    def __init__(self, browser):
+        self.browser = browser
+
+    async def __aenter__(self):
+        return FakePlaywright(self.browser)
+
+    async def __aexit__(self, *args):
+        return None
+
+
+def test_ensure_browser_blocks_service_workers_and_javascript(monkeypatch):
+    async def run():
+        browser = FakeContextBrowser()
+        monkeypatch.setattr(pool, "async_playwright", lambda: FakePlaywrightCM(browser))
+        monkeypatch.setattr(pool, "_lock", asyncio.Lock())
+        await pool.ensure_browser()
+        return browser.context_kwargs
+
+    kwargs = asyncio.run(run())
+    assert kwargs == {"java_script_enabled": False, "service_workers": "block"}
+
+
 def test_is_host_allowed_non_network_schemes():
     assert pool.is_host_allowed("data:image/png;base64,AAA", None) is True
     assert pool.is_host_allowed("blob:https://example.com/uuid", []) is True
@@ -215,7 +261,11 @@ def test_guard_outbound_continues_listed_and_aborts_rest():
 class FakeGuardedPage:
     def __init__(self):
         self.routes: list[tuple[str, object]] = []
+        self.listeners: list[tuple[str, object]] = []
         self.html = ""
+
+    def on(self, event, handler):
+        self.listeners.append((event, handler))
 
     async def route(self, pattern, handler):
         self.routes.append((pattern, handler))

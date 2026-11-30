@@ -53,6 +53,25 @@ async def test_agenerate_pdf_starts_with_pdf_magic():
 
 
 @needs_chromium
+async def test_pdf_options_accepted_by_chromium():
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={
+            "print_background": True,
+            "scale": 0.8,
+            "page_ranges": "1",
+            "timeout": 30000,
+        },
+    )
+    assert pdf.startswith(b"%PDF")
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={"width": "8.5in", "height": "11in", "print_background": False},
+    )
+    assert pdf.startswith(b"%PDF")
+
+
+@needs_chromium
 async def test_agenerate_pdf_from_toon():
     pdf = await agenerate_pdf_from_toon("meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen")
     assert pdf.startswith(b"%PDF")
