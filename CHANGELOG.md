@@ -16,6 +16,7 @@ release last.
 ### Changed
 - The Jev review CI workflow now uses `--auto-packs` for PRs and only comments when there are findings or a `comment`/`block` verdict
 - Roadmap split into ADRs for PDF backends, Playwright PDF fidelity and the deferred native core
+- Windows/macOS PDF smoke job (Python 3.14; advisory until the matrix is stable)
 ### Fixed
 - The docs header revalidates the cached GitHub release tag hourly, so long-lived tabs no longer keep an old project version
 - Semgrep CI drops in-source suppressed findings from the SARIF before upload, so reviewed `# nosemgrep` calls no longer remain open in code scanning
