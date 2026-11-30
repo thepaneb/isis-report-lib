@@ -178,7 +178,7 @@ async def ensure_browser(headless: bool = True) -> None:
         _playwright_ctx = async_playwright()
         _playwright = await _playwright_ctx.__aenter__()
         _browser = await _playwright.chromium.launch(headless=headless)
-        _context = await _browser.new_context(java_script_enabled=False)
+        _context = await _browser.new_context(java_script_enabled=False, service_workers="block")
         _owner_loop = asyncio.get_running_loop()
 
 
@@ -208,33 +208,125 @@ async def new_page(allowed_hosts: list[str] | tuple[str, ...] | None = None):
     return page
 
 
+def _valid_pdf_size(value: Any) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float)):
+        return value > 0
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _normalize_pdf_options(kwargs: dict[str, Any]) -> tuple[dict[str, Any], float | None]:
+    """Validate and translate the supported PDF options into ``page.pdf`` kwargs."""
+    timeout = kwargs.get("timeout")
+    if timeout is not None:
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+            raise ValueError("Invalid PDF timeout (expected a positive number of milliseconds)")
+        timeout = float(timeout)
+
+    scale = kwargs.get("scale")
+    if scale is not None:
+        if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 0.1 <= scale <= 2:
+            raise ValueError("Invalid PDF scale (expected a number between 0.1 and 2)")
+        scale = float(scale)
+
+    page_ranges = kwargs.get("page_ranges")
+    if page_ranges is not None:
+        if not isinstance(page_ranges, str) or not page_ranges.strip():
+            raise ValueError("Invalid PDF page_ranges (expected a non-empty string such as '1-3,5')")
+        page_ranges = page_ranges.strip()
+
+    print_background = kwargs.get("print_background", True)
+    if not isinstance(print_background, bool):
+        raise ValueError("Invalid PDF print_background (expected a boolean)")
+
+    width = kwargs.get("width")
+    height = kwargs.get("height")
+    if (width is None) != (height is None):
+        raise ValueError("PDF width and height must be provided together")
+    if width is not None:
+        if not _valid_pdf_size(width) or not _valid_pdf_size(height):
+            raise ValueError("Invalid PDF width/height (expected a positive number or CSS length)")
+        width = width.strip() if isinstance(width, str) else width
+        height = height.strip() if isinstance(height, str) else height
+
+    outline = kwargs.get("outline", False)
+    options: dict[str, Any] = {
+        "display_header_footer": kwargs.get("display_header_footer", True),
+        "header_template": kwargs.get("header_template", ""),
+        "footer_template": kwargs.get("footer_template", DEFAULT_FOOTER),
+        "margin": kwargs.get("margin", DEFAULT_MARGIN),
+        "landscape": kwargs.get("landscape", False),
+        "outline": outline,
+        # Chromium only emits the outline for a tagged document.
+        "tagged": kwargs.get("tagged", outline),
+        "prefer_css_page_size": kwargs.get("prefer_css_page_size", False),
+        "print_background": print_background,
+    }
+    if width is not None:
+        # Explicit width/height define the page; ``format`` would conflict.
+        options["width"] = width
+        options["height"] = height
+    else:
+        options["format"] = kwargs.get("format", "A4")
+    if page_ranges is not None:
+        options["page_ranges"] = page_ranges
+    if scale is not None:
+        options["scale"] = scale
+    return options, timeout
+
+
+def _log_pdf_console(message: Any) -> None:
+    logger.debug(
+        "PDF console (%s): %s",
+        log_value(getattr(message, "type", "")),
+        log_value(getattr(message, "text", "")),
+    )
+
+
+def _log_pdf_pageerror(error: Any) -> None:
+    logger.warning("PDF page error: %s", log_value(error))
+
+
+def _log_pdf_requestfailed(request: Any) -> None:
+    parts = urlsplit(str(getattr(request, "url", "")))
+    target = f"{parts.scheme}://{parts.netloc}{parts.path}" if parts.scheme in {"http", "https"} else parts.scheme
+    logger.debug(
+        "PDF request failed (%s): %s",
+        log_value(getattr(request, "resource_type", "")),
+        log_value(target),
+    )
+
+
 async def get_pdf_from_html(html: str, allowed_hosts: list[str] | tuple[str, ...] | None = None, **kwargs: Any) -> bytes:
     """Render HTML to PDF via the shared browser pool.
 
     Accepted kwargs: ``format``, ``landscape``, ``display_header_footer``,
-    ``header_template``, ``footer_template``, ``margin``, ``outline``
-    (clickable PDF outline; implies ``tagged``), ``tagged`` (accessible tagged
-    PDF), ``prefer_css_page_size`` (let CSS ``@page`` win over ``format``).
+    ``header_template``, ``footer_template``, ``margin``, ``print_background``
+    (print CSS backgrounds; default ``True``), ``scale`` (0.1-2), ``page_ranges``
+    (e.g. ``"1-3,5"``), ``width``/``height`` (both required; they override
+    ``format``), ``timeout`` (milliseconds, applied to the content load and PDF
+    rendering), ``outline`` (clickable PDF outline; implies ``tagged``),
+    ``tagged`` (accessible tagged PDF), ``prefer_css_page_size`` (let CSS
+    ``@page`` win over ``format``).
 
     ``allowed_hosts`` allow-lists outbound http(s) hosts (bare hostnames);
     ``None`` (default) denies all network traffic at render time.
     """
+    pdf_kwargs, timeout = _normalize_pdf_options(kwargs)
     page = await new_page(allowed_hosts)
-    outline = kwargs.get("outline", False)
+    page.on("console", _log_pdf_console)
+    page.on("pageerror", _log_pdf_pageerror)
+    page.on("requestfailed", _log_pdf_requestfailed)
     try:
-        await page.set_content(html)
-        return await page.pdf(
-            format=kwargs.get("format", "A4"),
-            landscape=kwargs.get("landscape", False),
-            display_header_footer=kwargs.get("display_header_footer", True),
-            header_template=kwargs.get("header_template", ""),
-            footer_template=kwargs.get("footer_template", DEFAULT_FOOTER),
-            margin=kwargs.get("margin", DEFAULT_MARGIN),
-            outline=outline,
-            # Chromium only emits the outline for a tagged document.
-            tagged=kwargs.get("tagged", outline),
-            prefer_css_page_size=kwargs.get("prefer_css_page_size", False),
-        )
+        if timeout is None:
+            await page.set_content(html)
+            return await page.pdf(**pdf_kwargs)
+        await page.set_content(html, timeout=timeout)
+        try:
+            return await asyncio.wait_for(page.pdf(**pdf_kwargs), timeout=timeout / 1000)
+        except TimeoutError as exc:
+            raise TimeoutError(f"PDF generation timed out after {timeout:g} ms") from exc
     finally:
         await page.close()
 

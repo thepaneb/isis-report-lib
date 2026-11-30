@@ -460,4 +460,7 @@ class TabularReportService(BaseReportService):
         # so ``{"outline": False}`` opts out.
         options.setdefault("outline", True)
         options.update(self._pdf_options)
+        if "width" in options or "height" in options:
+            # Explicit width/height define the page; ``format`` would conflict.
+            options.pop("format", None)
         return options

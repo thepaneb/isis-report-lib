@@ -29,8 +29,7 @@ Ship the compatible Playwright enrichment in **0.18.0**:
 - **`service_workers="block"`** at context creation; keep
   `bypass_csp=False` and `ignore_https_errors=False`.
 - **Redacted render logs** for `console`, `pageerror` and `requestfailed`
-  through `log_value`; an opt-in, bounded debug dump (HTML + PNG + tracing)
-  that reuses the pool; a configurable PDF timeout; keep the
+  through `log_value`; a configurable PDF timeout; keep the
   `agenerate_many` semaphore.
 
 Keep the shared JS-disabled context. In particular:
@@ -51,6 +50,12 @@ Keep the shared JS-disabled context. In particular:
 Out of scope: `page.evaluate`/`add_script_tag` (violates JS-disabled),
 cookies/storage/video/HAR replay, PDF/A (Chromium cannot emit it), and PAdES.
 
+## Deferred
+
+- The opt-in debug dump (HTML + PNG + tracing) is not part of 0.18; revisit it
+  with the 1.0 operability review. If added, it must remain opt-in and outside
+  the payload contract.
+
 ## Consequences
 
 - PDF output matches the presented HTML for colored cells and data bars.
@@ -62,8 +67,8 @@ cookies/storage/video/HAR replay, PDF/A (Chromium cannot emit it), and PAdES.
 ## Validation
 
 - Unit tests for option mapping and precedence in `service.py`.
-- A browser test for a colored cell/background in the generated PDF (or a
-  documented gallery check if PDF introspection would add a dependency).
+- A browser test that Chromium accepts the new options; the gallery remains the
+  visual check for colored cells/backgrounds.
 - Existing e2e PDF tests and the gallery outputs remain green.
 
 ## Alternatives considered
