@@ -49,11 +49,12 @@ builder returns the same payload dict, so everything below applies equally:
 
 ```python
 from isis_report_lib import generate_pdf_from_toon, render_html_from_toon
-from isis_report_lib.inputs import from_csv, from_dataframe, from_json
+from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl
 
 generate_pdf_from_toon(open("order.toon", encoding="utf-8").read())
 generate_pdf(from_csv("sales.csv", delimiter=";"))   # light int/float/bool coercion
 generate_pdf(from_json("payload.json"))              # list -> data; full payload passes through
+generate_pdf(from_jsonl("data.jsonl"))               # newline-delimited JSON objects
 generate_pdf(from_dataframe(df, meta={"title": "Sales"}))  # needs the pandas extra
 ```
 

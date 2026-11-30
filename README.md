@@ -407,7 +407,7 @@ See `examples/sales_order.toon`.
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |
 | Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`pie`/`donut` inline SVG), `image` (data URI), `toc` (linked contents) |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
-| `from_dataframe(df, ...)` / `from_csv(...)` / `from_json(...)` | payload builders (needs `.[pandas]` for DataFrame) |
+| `from_dataframe(df, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]` for DataFrame) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `TabularReportService(pdf_options?, limits?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |
