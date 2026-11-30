@@ -1,0 +1,132 @@
+[project]
+site_url = "https://thepaneb.github.io/isis-report-lib/pt-br/"
+site_name = "isis-report-lib"
+site_description = "Relatórios tabulares em PDF a partir de Python: layouts hierárquicos, renderização Jinja2 e PDF via Playwright."
+site_author = "Gil Cleber Barboza"
+
+copyright = "Copyright &copy; 2026 Gil Cleber Barboza"
+
+repo_url = "https://github.com/thepaneb/isis-report-lib"
+repo_name = "thepaneb/isis-report-lib"
+# edit_uri = "edit/main/docs-pt-br/"
+
+docs_dir = "docs-pt-br"
+site_dir = "site/pt-br"
+
+nav = [
+  { "Início" = "index.md" },
+  { "Guia rápido" = "quickstart.md" },
+  { "Guia do usuário" = "guide.md" },
+  { "Galeria" = "gallery.md" },
+  { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },
+  { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
+  { "Segurança (EN)" = "https://thepaneb.github.io/isis-report-lib/security/" },
+]
+
+extra_css = ["https://thepaneb.github.io/isis-report-lib/stylesheets/extra.css"]
+extra_javascript = ["https://thepaneb.github.io/isis-report-lib/javascripts/source-facts.js"]
+
+[project.theme]
+# variant = "classic"
+custom_dir = "overrides"
+favicon = "https://thepaneb.github.io/isis-report-lib/assets/favicon.svg"
+language = "custom"
+features = [
+  "announce.dismiss",
+  # "content.action.edit",
+  # "content.action.view",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  # "header.autohide",
+  # "navigation.expand",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  # "navigation.instant.progress",
+  "navigation.path",
+  # "navigation.prune",
+  "navigation.sections",
+  # "navigation.tabs",
+  # "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  # "toc.follow",
+  # "toc.integrate",
+]
+
+logo = "https://thepaneb.github.io/isis-report-lib/assets/logo.svg"
+
+# [project.theme.icon]
+# logo = "lucide/smile"
+
+# [project.theme.font]
+# text = "Inter"
+# code = "Jetbrains Mono"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Mudar para o modo claro"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Mudar para o modo escuro"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Usar a preferência do sistema"
+
+[project.extra]
+alternate = [
+  { name = "English", link = "/isis-report-lib/", lang = "en" },
+  { name = "Português (BR)", link = "/isis-report-lib/pt-br/", lang = "pt-BR" },
+]
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/thepaneb/isis-report-lib"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/python"
+link = "https://pypi.org/project/isis-report-lib/"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+# pymdownx.snippets.base_path = "includes"
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}
