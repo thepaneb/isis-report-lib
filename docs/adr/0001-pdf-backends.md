@@ -1,0 +1,61 @@
+# ADR-0001: PDF backends - Chromium default, WeasyPrint experiment
+
+- **Status:** Accepted
+- **Date:** 2026-11-30
+- **Related:** [ADR-0003](0003-playwright-pdf.md), [comparison](../comparison.md), [roadmap](../ROADMAP.md)
+
+## Context
+
+The PDF path renders HTML with Chromium through Playwright. The `[pdf]` extra
+(planned for 1.0) removes Playwright from the core install, but users who want
+PDF still need a browser. A second backend could offer a no-browser option, but
+WeasyPrint has its own costs:
+
+- system libraries (Pango, Cairo, GDK-PixBuf) and a second packaging/support
+  matrix on Windows and macOS;
+- weaker CSS/SVG coverage than Chromium;
+- no `tagged` or `outline` output, so accessibility parity is lost;
+- URL fetching and font loading are a fresh egress/security surface.
+
+The project's comparison page promises an honest trade-off matrix, not a
+feature-count race.
+
+## Decision
+
+- **Chromium via Playwright remains the default and reference backend.** It is
+  the only backend with the full CSS/SVG, tagged PDF and outline behavior.
+- **No new mandatory PDF dependency.** The 1.0 `[pdf]` extra packages
+  Playwright; a second backend, if it ships, is a separate optional extra.
+- **Introduce the `PdfBackend` protocol only when a second backend is actually
+  implemented.** A protocol with one implementation is speculative
+  abstraction; keep `get_pdf_from_html(html, ...)` as the seam until then.
+- If WeasyPrint is pursued, it stays **experimental**, behind an optional
+  `[weasyprint]` extra, and must:
+  - declare capabilities and fail clearly when an option is unsupported
+    (never silently ignore `tagged`, `outline` or `page_ranges`);
+  - deny outbound network access by default (data URIs, no remote fonts);
+  - be compared against the gallery outputs and documented with its gaps.
+- Backend selection is explicit (`pdf_options={"backend": ...}`) with an
+  environment fallback; the report payload can never choose a backend.
+
+## Consequences
+
+- 1.0 keeps one supported PDF engine and one packaging path.
+- WeasyPrint remains a research spike until it proves acceptable fidelity and
+  support cost; it is not a 1.0 deliverable.
+- When a second backend lands, the protocol needs capability negotiation and a
+  compatibility test matrix, not just a shared function signature.
+
+## Alternatives considered
+
+- **Keep a single backend indefinitely.** Accepted for 1.0; revisit on demand.
+- **Make WeasyPrint mandatory.** Rejected: heavier system dependencies, weaker
+  fidelity and no tagged/outline parity.
+- **Shell out to wkhtmltopdf or a similar binary.** Rejected: unmaintained
+  stacks and a larger security/support surface.
+
+## Revisit triggers
+
+- recurring requests for PDF generation without a browser;
+- a WeasyPrint spike that passes the gallery with documented, acceptable gaps;
+- CI/packaging support for the extra on Linux, Windows and macOS.
