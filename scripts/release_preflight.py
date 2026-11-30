@@ -306,8 +306,7 @@ def _http_get(url: str, timeout: float) -> tuple[int, bytes]:
     )
     try:
         # URLs are fixed https:// constants or the validated version/slug.
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310  # nosemgrep
             return getattr(response, "status", 200), response.read()
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read()

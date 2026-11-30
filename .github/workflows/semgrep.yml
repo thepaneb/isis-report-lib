@@ -55,6 +55,21 @@ jobs:
             semgrep scan $ARGS --sarif-output=semgrep.sarif
           fi
 
+      - name: Drop suppressed findings from SARIF
+        # Semgrep keeps `# nosemgrep` findings in the SARIF with a
+        # `suppressions` entry; GitHub code scanning leaves those alerts open.
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("semgrep.sarif")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          for run in data.get("runs", []):
+              run["results"] = [result for result in run.get("results", []) if not result.get("suppressions")]
+          path.write_text(json.dumps(data), encoding="utf-8")
+          PY
+
       - name: Upload SARIF
         # Fork and Dependabot PRs run with a read-only token: scan still gates
         # via --error, but the upload would fail with "Resource not accessible".
