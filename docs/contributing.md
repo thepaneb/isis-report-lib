@@ -79,8 +79,8 @@ Console; see the data-egress note in `AGENTS.md`.
 Release maintainers can also run the repo-state preflight:
 
 ```bash
-python scripts/release_preflight.py --version 0.17.0
-python scripts/release_preflight.py --version 0.17.0 --remote
+python scripts/release_preflight.py --version 0.18.0
+python scripts/release_preflight.py --version 0.18.0 --remote
 ```
 
 `--remote` checks PyPI, the GitHub Release assets, docs/security.txt and GHCR.

@@ -21,20 +21,20 @@ and GHCR image, followed by 0.17.0 with the security redaction, AI governance
 and safe text export (see [Done](#done-2026-11-27)); distribution is now the
 main constraint and is tracked under Adoption below.
 
-**Update (2026-11-30):** `from_jsonl` landed; Dependabot alerts/security
-updates are enabled and the two Semgrep alerts are fixed. The Windows/macOS PDF
-smoke is now advisory in CI, and the PT-BR site is built alongside English with
-a language selector. Planning details for PDF backends, Playwright enrichment
-and the native core moved to [ADRs](adr/index.md).
+**Update (2026-11-30):** 0.18.0 shipped with `from_jsonl`, `--version`, the
+PDF fidelity/operability options and the PT-BR docs site; Dependabot/Semgrep
+hardening and the Windows/macOS PDF smoke are in place. Planning details for
+PDF backends, Playwright enrichment and the native core moved to
+[ADRs](adr/index.md).
 
 ### Adoption
-- **Distribution (in progress)** — 0.17.0 is out; the distribution kickoff used
+- **Distribution (in progress)** — 0.18.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, and the
   0.16.0/0.17.0 LinkedIn posts in EN and PT-BR. The first native article is
   scheduled for 2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's
   Weekly, the Console.dev beta pitch and the Python Bytes news item. Scheduled:
   Hacker News (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both
-  citing 0.17.0. Pending: Python Weekly (curator contact), Lobsters
+  citing 0.18.0. Pending: Python Weekly (curator contact), Lobsters
   (invitation-only) and awesome lists (deferred until 1.0/traction).
   The GitHub Action, Dockerfile, Discussions and starter issues are done (see
   [Done](#done-2026-11-26)).
@@ -55,10 +55,6 @@ and the native core moved to [ADRs](adr/index.md).
   `gate` yet).
 
 ### PDF engine
-- **0.18 — Playwright fidelity** — `print_background` (default on), `scale`,
-  `page_ranges`, explicit width/height, hardening, redacted render logs and a
-  configurable timeout. Scope and exclusions in
-  [ADR-0003](adr/0003-playwright-pdf.md).
 - **Backends** — Chromium stays the default; a second backend is an experiment
   behind an optional extra, never a mandatory dependency. See
   [ADR-0001](adr/0001-pdf-backends.md).
@@ -98,6 +94,10 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 
 ## Done (2026-11-30)
 
+- **0.18.0 release** - PDF fidelity/operability options (`print_background`,
+  `scale`, `page_ranges`, width/height, timeout; blocked service workers and
+  redacted logs), `from_jsonl`, CLI `--version`, PT-BR docs; **436 tests**,
+  **98.70%**.
 - **`from_jsonl`** - newline-delimited JSON input builder with line-numbered
   validation and the docs/API reference updated; closes #91.
 - **Security hardening** - Dependabot alerts/security updates enabled; the

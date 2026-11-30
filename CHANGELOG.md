@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+
+## [0.18.0] - 2026-11-30
 ### Added
 - `from_jsonl(source, meta, layout, encoding)` input builder: reads newline-delimited JSON (JSONL), one object per line, with blank-line skipping and line-numbered `ValueError` for malformed or non-object records
 - PDF options: `print_background` (default true), `scale` (0.1–2), `page_ranges`, `width`/`height` and `timeout`; service workers blocked and render logs redacted
