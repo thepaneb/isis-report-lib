@@ -22,6 +22,16 @@ def _write(tmp_path, name, content):
     return path
 
 
+def test_version(capsys):
+    from isis_report_lib import __version__
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--version"])
+    assert excinfo.value.code == 0
+    out, _ = capsys.readouterr()
+    assert out == f"isis-report {__version__}\n"
+
+
 def test_render_toon_to_stdout(tmp_path, capsys):
     src = _write(tmp_path, "in.toon", TOON)
     assert main(["render", str(src)]) == 0

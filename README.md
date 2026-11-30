@@ -106,6 +106,9 @@ isis-report generate examples/sales_order.toon -o report.pdf
 isis-report generate payload.json --page-format Letter
 isis-report generate data.csv --delimiter ";" -o report.pdf
 
+# Installed version
+isis-report --version
+
 # JSON Schema of the payload (editors, validation)
 isis-report schema -o payload.schema.json
 
