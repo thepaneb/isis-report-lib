@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any, overload
 
+from isis_report_lib import __version__
 from isis_report_lib.api import generate_csv, generate_pdf, generate_xlsx, render_html
 from isis_report_lib.inputs import from_csv
 from isis_report_lib.service import DEFAULT_LIMITS
@@ -39,6 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="isis-report",
         description="Generate tabular PDF reports from JSON or .toon files.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     gen = sub.add_parser("generate", help="Generate a PDF report.")

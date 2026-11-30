@@ -88,6 +88,8 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
   moved to [ADRs](adr/index.md); the roadmap now tracks decisions, not designs.
 - **Windows/macOS PDF smoke** - CI renders a real PDF on both OSes (Python
   3.14, Chromium without `--with-deps`); advisory until the matrix stabilizes.
+- **CLI `--version`** - `isis-report --version` prints the installed package
+  version; closes #90.
 
 ## Done (2026-11-27)
 
