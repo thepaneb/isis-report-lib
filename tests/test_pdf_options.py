@@ -1,6 +1,7 @@
 """PDF option validation and forwarding (no real browser)."""
 
 import asyncio
+import logging
 
 import pytest
 
@@ -123,3 +124,34 @@ async def test_pdf_timeout_raises_and_closes_page(monkeypatch):
     with pytest.raises(TimeoutError, match="timed out after 10 ms"):
         await pool.get_pdf_from_html("<html></html>", timeout=10)
     assert fake.closed is True
+
+
+async def test_numeric_width_height_are_forwarded(page):
+    fake, _ = page
+    await pool.get_pdf_from_html("<html></html>", width=100, height=200)
+    assert fake.pdf_kwargs is not None
+    assert "format" not in fake.pdf_kwargs
+    assert fake.pdf_kwargs["width"] == 100
+    assert fake.pdf_kwargs["height"] == 200
+
+
+class FakeConsole:
+    type = "log"
+    text = "hello\nworld"
+
+
+class FakeRequest:
+    url = "https://example.com/a.png?token=secret"
+    resource_type = "image"
+
+
+def test_pdf_log_callbacks_redact_and_strip_query(caplog):
+    with caplog.at_level(logging.DEBUG, logger=pool.logger.name):
+        pool._log_pdf_console(FakeConsole())
+        pool._log_pdf_pageerror(RuntimeError("boom"))
+        pool._log_pdf_requestfailed(FakeRequest())
+    text = "\n".join(record.getMessage() for record in caplog.records)
+    assert "PDF console (log): hello\\nworld" in text
+    assert "PDF page error: boom" in text
+    assert "PDF request failed (image): https://example.com/a.png" in text
+    assert "secret" not in text
