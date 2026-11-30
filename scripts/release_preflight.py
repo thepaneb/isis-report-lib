@@ -18,9 +18,9 @@ the docs site and GHCR (when Docker is available).
 
 Usage::
 
-    python scripts/release_preflight.py --version 0.17.0
-    python scripts/release_preflight.py --tag v0.17.0 --require-tag
-    python scripts/release_preflight.py --version 0.17.0 --remote
+    python scripts/release_preflight.py --version 0.18.0
+    python scripts/release_preflight.py --tag v0.18.0 --require-tag
+    python scripts/release_preflight.py --version 0.18.0 --remote
     python scripts/release_preflight.py --version 0.18.0 --allow-dirty
     python scripts/release_preflight.py --self-test
 """

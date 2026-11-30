@@ -212,9 +212,9 @@ roadmap and git state. It is read-only, needs no API key and does not use the
 network.
 
 ```bash
-python scripts/release_preflight.py --version 0.17.0
-python scripts/release_preflight.py --version 0.17.0 --remote
-python scripts/release_preflight.py --tag v0.17.0 --require-tag
+python scripts/release_preflight.py --version 0.18.0
+python scripts/release_preflight.py --version 0.18.0 --remote
+python scripts/release_preflight.py --tag v0.18.0 --require-tag
 python scripts/release_preflight.py --version 0.18.0 --json
 python scripts/release_preflight.py --self-test
 ```
