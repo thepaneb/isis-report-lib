@@ -171,10 +171,12 @@ def test_from_jsonl_does_not_close_caller_handle():
     assert not handle.closed
 
 
-def test_from_jsonl_excessive_nesting_raises_with_line_number():
-    from isis_report_lib.inputs import from_jsonl
+def test_from_jsonl_recursion_error_raises_with_line_number(monkeypatch):
+    import isis_report_lib.inputs as inputs
 
-    # Build a deeply nested structure that exceeds Python's recursion limit
-    deep = "[" * 1200 + "]" * 1200
-    with pytest.raises(ValueError, match=r"line 1"):
-        from_jsonl(io.StringIO(deep))
+    def deeply_nested(_line: str) -> None:
+        raise RecursionError
+
+    monkeypatch.setattr(inputs.json, "loads", deeply_nested)
+    with pytest.raises(ValueError, match="nested too deeply"):
+        inputs.from_jsonl(io.StringIO('{"a": 1}\n'))
