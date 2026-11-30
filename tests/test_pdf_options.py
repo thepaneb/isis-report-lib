@@ -105,6 +105,7 @@ async def test_explicit_pdf_options_are_forwarded(page):
         {"height": "11in"},
         {"width": "", "height": "11in"},
         {"width": "8.5in", "height": 0},
+        {"width": True, "height": "11in"},
     ],
 )
 async def test_invalid_pdf_options_fail_before_opening_a_page(page, kwargs):
