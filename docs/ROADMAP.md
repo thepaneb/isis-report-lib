@@ -70,6 +70,23 @@ Hypothesis property tests + mutation testing; RTL (`meta.direction`);
 Arrow/Polars/DuckDB/DB-API adapters. PDF/A stays an optional
 extra only if demand appears; PAdES remains a non-goal.
 
+### Contributor issues
+The issues below are scoped for external contributions. `good first issue`
+means no prior context is needed; `help wanted` items are larger or need a
+specific integration. Each issue lists the files and acceptance criteria, and
+the CI gate is the same as for maintainers. Comment on the issue before
+starting to avoid duplicate work.
+
+- **Good first issues**
+  - [#130](https://github.com/thepaneb/isis-report-lib/issues/130) - CLI JSONL input.
+  - [#131](https://github.com/thepaneb/isis-report-lib/issues/131) - PDF `scale` and `page_ranges`.
+- **Help wanted**
+  - [#93](https://github.com/thepaneb/isis-report-lib/issues/93) - RTL (`meta.direction`).
+  - [#132](https://github.com/thepaneb/isis-report-lib/issues/132) - PDF `print_background`.
+  - [#133](https://github.com/thepaneb/isis-report-lib/issues/133) - PT-BR user guide translation.
+  - [#134](https://github.com/thepaneb/isis-report-lib/issues/134) - Polars adapter.
+  - [#135](https://github.com/thepaneb/isis-report-lib/issues/135) - Benchmark phase timings.
+
 ### Jev (local advisory)
 Done: English reports/questions, `--auto-packs`, calibration harness,
 remote release preflight, `scripts/jev_packs.py`, CI artifact + compact
