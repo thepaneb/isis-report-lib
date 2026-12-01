@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, overload
 
 from isis_report_lib import __version__
-from isis_report_lib.api import generate_csv, generate_pdf, generate_xlsx, render_html
+from isis_report_lib.api import generate_csv, generate_pdf, generate_xlsx, render_html, render_text
 from isis_report_lib.inputs import from_csv, from_jsonl
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
@@ -43,9 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    gen = sub.add_parser("generate", help="Generate a PDF report.")
+    gen = sub.add_parser("generate", help="Generate a report (PDF, XLSX, CSV, HTML or text).")
     gen.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
-    gen.add_argument("-o", "--output", type=Path, default=None, help="Output PDF path (default: <input>.pdf).")
+    gen.add_argument("-o", "--output", type=Path, default=None, help="Output path (default: <input>.<format>).")
     gen.add_argument(
         "--input-format",
         choices=["auto", "json", "jsonl", "toon", "csv"],
@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gen.add_argument(
         "--format",
-        choices=["auto", "pdf", "xlsx", "csv", "html"],
+        choices=["auto", "pdf", "xlsx", "csv", "html", "text"],
         default="auto",
         help="Output format (default: guessed from -o, else pdf).",
     )
@@ -82,14 +82,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gen.set_defaults(func=_cmd_generate)
 
-    ren = sub.add_parser("render", help="Render the intermediate HTML (no browser needed).")
+    ren = sub.add_parser("render", help="Render HTML or plain text (no browser needed).")
     ren.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
-    ren.add_argument("-o", "--output", type=Path, default=None, help="Output HTML path (default: stdout).")
+    ren.add_argument("-o", "--output", type=Path, default=None, help="Output path (default: stdout).")
     ren.add_argument(
         "--input-format",
         choices=["auto", "json", "jsonl", "toon", "csv"],
         default="auto",
         help="Input format (default: guessed from the file extension).",
+    )
+    ren.add_argument(
+        "--format",
+        choices=["auto", "html", "text"],
+        default="auto",
+        help="Output format (default: guessed from -o, else html).",
     )
     ren.add_argument("--template-dir", type=Path, default=None, help="Directory with custom .jinja templates.")
     ren.add_argument("--template-name", default="tabular.jinja", help="Template file to render (default: tabular.jinja).")
@@ -241,7 +247,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         footer = _read_text_file(args.footer_template, "Footer template")
         if footer is not None:
             pdf_options["footer_template"] = footer
-        output = args.output or args.input.with_suffix(f".{output_format}")
+        output = args.output or args.input.with_suffix(f".{'txt' if output_format == 'text' else output_format}")
         if output_format == "pdf":
             result = generate_pdf(
                 payload,
@@ -257,6 +263,8 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             output.write_bytes(generate_xlsx(payload, limits=limits))
         elif output_format == "csv":
             output.write_text(generate_csv(payload, delimiter=args.delimiter, bom=args.bom, limits=limits), encoding="utf-8")
+        elif output_format == "text":
+            output.write_text(render_text(payload, limits=limits), encoding="utf-8")
         else:  # html
             output.write_text(
                 render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
@@ -279,10 +287,21 @@ def _detect_output_format(args: argparse.Namespace) -> str:
         return args.format
     if args.output:
         suffix = args.output.suffix.lower().lstrip(".")
+        if suffix == "txt":
+            return "text"
         if suffix in ("pdf", "xlsx", "csv", "html"):
             return suffix
         raise ValueError(f"Cannot guess output format from extension {args.output.suffix!r}; use --format.")
     return "pdf"
+
+
+def _detect_render_format(args: argparse.Namespace) -> str:
+    """Resolve the render output: explicit --format wins, else a .txt output, else HTML."""
+    if args.format != "auto":
+        return args.format
+    if args.output and args.output.suffix.lower() == ".txt":
+        return "text"
+    return "html"
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
@@ -290,24 +309,29 @@ def _cmd_render(args: argparse.Namespace) -> int:
         fmt = _detect_format(args.input, args.input_format)
         payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
         payload = _apply_locale(payload, args.locale)
-        html = render_html(
-            payload,
-            args.template_dir,
-            args.template_name,
-            args.inline_css,
-            limits=_limits_from_args(args),
-        )
+        limits = _limits_from_args(args)
+        output_format = _detect_render_format(args)
+        if output_format == "text":
+            result = render_text(payload, limits=limits)
+        else:
+            result = render_html(
+                payload,
+                args.template_dir,
+                args.template_name,
+                args.inline_css,
+                limits=limits,
+            )
     except (FileNotFoundError, ValueError) as e:
         print(f"isis-report: error: {e}", file=sys.stderr)
         return 2
     except Exception as e:  # noqa: BLE001 - report any rendering failure as exit 1
-        print(f"isis-report: failed to render HTML: {e}", file=sys.stderr)
+        print(f"isis-report: failed to render output: {e}", file=sys.stderr)
         return 1
     if args.output:
-        args.output.write_text(html, encoding="utf-8")
+        args.output.write_text(result, encoding="utf-8")
         print(str(args.output))
     else:
-        print(html)
+        print(result)
     return 0
 
 

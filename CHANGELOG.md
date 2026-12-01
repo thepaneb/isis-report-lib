@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Added
+- CLI: `generate` and `render` accept `--format text` (or a `.txt` output), using the visible-only, sanitized `render_text` export; no browser is needed
 
 ## [1.0.0] - 2026-12-01
 ### Added
