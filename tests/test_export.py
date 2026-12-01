@@ -193,6 +193,18 @@ def test_generate_xlsx_print_setup():
     assert ws.auto_filter.ref is not None
 
 
+def test_generate_xlsx_many_rows_keeps_columns_bounded():
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {"title": "Many"},
+        "layout": {"n": {"label": "N", "format_mask": "int"}},
+        "data": [{"n": i} for i in range(16500)],
+    }
+    wb = load_workbook(io.BytesIO(generate_xlsx(payload)))
+    assert wb.active.max_row >= 16500
+
+
 async def test_agenerate_xlsx_and_csv():
     assert (await agenerate_xlsx(PAYLOAD))[:4] == b"PK\x03\x04"
     assert "ACME" in await agenerate_csv(PAYLOAD)

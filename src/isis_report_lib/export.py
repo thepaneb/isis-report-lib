@@ -508,7 +508,7 @@ def build_workbook(
 
     for table in tables:
         ws = new_sheet(table.key)
-        widths: list[int] = []
+        widths: list[int] = [0] * len(table.columns)
         row_idx = 1
         if meta.get("title"):
             ws.cell(row=row_idx, column=1, value=meta["title"]).font = Font(bold=True, size=14)
@@ -523,7 +523,7 @@ def build_workbook(
             cell.font = header_font
             cell.fill = header_fill
             cell.alignment = wrap
-            widths.append(len(header_label))
+            widths[col - 1] = max(widths[col - 1], len(header_label))
         # Print polish: repeat the header on every printed page, freeze below
         # it and offer column filters.
         if table.columns:
@@ -555,7 +555,7 @@ def build_workbook(
                 if number_format and isinstance(value, (int, float)):
                     cell.number_format = number_format
                 cell.alignment = wrap
-                widths.append(len(str(value if value is not None else "")))
+                widths[col - 1] = max(widths[col - 1], len(str(value if value is not None else "")))
         for col, width in enumerate(widths, start=1):
             ws.column_dimensions[ws.cell(row=header_row, column=col).column_letter].width = min(max(width + 2, 10), 50)
         _apply_data_bars(ws, header_row, table)
