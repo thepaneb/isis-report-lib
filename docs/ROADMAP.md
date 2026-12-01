@@ -45,18 +45,24 @@ PDF backends, Playwright enrichment and the native core moved to
   formal AI BOM/OWASP LLM controls only if the library adds an AI runtime.
 
 ### 1.0 — packaging and contract
+Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/milestone/1).
+
 - **Playwright as an optional `[pdf]` extra** so HTML/XLSX/CSV users do not
   download a browser. Breaking change; schedule it with 1.0. Shape: `pyproject`
   moves `playwright` to `[pdf]`; `pdf.py` imports it lazily with an
   install-hint `ImportError`; `prepare_report`/export stay browser-free.
+  [#147](https://github.com/thepaneb/isis-report-lib/issues/147)
 - **Support/deprecation policy** — last two minors, Python 3.11+, one-minor
   warning before removal.
+  [#148](https://github.com/thepaneb/isis-report-lib/issues/148)
 - **`Development Status :: 5 - Production/Stable`** once the Windows/macOS
   PDF smoke has a few green runs and the job is promoted to a required check
   (today it is advisory and outside `gate`).
+  [#149](https://github.com/thepaneb/isis-report-lib/issues/149)
 - **Debug dump (opt-in)** - HTML + PNG + tracing, deferred from 0.18 by
   [ADR-0003](adr/0003-playwright-pdf.md); keep it opt-in and outside the
   payload contract.
+  [#150](https://github.com/thepaneb/isis-report-lib/issues/150)
 
 ### PDF engine
 - **Backends** — Chromium stays the default; a second backend is an experiment
