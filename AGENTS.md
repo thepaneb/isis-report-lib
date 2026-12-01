@@ -241,6 +241,9 @@ on the release PR for the diff-level checks.
 - Templates extend `base.jinja`; formatting via the Jinja `fmt(value, mask)` helper.
   Custom dirs layer over bundled templates (`template_dir`/`template_name`); every
   template gets `dataset`, `layout`, `meta`, `fmt`, `zip`.
+- Deprecations follow `SUPPORT.md`: one minor with a warning
+  (`DeprecationWarning`/CLI `stderr`), a CHANGELOG `### Deprecated` entry and a
+  removal target; security fixes may bypass the window.
 - Report parameters: `meta.page`, field `aggregate`, `$print_when`, `$order_by`,
   `visible`/`visible_when` — see `layout.build_report`. Flat child lists render as
   detail tables (several per item allowed); nested groups share one fragment per level.

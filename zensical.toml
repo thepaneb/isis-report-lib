@@ -22,6 +22,7 @@ nav = [
   { "Roadmap" = "ROADMAP.md" },
   { "ADRs" = "adr/index.md" },
   { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
+  { "Support policy" = "support.md" },
   { "Security policy" = "security.md" },
 ]
 

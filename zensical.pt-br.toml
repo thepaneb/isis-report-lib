@@ -20,6 +20,7 @@ nav = [
   { "Galeria" = "gallery.md" },
   { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },
   { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
+  { "Suporte (EN)" = "https://thepaneb.github.io/isis-report-lib/support/" },
   { "Segurança (EN)" = "https://thepaneb.github.io/isis-report-lib/security/" },
 ]
 

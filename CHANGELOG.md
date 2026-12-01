@@ -8,6 +8,9 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Added
+- Support and deprecation policy (`SUPPORT.md` and `docs/support.md`): last two minors, Python 3.11+, one-minor warning before removal and documented security exceptions
+
 ### Changed
 - Windows/macOS PDF smoke is now a required part of the `gate` check, and the package classifier is `Development Status :: 5 - Production/Stable`
 

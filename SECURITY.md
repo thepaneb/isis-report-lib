@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-Only the latest PyPI release is supported with security fixes. Pin
-`isis-report-lib==x.y.z` and upgrade on release notes marked `Security`.
+See [`SUPPORT.md`](SUPPORT.md) for the supported release window (currently the
+last two minor releases; Python 3.11+). Pin `isis-report-lib==x.y.z` and
+upgrade on release notes marked `Security`.
 
 ## Reporting a vulnerability
 
