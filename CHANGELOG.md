@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Docs/wiki drift check: `scripts/check_wiki_drift.py` validates a curated fact list and a manual/weekly workflow reports gaps
 - Property-based tests (Hypothesis) for formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`; run in the normal CI suite
 - Local mutation-testing smoke (`scripts/mutation_smoke.py`, mutmut) for the text sanitizer; advisory, not a CI gate
 - RTL layout support: `meta.direction="rtl"` sets `<html dir="rtl">` and logical table/crosstab/image alignment; invalid values fail closed (default `ltr`)

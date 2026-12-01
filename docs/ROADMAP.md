@@ -122,6 +122,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
   formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`;
   `scripts/mutation_smoke.py` runs mutmut locally on the text sanitizer
   (advisory, 10/12 mutants killed; the 2 survivors are equivalent).
+- **Docs/wiki drift check** - `scripts/check_wiki_drift.py` validates a curated
+  fact list across README/docs/wiki; a weekly/manual workflow reports gaps
+  without gating PRs.
 
 ## Done (2026-11-30)
 
