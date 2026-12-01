@@ -43,7 +43,7 @@ One payload, four document outputs (+ plain text for AI/RAG):
 
 **5-minute demo:** [demo/](https://github.com/thepaneb/isis-report-lib/tree/main/demo) — one payload, four outputs.
 
-- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe` adds pandas input
+- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe`/`from_polars` add pandas/Polars input
 - Rendering: Jinja2 (templates bundled in the package)
 - PDF: optional Playwright (Chromium) via the `[pdf]` extra
 - API: synchronous (`generate_pdf`) + asynchronous (`agenerate_pdf`)
@@ -64,6 +64,8 @@ for those. XLSX uses the `[xlsx]` extra and also needs no browser:
 ```bash
 pip install isis-report-lib
 pip install "isis-report-lib[xlsx]"
+pip install "isis-report-lib[pandas]"   # DataFrame input
+pip install "isis-report-lib[polars]"   # Polars DataFrame input
 ```
 
 Dev:
@@ -219,15 +221,18 @@ A `%ISIS-SIGNATURE` block is appended after the PDF `%%EOF` (readers ignore it; 
 
 ```python
 from isis_report_lib import generate_pdf
-from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl
+from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl, from_polars
 
 generate_pdf(from_dataframe(df, meta={"title": "Sales", "locale": "en-US"}))
+generate_pdf(from_polars(pl_df, meta={"title": "Sales", "locale": "en-US"}))
 generate_pdf(from_csv("sales.csv", delimiter=";"))   # light int/float/bool coercion
 generate_pdf(from_json("payload.json"))              # list -> data; full payload passes through
 generate_pdf(from_jsonl("data.jsonl"))               # newline-delimited JSON objects
 ```
 
-`pandas` is optional: `pip install isis-report-lib[pandas]` (`NaN`/`NaT` become `None`, `Timestamp` becomes `datetime`).
+`pandas`/`polars` are optional: `pip install isis-report-lib[pandas]` or
+`[polars]` (`NaN`/`NaT`/null become `None`; pandas `Timestamp` becomes
+`datetime`; Polars dates/datetimes pass through).
 
 ## Output formats
 
@@ -459,7 +464,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |
 | Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`pie`/`donut` inline SVG), `image` (data URI), `toc` (linked contents) |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
-| `from_dataframe(df, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]` for DataFrame) |
+| `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]`/`.[polars]` for DataFrames) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `TabularReportService(pdf_options?, limits?, debug_dir?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |

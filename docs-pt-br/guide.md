@@ -49,13 +49,14 @@ devolve o mesmo dict de payload, então tudo abaixo vale igualmente:
 
 ```python
 from isis_report_lib import generate_pdf_from_toon, render_html_from_toon
-from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl
+from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl, from_polars
 
 generate_pdf_from_toon(open("order.toon", encoding="utf-8").read())
 generate_pdf(from_csv("sales.csv", delimiter=";"))   # coerção leve de int/float/bool
 generate_pdf(from_json("payload.json"))              # lista -> data; payload completo passa direto
 generate_pdf(from_jsonl("data.jsonl"))               # objetos JSON delimitados por linha
 generate_pdf(from_dataframe(df, meta={"title": "Sales"}))  # precisa do extra pandas
+generate_pdf(from_polars(pl_df, meta={"title": "Sales"}))  # precisa do extra polars
 ```
 
 `.toon` é o formato compacto de autoria (`data[n]` guarda os registros):

@@ -331,6 +331,14 @@ Input builders are synchronous by design (like `from_csv` and
 `from_json`): they parse local data and do not use the event loop or
 the browser.
 
+### `from_polars`
+
+```python
+def from_polars(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from a `polars.DataFrame` (columns become fields).
+
 ### `payload_schema`
 
 ```python
