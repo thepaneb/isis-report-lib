@@ -4,9 +4,9 @@ Crie relatórios tabulares em PDF a partir de um dicionário Python ou de um
 arquivo `.toon` compacto. Esta página cobre apenas o caminho da instalação ao
 primeiro PDF; a tabela completa de parâmetros está no README do projeto.
 
-> **Nota:** esta é a documentação PT-BR. O guia completo, a galeria e a
-> referência da API estão em inglês por enquanto; o seletor de idioma no topo
-> alterna entre os sites.
+> **Nota:** esta é a documentação PT-BR. O guia do usuário está traduzido; a
+> galeria e a referência da API continuam em inglês por enquanto. O seletor de
+> idioma no topo alterna entre os sites.
 
 ## Instalação
 
