@@ -30,7 +30,8 @@ PDF backends, Playwright enrichment and the native core moved to
 ### Adoption
 - **Distribution (in progress)** — 0.18.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, and the
-  0.16.0/0.17.0 LinkedIn posts in EN and PT-BR. The first native article is
+  0.16.0/0.17.0 LinkedIn posts in EN and PT-BR; the 0.18.0 PT post is out and
+  the EN post is scheduled for 2026-12-01. The first native article is
   scheduled for 2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's
   Weekly, the Console.dev beta pitch and the Python Bytes news item. Scheduled:
   Hacker News (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both
@@ -51,8 +52,11 @@ PDF backends, Playwright enrichment and the native core moved to
 - **Support/deprecation policy** — last two minors, Python 3.11+, one-minor
   warning before removal.
 - **`Development Status :: 5 - Production/Stable`** once the Windows/macOS
-  PDF smoke has a few green runs (the smoke job is advisory in CI, not part of
-  `gate` yet).
+  PDF smoke has a few green runs and the job is promoted to a required check
+  (today it is advisory and outside `gate`).
+- **Debug dump (opt-in)** - HTML + PNG + tracing, deferred from 0.18 by
+  [ADR-0003](adr/0003-playwright-pdf.md); keep it opt-in and outside the
+  payload contract.
 
 ### PDF engine
 - **Backends** — Chromium stays the default; a second backend is an experiment
@@ -75,10 +79,8 @@ starting to avoid duplicate work.
 
 - **Good first issues**
   - [#130](https://github.com/thepaneb/isis-report-lib/issues/130) - CLI JSONL input.
-  - [#131](https://github.com/thepaneb/isis-report-lib/issues/131) - PDF `scale` and `page_ranges`.
 - **Help wanted**
   - [#93](https://github.com/thepaneb/isis-report-lib/issues/93) - RTL (`meta.direction`).
-  - [#132](https://github.com/thepaneb/isis-report-lib/issues/132) - PDF `print_background`.
   - [#133](https://github.com/thepaneb/isis-report-lib/issues/133) - PT-BR user guide translation.
   - [#134](https://github.com/thepaneb/isis-report-lib/issues/134) - Polars adapter.
   - [#135](https://github.com/thepaneb/isis-report-lib/issues/135) - Benchmark phase timings.
@@ -96,8 +98,8 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 
 - **0.18.0 release** - PDF fidelity/operability options (`print_background`,
   `scale`, `page_ranges`, width/height, timeout; blocked service workers and
-  redacted logs), `from_jsonl`, CLI `--version`, PT-BR docs; **436 tests**,
-  **98.70%**.
+  redacted logs; closes #131/#132), `from_jsonl`, CLI `--version`, PT-BR docs;
+  **436 tests**, **98.70%**.
 - **`from_jsonl`** - newline-delimited JSON input builder with line-numbered
   validation and the docs/API reference updated; closes #91.
 - **Security hardening** - Dependabot alerts/security updates enabled; the
@@ -176,7 +178,7 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 organization contributes; `Maintained` rises on its own 90 days after repo
 creation; `SAST` is 10. `CII-Best-Practices` is 5 (Passing); Silver (7) and Gold
 (10) are optional and Gold needs a second maintainer. `Signed-Releases` is **10**
-after v0.17.0: the five releases in the window (v0.14.0–v0.17.0) are immutable
+after v0.18.0: the five releases in the window (v0.15.0–v0.18.0) are immutable
 and attested.
 
 `Branch-Protection` is 4. The remaining gaps — required approvers, stale-review
