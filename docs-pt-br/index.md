@@ -9,14 +9,14 @@ dicionário Python ou de um arquivo `.toon` compacto.
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17047/badge)](https://www.bestpractices.dev/projects/17047)
 
-> **Porta PT-BR.** O guia completo, a galeria e a referência da API estão em
-> inglês por enquanto. Use o seletor de idioma no topo para alternar entre os
-> sites; os atalhos abaixo levam à documentação completa quando necessário.
+> **Porta PT-BR.** O guia do usuário está traduzido; a galeria e a referência
+> da API continuam em inglês por enquanto. Use o seletor de idioma no topo para
+> alternar entre os sites.
 
 ## Comece aqui
 
 - [Guia rápido](quickstart.md) — do `pip install` ao primeiro PDF.
-- [Guia do usuário](guide.md) — visão geral dos conceitos e atalho para o guia completo.
+- [Guia do usuário](guide.md) — passo a passo completo: payload, layout, seções, assinatura e limites.
 - [Galeria](gallery.md) — saídas reais e atalho para a galeria completa.
 - [Referência da API](https://thepaneb.github.io/isis-report-lib/api/) — assinaturas e docstrings (em inglês).
 
