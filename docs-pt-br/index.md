@@ -40,7 +40,7 @@ playwright install chromium   # necessário para gerar PDFs
 > Depois de atualizar o `playwright`, reinstale o navegador: cada versão fixa
 > uma build específica do Chromium.
 
-HTML, XLSX, CSV e texto não precisam do Playwright; instale o pacote base para
-esses formatos.
+HTML, CSV e texto não precisam do Playwright; instale o pacote base para esses
+formatos. XLSX usa o extra `[xlsx]` e também não precisa de navegador.
 
 O [guia rápido](quickstart.md) mostra o primeiro relatório em poucos minutos.
