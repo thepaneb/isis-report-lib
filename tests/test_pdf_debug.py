@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from isis_report_lib import pdf
+from isis_report_lib import api, pdf
+from isis_report_lib.service import TabularReportService
 
 
 def test_validate_debug_dir_creates_the_directory(tmp_path):
@@ -191,3 +192,32 @@ async def test_debug_dump_cleans_up_if_trace_stop_fails(tmp_path, monkeypatch):
     assert not (debug / "report.png").exists()
     assert not (debug / "trace.zip").exists()
     assert not list(debug.glob(".isis-report-*"))
+
+
+async def test_service_passes_debug_dir(monkeypatch):
+    service = TabularReportService(debug_dir="out/debug")
+    seen = {}
+
+    async def fake_get_pdf(html, allowed_hosts=None, debug_dir=None, **kwargs):
+        seen["debug_dir"] = debug_dir
+        return b"%PDF-service"
+
+    monkeypatch.setattr(service._pdf_module, "get_pdf_from_html", fake_get_pdf)
+    assert await service._generate_pdf("<html></html>") == b"%PDF-service"
+    assert seen["debug_dir"] == "out/debug"
+
+
+async def test_api_passes_debug_dir(monkeypatch, tmp_path):
+    seen = {}
+
+    class FakeService:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        async def execute(self, payload):
+            return b"%PDF-api"
+
+    monkeypatch.setattr(api, "TabularReportService", FakeService)
+    debug = tmp_path / "debug"
+    assert await api.agenerate_pdf({"meta": {}, "data": []}, debug_dir=debug) == b"%PDF-api"
+    assert seen["debug_dir"] == debug
