@@ -3,6 +3,7 @@
 import builtins
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -15,6 +16,17 @@ def test_package_import_does_not_import_playwright():
         [sys.executable, "-c", code], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_import_async_playwright_returns_entrypoint(monkeypatch):
+    fake_api = types.ModuleType("playwright.async_api")
+    entrypoint = object()
+    fake_api.async_playwright = entrypoint
+    fake_parent = types.ModuleType("playwright")
+    fake_parent.async_api = fake_api
+    monkeypatch.setitem(sys.modules, "playwright", fake_parent)
+    monkeypatch.setitem(sys.modules, "playwright.async_api", fake_api)
+    assert pdf._import_async_playwright() is entrypoint
 
 
 def test_missing_playwright_has_install_hint(monkeypatch):
