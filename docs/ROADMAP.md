@@ -35,15 +35,16 @@ scheduled for 2026-12-08/10.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
-  0.16.0. Published: r/coolgithubprojects post + first comment, and the
-  0.16.0/0.17.0 LinkedIn posts in EN and PT-BR; the 0.18.0 PT post is out and
-  its EN slot was replaced by 1.0.0. The 1.0.0 LinkedIn posts are scheduled for
-  2026-12-01 (EN) and 2026-12-02 (PT). The first native article is scheduled
-  for 2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's Weekly, the
-  Console.dev beta pitch and the Python Bytes news item. Scheduled: Hacker News
-  (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both citing
-  1.0.0. Pending: Python Weekly (curator contact), Lobsters (invitation-only)
-  and awesome lists (deferred until 1.0/traction).
+  0.16.0. Published: r/coolgithubprojects post + first comment, the
+  0.16.0/0.17.0 LinkedIn posts in EN and PT-BR, and the 1.0.0 LinkedIn EN post
+  (2026-12-01); the 0.18.0 EN slot was replaced by 1.0.0. The 1.0.0 PT post is
+  scheduled for 2026-12-02. The first native article is scheduled for
+  2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's Weekly, the
+  Console.dev beta pitch and the Python Bytes news item. Scheduled: the r/Python
+  Showcase Thread (2026-12-04), citing 1.0.0. Hacker News blocked the Show HN
+  under its temporary Show HN restriction (`/showlim`); no submission was
+  created, so it remains pending. Also pending: Python Weekly (curator contact),
+  Lobsters (invitation-only) and awesome lists (deferred until 1.0/traction).
   The GitHub Action, Dockerfile, Discussions and starter issues are done (see
   [Done](#done-2026-11-26)).
 
@@ -54,8 +55,9 @@ scheduled for 2026-12-08/10.
 ### 1.0 — packaging and contract
 Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/milestone/1).
 
-All scoped 1.0 issues are complete; the release notes and version references
-are prepared. The tag/publish is the remaining step.
+All scoped 1.0 issues are complete. `v1.0.0` was tagged and published on
+2026-12-01 (PyPI, GitHub Release and GHCR), with the reproducible SBOM,
+Sigstore attestations and the optional `[pdf]` extra.
 
 ### PDF engine
 - **Backends** — Chromium stays the default; a second backend is an experiment

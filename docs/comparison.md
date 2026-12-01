@@ -11,24 +11,25 @@ constraint, not by feature count.
 |---|---|---|---|---|
 | **Layout model** | Jinja/HTML + hierarchical data | HTML/CSS | Python API (canvas/platypus) | Python API |
 | **PDF engine** | Chromium via Playwright | own renderer | own renderer | own renderer |
-| **Browser required** | Yes, for PDF | No | No | No |
+| **Browser required** | Yes, for PDF (via the `[pdf]` extra) | No | No | No |
 | **CSS support** | Full Chromium | CSS Paged Media | Own styles | Limited |
 | **JavaScript** | Disabled at render | Not executed | N/A | N/A |
-| **Outputs** | PDF, HTML, XLSX, CSV | PDF, PNG | PDF (+ bitmap via `renderPM`) | PDF |
+| **Outputs** | PDF, HTML, XLSX, CSV, plain text | PDF, PNG | PDF (+ bitmap via `renderPM`) | PDF |
 | **Nested records** | Built in (groups → sections/tables) | Manual | Manual | Manual |
 | **Tables + totals** | Built in (`aggregate`, crosstab) | Manual HTML | Platypus tables | Manual |
 | **Charts** | Inline SVG (PDF/HTML); native Excel charts (XLSX) | External/HTML | External | External |
 | **Signing** | HMAC-SHA256 / Ed25519 seal | — | — | — |
-| **Runtime footprint** | Playwright + Chromium | Pango/fontconfig | Pure Python | Pure Python |
+| **Runtime footprint** | Base install is browser-free; `[pdf]` adds Playwright + Chromium | Pango/fontconfig | Pure Python | Pure Python |
 
 ## When to choose each
 
 **isis-report-lib** — data-heavy reports made of nested records, where the same
 payload must also produce XLSX/CSV, and where you want quotas, a tamper-evident
-seal or Jinja templates without writing a server. The cost is Chromium: PDF
-generation needs Playwright plus a browser download, and the sync API starts a
-browser per call (the async API reuses a pool). If you only need simple PDFs or
-cannot ship a browser, one of the alternatives is a better fit.
+seal or Jinja templates without writing a server. The PDF cost is Chromium via
+the optional `[pdf]` extra; HTML, XLSX, CSV and text run without a browser. The
+sync API starts a browser per PDF call; the async API reuses a pool. If you only
+need simple PDFs or cannot ship a browser, one of the alternatives is a better
+fit.
 
 **WeasyPrint** — HTML/CSS designs that must become PDFs without a browser.
 Excellent CSS Paged Media support (running headers, page counters, named
@@ -53,8 +54,9 @@ Chromium or WeasyPrint. You build the document cell by cell.
   Chromium with JavaScript disabled; if you allow hosts, treat the rendered
   HTML as untrusted content.
 - Footprint is qualitative: ReportLab and fpdf2 are pure Python, WeasyPrint
-  needs Pango/fontconfig, and isis-report-lib needs Playwright plus Chromium.
-  Measure install size and cold-start time for your own deployment.
+  needs Pango/fontconfig, and isis-report-lib needs Playwright plus Chromium
+  only for PDF (the `[pdf]` extra). Measure install size and cold-start time for
+  your own deployment.
 - The `.toon` input format is specific to this project; JSON and Python dicts
   are the portable path.
 
