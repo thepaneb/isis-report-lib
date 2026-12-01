@@ -10,6 +10,7 @@ for ``generate_pdf`` / ``generate_xlsx`` / ``generate_csv``::
 import csv as csv_module
 import json
 import math
+from importlib import import_module
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -40,9 +41,7 @@ def _clean_value(value: Any, pd: Any) -> Any:
 def _require_polars():
     """Import polars lazily so it stays an optional dependency."""
     try:
-        import polars
-
-        return polars
+        return import_module("polars")
     except ImportError as e:
         raise ImportError("Polars DataFrame input requires the 'polars' extra: pip install isis-report-lib[polars]") from e
 

@@ -80,6 +80,22 @@ def test_from_polars_missing_polars(monkeypatch):
         inputs.from_polars(object())
 
 
+def test_from_polars_with_stub_dataframe(monkeypatch):
+    import sys
+    import types
+
+    from isis_report_lib.inputs import from_polars
+
+    monkeypatch.setitem(sys.modules, "polars", types.ModuleType("polars"))
+
+    class Frame:
+        def to_dicts(self):
+            return [{"total": 1.0}, {"total": float("nan")}, {"total": None}]
+
+    payload = from_polars(Frame())
+    assert payload["data"] == [{"total": 1.0}, {"total": None}, {"total": None}]
+
+
 def test_from_csv_file_and_handle(tmp_path):
     from isis_report_lib.inputs import from_csv
 
