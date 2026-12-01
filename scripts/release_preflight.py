@@ -46,7 +46,7 @@ VERSION_RE = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?P<pre
 EXPIRES_RE = re.compile(r"(?m)^Expires:\s*(\d{4}-\d{2}-\d{2})(?:[T ][0-9:.]+Z?)?\s*$")
 CHANGELOG_HEADING_RE = re.compile(r"(?m)^## \[(?P<version>[^\]]+)\] - (?P<date>\d{4}-\d{2}-\d{2})\s*$")
 UNRELEASED_RE = re.compile(r"(?ms)^## \[Unreleased\]\s*(.*?)(?=^## \[|\Z)")
-PIN_RE = re.compile(r"(?m)^\s*isis-report-lib==(?P<version>[^\s\\]+)")
+PIN_RE = re.compile(r"(?m)^\s*isis-report-lib(?:\[[^\]]+\])?==(?P<version>[^\s\\]+)")
 DEFAULT_GITHUB_REPO = "thepaneb/isis-report-lib"
 DOCS_URL = "https://thepaneb.github.io/isis-report-lib"
 GHCR_IMAGE = "ghcr.io/thepaneb/isis-report-lib"
@@ -465,7 +465,10 @@ def _run_self_test() -> int:
     released, unreleased = _parse_changelog(text, "0.17.0")
     _check(released == "2026-11-27", "changelog date")
     _check(not (unreleased or "").strip(), "unreleased content")
-    _check(_parse_pins("isis-report-lib==0.17.0\nisis-report-lib==0.17.0 \\\n") == ["0.17.0", "0.17.0"], "pins")
+    _check(
+        _parse_pins("isis-report-lib==0.17.0\nisis-report-lib[pdf]==0.17.0 \\\n") == ["0.17.0", "0.17.0"],
+        "pins",
+    )
     _check(_parse_expires("Contact: x\nExpires: 2027-11-27\n") == date(2027, 11, 27), "expires")
     _check(_expiry_status(date(2027, 11, 27), date(2026, 11, 27))[0] == "pass", "expiry pass")
     _check(_expiry_status(date(2026, 1, 1), date(2026, 11, 27))[0] == "fail", "expiry fail")

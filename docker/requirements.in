@@ -1,4 +1,4 @@
 # Docker runtime dependencies. Bump the pinned release and regenerate with
 # `bash scripts/lock-requirements.sh`.
 # The runtime image needs Playwright; keep the [pdf] extra when bumping the pin.
-isis-report-lib==0.18.0
+isis-report-lib[pdf]==1.0.0
