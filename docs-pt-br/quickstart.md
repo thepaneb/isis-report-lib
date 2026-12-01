@@ -11,7 +11,7 @@ primeiro PDF; a tabela completa de parâmetros está no README do projeto.
 ## Instalação
 
 ```bash
-pip install isis-report-lib
+pip install "isis-report-lib[pdf]"
 playwright install chromium   # necessário para gerar PDFs
 ```
 

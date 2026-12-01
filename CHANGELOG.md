@@ -12,6 +12,7 @@ release last.
 - Support and deprecation policy (`SUPPORT.md` and `docs/support.md`): last two minors, Python 3.11+, one-minor warning before removal and documented security exceptions
 
 ### Changed
+- **Breaking:** Playwright is now the optional `[pdf]` extra; install `isis-report-lib[pdf]` for PDF generation. HTML, XLSX, CSV and text exports no longer pull a browser.
 - Windows/macOS PDF smoke is now a required part of the `gate` check, and the package classifier is `Development Status :: 5 - Production/Stable`
 
 ## [0.18.0] - 2026-11-30

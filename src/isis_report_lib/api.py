@@ -56,6 +56,9 @@ async def agenerate_pdf(
 ) -> bytes:
     """Generate a PDF (async) from a dict/ReportPayload payload.
 
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium). HTML, XLSX,
+    CSV and text exports do not need it.
+
     Custom layouts: point ``template_dir`` at a directory with your own
     ``.jinja`` files and pick one via ``template_name``. Outbound http(s) is
     denied by default; pass ``allowed_hosts`` (bare hostnames) to opt in.
@@ -80,7 +83,10 @@ def generate_pdf(
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
 ) -> bytes:
-    """Generate a PDF (sync) from a dict/ReportPayload payload."""
+    """Generate a PDF (sync) from a dict/ReportPayload payload.
+
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+    """
     return _run(agenerate_pdf(payload, pdf_options, template_dir, template_name, allowed_hosts, limits))
 
 
@@ -92,7 +98,10 @@ async def agenerate_pdf_from_toon(
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
 ) -> bytes:
-    """Generate a PDF (async) from `.toon` text."""
+    """Generate a PDF (async) from `.toon` text.
+
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+    """
     return await agenerate_pdf(parse_toon(text), pdf_options, template_dir, template_name, allowed_hosts, limits)
 
 
@@ -104,7 +113,10 @@ def generate_pdf_from_toon(
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
 ) -> bytes:
-    """Generate a PDF (sync) from `.toon` text."""
+    """Generate a PDF (sync) from `.toon` text.
+
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+    """
     return _run(agenerate_pdf_from_toon(text, pdf_options, template_dir, template_name, allowed_hosts, limits))
 
 
@@ -173,6 +185,8 @@ async def agenerate_many(
 ) -> list[bytes]:
     """Generate several PDFs concurrently, rejoining results in input order.
 
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+
     Pages share the browser pool; ``max_concurrency`` caps simultaneous pages.
     For mixed options per report, use ``asyncio.gather`` over ``agenerate_pdf`` directly.
     """
@@ -196,7 +210,10 @@ def generate_many(
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
 ) -> list[bytes]:
-    """Generate several PDFs concurrently (sync); results come back in input order."""
+    """Generate several PDFs concurrently (sync); results come back in input order.
+
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+    """
     return _run(agenerate_many(payloads, pdf_options, max_concurrency, template_dir, template_name, allowed_hosts, limits))
 
 

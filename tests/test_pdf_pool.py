@@ -152,7 +152,11 @@ class FakePlaywrightCM:
 def test_ensure_browser_blocks_service_workers_and_javascript(monkeypatch):
     async def run():
         browser = FakeContextBrowser()
-        monkeypatch.setattr(pool, "async_playwright", lambda: FakePlaywrightCM(browser))
+
+        def fake_import():
+            return lambda: FakePlaywrightCM(browser)
+
+        monkeypatch.setattr(pool, "_import_async_playwright", fake_import)
         monkeypatch.setattr(pool, "_lock", asyncio.Lock())
         await pool.ensure_browser()
         return browser.context_kwargs

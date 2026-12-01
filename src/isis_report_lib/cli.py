@@ -243,7 +243,8 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
                 encoding="utf-8",
             )
-    except (FileNotFoundError, ValueError) as e:
+    except (FileNotFoundError, ValueError, ImportError) as e:
+        # Missing optional deps (Playwright/openpyxl) are user-fixable, not crashes.
         print(f"isis-report: error: {e}", file=sys.stderr)
         return 2
     except Exception as e:  # noqa: BLE001 - report any generation failure as exit 1

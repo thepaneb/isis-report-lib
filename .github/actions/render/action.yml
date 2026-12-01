@@ -42,8 +42,16 @@ runs:
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
+        FORMAT: ${{ inputs.format }}
       run: |
+        # 1.0 moves Playwright to the optional [pdf] extra; install the runtime
+        # deps explicitly so the action also works with 0.18.x pins.
         python -m pip install --disable-pip-version-check "isis-report-lib==${VERSION}"
+        if [ "$FORMAT" = "pdf" ]; then
+          python -m pip install --disable-pip-version-check "playwright>=1.65.0"
+        elif [ "$FORMAT" = "xlsx" ]; then
+          python -m pip install --disable-pip-version-check "openpyxl>=3.1"
+        fi
 
     - name: Install Chromium
       shell: bash

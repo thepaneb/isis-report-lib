@@ -26,11 +26,13 @@ From nested records to a polished PDF. The document adapts to the data instead o
 ## Quickstart
 
 ```bash
-pip install isis-report-lib
+pip install "isis-report-lib[pdf]"
 playwright install chromium   # required to generate PDFs
 ```
 
 > After upgrading `playwright`, reinstall the browser: each Playwright version pins a specific Chromium build.
+
+HTML, XLSX, CSV and text exports do not need Playwright; install the base package for those.
 
 ```python
 from isis_report_lib import generate_pdf

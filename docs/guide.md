@@ -7,10 +7,10 @@ how the pieces fit together.
 
 ## First report
 
-Install the library and, for PDFs, a Chromium build:
+Install the PDF extra and a Chromium build:
 
 ```bash
-pip install isis-report-lib
+pip install "isis-report-lib[pdf]"
 playwright install chromium
 ```
 

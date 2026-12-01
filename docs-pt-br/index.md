@@ -26,18 +26,21 @@ dicionário Python ou de um arquivo `.toon` compacto.
 - **JSON ou `.toon`** — passe um dicionário/`ReportPayload` ou um documento `.toon` compacto.
 - **Templates Jinja2** — incluídos no pacote; aponte `template_dir` para o seu diretório para sobrescrever o layout ou reutilizar macros.
 - **Quatro saídas** — PDF, XLSX (com gráficos nativos), CSV e HTML, a partir do mesmo payload.
-- **PDF via Playwright** — o Chromium renderiza o documento final. A API síncrona abre/fecha o navegador por chamada; a assíncrona reutiliza um pool.
+- **PDF via Playwright (extra `[pdf]`)** — o Chromium renderiza o documento final. A API síncrona abre/fecha o navegador por chamada; a assíncrona reutiliza um pool.
 - **Síncrono e assíncrono** — `generate_pdf`, `agenerate_pdf` e `render_html` para o HTML intermediário (sem navegador).
 - **Máscaras por locale** — `str`, `int`, `float`, `date`, `percent`, `currency` e `bool` via Babel/CLDR.
 
 ## Instalação
 
 ```bash
-pip install isis-report-lib
+pip install "isis-report-lib[pdf]"
 playwright install chromium   # necessário para gerar PDFs
 ```
 
 > Depois de atualizar o `playwright`, reinstale o navegador: cada versão fixa
 > uma build específica do Chromium.
+
+HTML, XLSX, CSV e texto não precisam do Playwright; instale o pacote base para
+esses formatos.
 
 O [guia rápido](quickstart.md) mostra o primeiro relatório em poucos minutos.

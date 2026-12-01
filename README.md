@@ -43,18 +43,25 @@ One payload, four outputs:
 
 - Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`) or **`.toon`** text
 - Rendering: Jinja2 (templates bundled in the package)
-- PDF: Playwright (Chromium)
+- PDF: optional Playwright (Chromium) via the `[pdf]` extra
 - API: synchronous (`generate_pdf`) + asynchronous (`agenerate_pdf`)
 
 ## Installation
 
 ```bash
-pip install isis-report-lib
+pip install "isis-report-lib[pdf]"
 playwright install chromium   # required to generate PDFs
 ```
 
 > After upgrading `playwright`, reinstall the browser (`playwright install chromium`):
 > each Playwright version pins a specific Chromium build.
+
+HTML, XLSX, CSV and text exports do not need Playwright. Install the base
+package without the extra when you only use those:
+
+```bash
+pip install isis-report-lib
+```
 
 Dev:
 
@@ -214,7 +221,7 @@ generate_pdf(from_jsonl("data.jsonl"))               # newline-delimited JSON ob
 
 | Format | API | Notes |
 | --- | --- | --- |
-| PDF | `generate_pdf` / `agenerate_pdf` | Needs Chromium (`playwright install chromium`) |
+| PDF | `generate_pdf` / `agenerate_pdf` | Needs the `[pdf]` extra and Chromium (`playwright install chromium`) |
 | XLSX | `generate_xlsx` / `agenerate_xlsx` | One sheet per detail table (context columns repeated), bold totals, `Summary` sheet, native charts for `chart` sections. Needs `pip install isis-report-lib[xlsx]` |
 | CSV | `generate_csv` / `agenerate_csv` | Locale-formatted values, `# table:` / `# summary` sections, `--delimiter` (`;` for Excel PT), `--bom` (UTF-8 BOM for Excel) |
 | HTML | `render_html` / `arender_html` | Intermediate output, no browser needed |
@@ -407,6 +414,9 @@ layout form accepts an optional 4th part with the aggregate: `total{Total,float,
 See `examples/sales_order.toon`.
 
 ## API
+
+PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
+`render_html`, XLSX/CSV and text exports do not.
 
 | Function | Description |
 | --- | --- |

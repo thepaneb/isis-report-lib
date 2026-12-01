@@ -16,6 +16,9 @@ async def agenerate_pdf(payload: dict[str, Any] | isis_report_lib.models.ReportP
 
 Generate a PDF (async) from a dict/ReportPayload payload.
 
+Requires the optional `[pdf]` extra (Playwright + Chromium). HTML, XLSX,
+CSV and text exports do not need it.
+
 Custom layouts: point `template_dir` at a directory with your own
 `.jinja` files and pick one via `template_name`. Outbound http(s) is
 denied by default; pass `allowed_hosts` (bare hostnames) to opt in.
@@ -30,6 +33,8 @@ def generate_pdf(payload: dict[str, Any] | isis_report_lib.models.ReportPayload,
 
 Generate a PDF (sync) from a dict/ReportPayload payload.
 
+Requires the optional `[pdf]` extra (Playwright + Chromium).
+
 ### `agenerate_many`
 
 ```python
@@ -37,6 +42,8 @@ async def agenerate_many(payloads: list[dict[str, typing.Any] | isis_report_lib.
 ```
 
 Generate several PDFs concurrently, rejoining results in input order.
+
+Requires the optional `[pdf]` extra (Playwright + Chromium).
 
 Pages share the browser pool; `max_concurrency` caps simultaneous pages.
 For mixed options per report, use `asyncio.gather` over `agenerate_pdf` directly.
@@ -49,6 +56,8 @@ def generate_many(payloads: list[dict[str, typing.Any] | isis_report_lib.models.
 
 Generate several PDFs concurrently (sync); results come back in input order.
 
+Requires the optional `[pdf]` extra (Playwright + Chromium).
+
 ### `agenerate_pdf_from_toon`
 
 ```python
@@ -57,6 +66,8 @@ async def agenerate_pdf_from_toon(text: str, pdf_options: dict[str, Any] | None 
 
 Generate a PDF (async) from `.toon` text.
 
+Requires the optional `[pdf]` extra (Playwright + Chromium).
+
 ### `generate_pdf_from_toon`
 
 ```python
@@ -64,6 +75,8 @@ def generate_pdf_from_toon(text: str, pdf_options: dict[str, Any] | None = None,
 ```
 
 Generate a PDF (sync) from `.toon` text.
+
+Requires the optional `[pdf]` extra (Playwright + Chromium).
 
 ### `agenerate_xlsx`
 
