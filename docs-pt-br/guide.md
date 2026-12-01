@@ -14,7 +14,7 @@ pip install "isis-report-lib[pdf]"
 playwright install chromium
 ```
 
-Um relatório é um dict de payload: `meta` (título e amigos), um `layout`
+Um relatório é um dict de payload: `meta` (título e afins), um `layout`
 opcional (colunas) e `data` (registros):
 
 ```python
@@ -201,8 +201,8 @@ signed = sign_pdf(pdf_bytes, secret, key_id="portal-1")
 assert verify_pdf(signed, secret).valid  # .reason/.alg/.sha256/.key_id/.issued_at
 ```
 
-Rotação de chaves sem flag days: verifique contra um mapping `{key_id: key}` ou
-uma lista ordenada — o `key_id` do envelope escolhe primeiro, os demais são
+Rotação de chaves sem flag days: verifique contra um mapeamento `{key_id: key}`
+ou uma lista ordenada — o `key_id` do envelope escolhe primeiro, os demais são
 tentados em ordem. Aposente a chave antiga quando os selos dela saírem de
 circulação. `verify_pdf` nunca levanta: blocos, chaves ou algoritmos malformados
 retornam `invalid` — sempre cheque `.valid`.
@@ -222,7 +222,7 @@ teto de quota do operador é autoritativo e vem ligado por padrão
 apertá-lo:
 
 ```python
-# Teto do operador (vale para PDF, XLSX, CSV e HTML); o payload só pode baixar.
+# Teto do operador (vale para PDF, XLSX, CSV e HTML); o payload só pode reduzir.
 generate_pdf(payload, limits={"max_rows": 10_000, "max_bytes": 1_048_576})
 generate_pdf(payload, limits={})  # desliga o teto do operador (limits do payload ainda valem)
 ```
@@ -282,7 +282,7 @@ docker build -t isis-report .
 docker run --rm -v "$PWD:/work" isis-report generate examples/sales_order.toon -o report.pdf
 ```
 
-A imagem é travada na release em `docker/requirements.in` (hash-pinned);
+A imagem é fixada na release em `docker/requirements.in` (com hashes fixos);
 atualize esse arquivo e rode `bash scripts/lock-requirements.sh` para uma nova
 release. Ela roda como UID 1000; no Linux, adicione
 `--user "$(id -u):$(id -g)"` se o usuário do host tiver outro UID.
@@ -292,14 +292,14 @@ release. Ela roda como UID 1000; no Linux, adicione
 | Sintoma | Causa | Correção |
 |---|---|---|
 | `ValueError: ... exceeding the max_rows limit (...)` | payload acima da quota efetiva (operador ∩ payload) | aumente o teto do operador ou reduza a entrada |
-| `ValueError: Invalid meta.limits...` / `Unknown meta.limits key` | limite com typo ou não positivo | use `{max_rows, max_bytes}` com ints positivos |
+| `ValueError: Invalid meta.limits...` / `Unknown meta.limits key` | limite com erro de digitação ou não positivo | use `{max_rows, max_bytes}` com inteiros positivos |
 | `ValueError: HMAC key must be at least 32 bytes` | chave curta/legada na assinatura | gere uma nova chave com `isis-report keygen` |
 | `ValueError: Invalid allowed_hosts...` | scheme/porta/path/wildcard em uma entrada | passe hostnames puros (`example.com`), um por `--allowed-hosts` |
 | Imagens/fontes remotas faltando no PDF | egress negado por padrão | adicione o host a `allowed_hosts` |
 | `ValueError: ... nested too deeply ...` | aninhamento hostil de `.toon`/JSON/layout | a recursão é limitada por design; simplifique a entrada |
-| `ValueError: Template ... uses blocked constructs` | template custom alcança internals do Python | ambiente sandbox: reescreva sem attribute access |
+| `ValueError: Template ... uses blocked constructs` | template custom alcança internals do Python | ambiente sandbox: reescreva sem acesso a atributos |
 | `INVALID: ...` do `verify` | arquivo modificado, chave errada ou algoritmo incompatível | cheque `.reason`; rotacione chaves via keyring em vez de re-assinar o histórico |
-| `Unknown chart kind` / `Unknown aggregate` / `Rule has no known operator` | typo em um valor de spec | use os conjuntos documentados (o erro nomeia) |
+| `Unknown chart kind` / `Unknown aggregate` / `Rule has no known operator` | erro de digitação em um valor da especificação | use os conjuntos documentados (o erro nomeia) |
 | `Cannot guess ... format from extension` | sufixo de `-o` desconhecido | passe `--format` / `--input-format` explicitamente |
 
 Ainda travado? Abra uma issue com o reprodutor mínimo (redija dados reais) —
