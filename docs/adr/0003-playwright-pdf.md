@@ -50,11 +50,14 @@ Keep the shared JS-disabled context. In particular:
 Out of scope: `page.evaluate`/`add_script_tag` (violates JS-disabled),
 cookies/storage/video/HAR replay, PDF/A (Chromium cannot emit it), and PAdES.
 
-## Deferred
+## Implemented in 1.0
 
-- The opt-in debug dump (HTML + PNG + tracing) is not part of 0.18; revisit it
-  with the 1.0 operability review. If added, it must remain opt-in and outside
-  the payload contract.
+The opt-in debug dump (rendered HTML, full-page PNG and Playwright trace)
+landed behind ``debug_dir``/``--debug-dir``. It remains off by default,
+outside the payload contract, capped at 50 MiB per artifact and documented as
+potentially containing report data. It uses an isolated context with the same
+JavaScript-disabled, service-worker-blocked and route-guard settings, so
+tracing does not mix concurrent reports.
 
 ## Consequences
 

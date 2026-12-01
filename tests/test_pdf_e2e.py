@@ -157,3 +157,15 @@ async def test_outbound_blocked_by_default_and_allowed_per_host(tmp_path):
     finally:
         server.shutdown()
         thread.join(timeout=5)
+
+
+@needs_chromium
+async def test_debug_dump_writes_html_png_and_trace(tmp_path):
+    debug = tmp_path / "debug"
+    pdf = await agenerate_pdf(PAYLOAD, debug_dir=debug)
+    assert pdf.startswith(b"%PDF")
+    html = (debug / "report.html").read_text(encoding="utf-8")
+    assert "<html" in html.lower()
+    assert "Pen" in html
+    assert (debug / "report.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert (debug / "trace.zip").read_bytes().startswith(b"PK")

@@ -11,7 +11,7 @@ changing a public function or its docstring.
 ### `agenerate_pdf`
 
 ```python
-async def agenerate_pdf(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> bytes
+async def agenerate_pdf(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None, debug_dir: str | pathlib.Path | None = None) -> bytes
 ```
 
 Generate a PDF (async) from a dict/ReportPayload payload.
@@ -23,17 +23,20 @@ Custom layouts: point `template_dir` at a directory with your own
 `.jinja` files and pick one via `template_name`. Outbound http(s) is
 denied by default; pass `allowed_hosts` (bare hostnames) to opt in.
 `limits` is the operator quota cap (`None` = defaults, `{}` = off);
-payload `meta.limits` may only tighten it.
+payload `meta.limits` may only tighten it. `debug_dir` opts in to a
+debug dump (HTML, PNG and Playwright trace); it is never read from the
+payload and may contain report data.
 
 ### `generate_pdf`
 
 ```python
-def generate_pdf(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> bytes
+def generate_pdf(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None, debug_dir: str | pathlib.Path | None = None) -> bytes
 ```
 
 Generate a PDF (sync) from a dict/ReportPayload payload.
 
-Requires the optional `[pdf]` extra (Playwright + Chromium).
+Requires the optional `[pdf]` extra (Playwright + Chromium). `debug_dir`
+opts in to the HTML/PNG/trace dump and may contain report data.
 
 ### `agenerate_many`
 
@@ -61,7 +64,7 @@ Requires the optional `[pdf]` extra (Playwright + Chromium).
 ### `agenerate_pdf_from_toon`
 
 ```python
-async def agenerate_pdf_from_toon(text: str, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> bytes
+async def agenerate_pdf_from_toon(text: str, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None, debug_dir: str | pathlib.Path | None = None) -> bytes
 ```
 
 Generate a PDF (async) from `.toon` text.
@@ -71,7 +74,7 @@ Requires the optional `[pdf]` extra (Playwright + Chromium).
 ### `generate_pdf_from_toon`
 
 ```python
-def generate_pdf_from_toon(text: str, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> bytes
+def generate_pdf_from_toon(text: str, pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None, debug_dir: str | pathlib.Path | None = None) -> bytes
 ```
 
 Generate a PDF (sync) from `.toon` text.
@@ -525,7 +528,7 @@ async def execute(self, payload: dict[str, typing.Any]) -> bytes
 ### `TabularReportService`
 
 ```python
-class TabularReportService(pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> None
+class TabularReportService(pdf_options: dict[str, Any] | None = None, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None, debug_dir: str | pathlib.Path | None = None) -> None
 ```
 
 Default tabular implementation of the pipeline.

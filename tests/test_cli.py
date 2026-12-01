@@ -210,6 +210,31 @@ def test_generate_pdf_without_extra_exits_2(tmp_path, monkeypatch, capsys):
     assert "isis-report-lib[pdf]" in err
 
 
+def test_generate_debug_dir_requires_pdf(tmp_path, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    debug = tmp_path / "debug"
+    assert main(["generate", str(src), "--format", "csv", "--debug-dir", str(debug)]) == 2
+    _, err = capsys.readouterr()
+    assert "--debug-dir" in err
+    assert not debug.exists()
+
+
+def test_generate_debug_dir_passed_to_pdf(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    debug = tmp_path / "debug"
+
+    def fake_generate(payload, *args, **kwargs):
+        assert kwargs["debug_dir"] == debug
+        return b"%PDF-mock"
+
+    monkeypatch.setattr(cli, "generate_pdf", fake_generate)
+    assert main(["generate", str(src), "-o", str(tmp_path / "out.pdf"), "--debug-dir", str(debug)]) == 0
+    _, err = capsys.readouterr()
+    assert "may contain report data" in err
+
+
 def test_render_with_template_flags(tmp_path, capsys):
     tpl = tmp_path / "custom.jinja"
     tpl.write_text("<html><body>CUSTOM:{{ meta.title }}</body></html>", encoding="utf-8")

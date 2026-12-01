@@ -53,6 +53,7 @@ async def agenerate_pdf(
     template_name: str = "tabular.jinja",
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
+    debug_dir: str | Path | None = None,
 ) -> bytes:
     """Generate a PDF (async) from a dict/ReportPayload payload.
 
@@ -63,7 +64,9 @@ async def agenerate_pdf(
     ``.jinja`` files and pick one via ``template_name``. Outbound http(s) is
     denied by default; pass ``allowed_hosts`` (bare hostnames) to opt in.
     ``limits`` is the operator quota cap (``None`` = defaults, ``{}`` = off);
-    payload ``meta.limits`` may only tighten it.
+    payload ``meta.limits`` may only tighten it. ``debug_dir`` opts in to a
+    debug dump (HTML, PNG and Playwright trace); it is never read from the
+    payload and may contain report data.
     """
     service = TabularReportService(
         pdf_options=pdf_options,
@@ -71,6 +74,7 @@ async def agenerate_pdf(
         template_name=template_name,
         allowed_hosts=allowed_hosts,
         limits=limits,
+        debug_dir=debug_dir,
     )
     return await service.execute(_normalize_payload(payload))
 
@@ -82,12 +86,14 @@ def generate_pdf(
     template_name: str = "tabular.jinja",
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
+    debug_dir: str | Path | None = None,
 ) -> bytes:
     """Generate a PDF (sync) from a dict/ReportPayload payload.
 
-    Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+    Requires the optional ``[pdf]`` extra (Playwright + Chromium). ``debug_dir``
+    opts in to the HTML/PNG/trace dump and may contain report data.
     """
-    return _run(agenerate_pdf(payload, pdf_options, template_dir, template_name, allowed_hosts, limits))
+    return _run(agenerate_pdf(payload, pdf_options, template_dir, template_name, allowed_hosts, limits, debug_dir))
 
 
 async def agenerate_pdf_from_toon(
@@ -97,12 +103,13 @@ async def agenerate_pdf_from_toon(
     template_name: str = "tabular.jinja",
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
+    debug_dir: str | Path | None = None,
 ) -> bytes:
     """Generate a PDF (async) from `.toon` text.
 
     Requires the optional ``[pdf]`` extra (Playwright + Chromium).
     """
-    return await agenerate_pdf(parse_toon(text), pdf_options, template_dir, template_name, allowed_hosts, limits)
+    return await agenerate_pdf(parse_toon(text), pdf_options, template_dir, template_name, allowed_hosts, limits, debug_dir)
 
 
 def generate_pdf_from_toon(
@@ -112,12 +119,13 @@ def generate_pdf_from_toon(
     template_name: str = "tabular.jinja",
     allowed_hosts: list[str] | None = None,
     limits: dict[str, int] | None = None,
+    debug_dir: str | Path | None = None,
 ) -> bytes:
     """Generate a PDF (sync) from `.toon` text.
 
     Requires the optional ``[pdf]`` extra (Playwright + Chromium).
     """
-    return _run(agenerate_pdf_from_toon(text, pdf_options, template_dir, template_name, allowed_hosts, limits))
+    return _run(agenerate_pdf_from_toon(text, pdf_options, template_dir, template_name, allowed_hosts, limits, debug_dir))
 
 
 async def arender_html(
