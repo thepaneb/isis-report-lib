@@ -211,8 +211,8 @@ jobs:
   smoke:
     name: smoke (${{ matrix.os }})
     # Back the "OS Independent" classifier with a real Chromium PDF render on
-    # Windows and macOS. Kept out of `gate` while the matrix stabilizes; add it
-    # to branch protection once it has a few green runs.
+    # Windows and macOS. Required through `gate`; the matrix has had green runs
+    # since 0.18.0.
     strategy:
       fail-fast: false
       matrix:
@@ -256,7 +256,24 @@ jobs:
 
   gate:
     # Single stable check for branch protection (matrix jobs have suffixed names).
+    # `always()` lets the gate report a clear failure when a required job fails
+    # or is cancelled, instead of being skipped.
+    if: always()
     runs-on: ubuntu-latest
-    needs: [lint-unit, e2e, tooling]
+    needs: [lint-unit, e2e, tooling, smoke]
     steps:
-      - run: echo "All required checks passed."
+      - name: Check required jobs
+        env:
+          LINT: ${{ needs['lint-unit'].result }}
+          E2E: ${{ needs['e2e'].result }}
+          TOOLING: ${{ needs['tooling'].result }}
+          SMOKE: ${{ needs['smoke'].result }}
+        run: |
+          echo "lint-unit=$LINT e2e=$E2E tooling=$TOOLING smoke=$SMOKE"
+          for result in "$LINT" "$E2E" "$TOOLING" "$SMOKE"; do
+            if [ "$result" != "success" ]; then
+              echo "::error::Required job did not succeed ($result)"
+              exit 1
+            fi
+          done
+          echo "All required checks passed."
