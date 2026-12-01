@@ -56,6 +56,34 @@ def test_generate_csv_input(tmp_path, capsys):
     assert "Pen" in out
 
 
+@pytest.mark.parametrize("command", ["generate", "render"])
+@pytest.mark.parametrize(
+    ("filename", "options"),
+    [("in.jsonl", []), ("in.txt", ["--input-format", "jsonl"])],
+)
+def test_cli_jsonl_input(tmp_path, command, filename, options):
+    src = _write(tmp_path, filename, '{"product": "Pencil"}\n\n{"product": "Notebook"}\n')
+    dst = tmp_path / "out.html"
+    assert main([command, str(src), "-o", str(dst), *options]) == 0
+    html = dst.read_text(encoding="utf-8")
+    assert "<html" in html
+    assert "Pencil" in html and "Notebook" in html
+
+
+@pytest.mark.parametrize("command", ["generate", "render"])
+@pytest.mark.parametrize(
+    ("invalid", "error"),
+    [("{broken", "Malformed JSON on line 3"), ("[]", "JSON value on line 3 is not an object")],
+)
+def test_cli_jsonl_reports_invalid_line(tmp_path, capsys, command, invalid, error):
+    src = _write(tmp_path, "in.jsonl", '{"product": "Pencil"}\n\n' + invalid + "\n")
+    dst = tmp_path / "out.html"
+    assert main([command, str(src), "-o", str(dst)]) == 2
+    _, stderr = capsys.readouterr()
+    assert error in stderr
+    assert not dst.exists()
+
+
 def test_schema_subcommand(tmp_path, capsys):
     assert main(["schema"]) == 0
     out, _ = capsys.readouterr()

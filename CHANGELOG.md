@@ -10,7 +10,7 @@ release last.
 ## [Unreleased]
 ### Added
 - Support and deprecation policy (`SUPPORT.md` and `docs/support.md`): last two minors, Python 3.11+, one-minor warning before removal and documented security exceptions
-
+- CLI: `generate` and `render` accept JSON Lines (.jsonl) input, with extension detection and an explicit `--input-format jsonl` option
 ### Changed
 - **Breaking:** Playwright is now the optional `[pdf]` extra; install `isis-report-lib[pdf]` for PDF generation. HTML, XLSX, CSV and text exports no longer pull a browser.
 - Windows/macOS PDF smoke is now a required part of the `gate` check, and the package classifier is `Development Status :: 5 - Production/Stable`
