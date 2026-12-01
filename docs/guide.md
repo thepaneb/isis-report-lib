@@ -244,6 +244,8 @@ isis-report generate report.toon -o out.pdf --allowed-hosts fonts.example.com
 isis-report generate order.toon -o report.pdf --page-format Letter
 isis-report generate data.csv --delimiter ";" -o report.xlsx
 isis-report generate payload.json --format csv --bom -o report.csv
+isis-report generate payload.json --format text -o report.txt
+isis-report render payload.json --format text -o report.txt
 isis-report render order.toon --inline-css -o email.html   # needs the email extra
 isis-report schema -o payload.schema.json                 # JSON Schema for editors
 ```

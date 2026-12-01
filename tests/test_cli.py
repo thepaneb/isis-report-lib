@@ -295,6 +295,35 @@ def test_generate_missing_csv_input_fails(tmp_path, capsys):
     assert "Input file not found" in err
 
 
+def test_generate_text_format(tmp_path):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.txt"
+    assert main(["generate", str(src), "-o", str(dst), "--format", "text"]) == 0
+    text = dst.read_text(encoding="utf-8")
+    assert "REPORT DATA" in text
+    assert "Pen" in text
+    assert "<html" not in text
+
+    auto = tmp_path / "auto.txt"
+    assert main(["generate", str(src), "-o", str(auto)]) == 0
+    assert "Pen" in auto.read_text(encoding="utf-8")
+
+
+def test_render_text_output(tmp_path, capsys):
+    src = _write(tmp_path, "in.toon", TOON)
+    dst = tmp_path / "out.txt"
+    assert main(["render", str(src), "-o", str(dst)]) == 0
+    text = dst.read_text(encoding="utf-8")
+    assert "REPORT DATA" in text
+    assert "Pen" in text
+    assert "<html" not in text
+
+    assert main(["render", str(src), "--format", "text"]) == 0
+    out, _ = capsys.readouterr()
+    assert "REPORT DATA" in out
+    assert "Pen" in out
+
+
 def test_generate_explicit_format_flags(tmp_path, capsys):
     src = _write(tmp_path, "in.toon", TOON)
     dst = tmp_path / "custom.out"
@@ -304,6 +333,8 @@ def test_generate_explicit_format_flags(tmp_path, capsys):
     assert src.with_suffix(".csv").read_text(encoding="utf-8").splitlines()[0] == "# Order"
     assert main(["generate", str(src), "--format", "html"]) == 0
     assert "<html" in src.with_suffix(".html").read_text(encoding="utf-8")
+    assert main(["generate", str(src), "--format", "text"]) == 0
+    assert "REPORT DATA" in src.with_suffix(".txt").read_text(encoding="utf-8")
     capsys.readouterr()
 
 
