@@ -2,7 +2,12 @@
 
 import pytest
 
-from isis_report_lib.pdf_backends import render_weasyprint, resolve_backend
+from isis_report_lib.pdf_backends import (
+    _deny_external_urls,
+    _page_css,
+    render_weasyprint,
+    resolve_backend,
+)
 
 
 def test_backend_defaults_to_chromium(monkeypatch):
@@ -65,6 +70,54 @@ async def test_get_pdf_from_html_dispatches_weasyprint(monkeypatch):
     assert seen["html"] == "<html>ok</html>"
     assert "backend" not in seen["options"]
     assert seen["options"]["format"] == "A4"
+
+
+def test_weasyprint_stub_render_and_page_css(monkeypatch):
+    import sys
+    import types
+
+    seen = {}
+
+    class FakeHTML:
+        def __init__(self, string, url_fetcher):
+            seen["html"] = string
+            seen["fetcher"] = url_fetcher
+
+        def write_pdf(self, stylesheets):
+            seen["stylesheets"] = stylesheets
+            return b"%PDF-stub"
+
+    class FakeCSS:
+        def __init__(self, string):
+            self.string = string
+
+    monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML, CSS=FakeCSS))
+    pdf = render_weasyprint("<html/>", {"format": "Letter", "landscape": True, "margin": {"top": "1in", "right": "2in"}})
+    assert pdf == b"%PDF-stub"
+    assert seen["html"] == "<html/>"
+    assert "size: Letter landscape" in seen["stylesheets"][0].string
+    assert "margin: 1in 2in .4in .15in" in seen["stylesheets"][0].string
+    assert seen["fetcher"]("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
+    with pytest.raises(ValueError, match="external resources"):
+        seen["fetcher"]("https://example.com/font.woff")
+
+
+def test_weasyprint_page_css_width_height():
+    css = _page_css({"width": "8in", "height": "11in", "margin": "1in"})
+    assert "size: 8in 11in" in css
+    assert "margin: 1in" in css
+
+
+def test_weasyprint_missing_dependency(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "weasyprint", None)
+    with pytest.raises(ImportError, match="weasyprint"):
+        render_weasyprint("<html/>", {})
+
+
+def test_data_url_fetcher_decodes_data_uri():
+    assert _deny_external_urls("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
 
 
 def test_weasyprint_integration_when_available():
