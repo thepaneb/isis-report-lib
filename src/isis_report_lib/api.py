@@ -57,8 +57,10 @@ async def agenerate_pdf(
 ) -> bytes:
     """Generate a PDF (async) from a dict/ReportPayload payload.
 
-    Requires the optional ``[pdf]`` extra (Playwright + Chromium). HTML, XLSX,
-    CSV and text exports do not need it.
+    Requires a PDF backend: the default ``[pdf]`` extra (Playwright + Chromium)
+    or the experimental ``[weasyprint]`` extra with
+    ``pdf_options={"backend": "weasyprint"}``. HTML, XLSX, CSV and text exports
+    do not need either.
 
     Custom layouts: point ``template_dir`` at a directory with your own
     ``.jinja`` files and pick one via ``template_name``. Outbound http(s) is
@@ -90,8 +92,10 @@ def generate_pdf(
 ) -> bytes:
     """Generate a PDF (sync) from a dict/ReportPayload payload.
 
-    Requires the optional ``[pdf]`` extra (Playwright + Chromium). ``debug_dir``
-    opts in to the HTML/PNG/trace dump and may contain report data.
+    Requires a PDF backend: ``[pdf]`` (default, Playwright + Chromium) or the
+    experimental ``[weasyprint]`` extra with
+    ``pdf_options={"backend": "weasyprint"}``. ``debug_dir`` opts in to the
+    HTML/PNG/trace dump and may contain report data.
     """
     return _run(agenerate_pdf(payload, pdf_options, template_dir, template_name, allowed_hosts, limits, debug_dir))
 

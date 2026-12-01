@@ -441,16 +441,20 @@ class TabularReportService(BaseReportService):
 
     async def _generate_pdf(self, html: str) -> bytes:
         from isis_report_lib.pdf import default_footer
+        from isis_report_lib.pdf_backends import resolve_backend
 
         options = dict(self._page_pdf_options())
-        # Print timestamp goes in the repeated page footer (right side);
-        # an explicit footer_template always wins.
-        options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
+        # Print timestamp goes in the repeated page footer (right side); an
+        # explicit footer_template always wins. WeasyPrint has no Playwright
+        # footer templates, so only set the Chromium default there.
+        if resolve_backend(self._pdf_options) != "weasyprint":
+            options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
         return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, debug_dir=self._debug_dir, **options)
 
     def _page_pdf_options(self) -> dict[str, Any]:
         """Translate ``meta.page`` to ``page.pdf`` kwargs; explicit ``pdf_options`` win."""
         from isis_report_lib.pdf import DEFAULT_MARGIN
+        from isis_report_lib.pdf_backends import resolve_backend
 
         page = self._page or {}
         options: dict[str, Any] = {"format": page.get("size", "A4")}
@@ -461,8 +465,9 @@ class TabularReportService(BaseReportService):
         margins = page.get("margins") or {}
         options["margin"] = {key: margins.get(key, DEFAULT_MARGIN[key]) for key in ("top", "bottom", "left", "right")}
         # PDF bookmarks from the document headings. Explicit pdf_options win,
-        # so ``{"outline": False}`` opts out.
-        options.setdefault("outline", True)
+        # so ``{"outline": False}`` opts out. WeasyPrint has no outline support.
+        if resolve_backend(self._pdf_options) != "weasyprint":
+            options.setdefault("outline", True)
         options.update(self._pdf_options)
         if "width" in options or "height" in options:
             # Explicit width/height define the page; ``format`` would conflict.

@@ -5,7 +5,8 @@ layout lives, which outputs you need and how much runtime you can ship. This
 page is a fair summary of the main alternatives, last reviewed in November
 2026. WeasyPrint, ReportLab and fpdf2 are mature and actively maintained; this
 project is newer, so weigh maturity and ecosystem accordingly. Pick by
-constraint, not by feature count.
+constraint, not by feature count. The default PDF backend is Chromium; an
+experimental WeasyPrint backend is available behind the `[weasyprint]` extra.
 
 | | **isis-report-lib** | [WeasyPrint](https://weasyprint.org/) | [ReportLab](https://www.reportlab.com/) | [fpdf2](https://py-pdf.github.io/fpdf2/) |
 |---|---|---|---|---|

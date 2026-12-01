@@ -28,17 +28,17 @@ from pathlib import Path
 WIKI_URL = "https://github.com/thepaneb/isis-report-lib.wiki.git"
 
 DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
-    "README.md": ("from_polars", "meta.direction", "--format text", "render_text", "JSONL"),
-    "docs/guide.md": ("from_polars", "meta.direction", "--format text"),
-    "docs-pt-br/guide.md": ("from_polars", "meta.direction", "--format text"),
+    "README.md": ("from_polars", "meta.direction", "--format text", "render_text", "JSONL", "weasyprint"),
+    "docs/guide.md": ("from_polars", "meta.direction", "--format text", "weasyprint"),
+    "docs-pt-br/guide.md": ("from_polars", "meta.direction", "--format text", "weasyprint"),
     "docs/index.md": ("render_text", "[pdf]", "JSONL"),
     "docs/api.md": ("from_polars", "render_text"),
 }
 
 WIKI_REQUIRED: dict[str, tuple[str, ...]] = {
     "Home.md": ("[pdf]",),
-    "Installation.md": ("[pdf]", "[polars]", "Python 3.11"),
-    "Output-formats.md": ("render_text", "[pdf]", "--format text"),
+    "Installation.md": ("[pdf]", "[polars]", "[weasyprint]", "Python 3.11"),
+    "Output-formats.md": ("render_text", "[pdf]", "--format text", "weasyprint"),
     "Data-inputs.md": ("from_jsonl", "from_polars"),
     "CLI-reference.md": (
         "--version",

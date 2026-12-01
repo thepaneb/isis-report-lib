@@ -277,6 +277,27 @@ Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`. Th
 
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.
 
+### PDF backends
+
+Chromium via Playwright is the default and reference backend. An experimental
+no-browser backend is available behind the optional `[weasyprint]` extra:
+
+```bash
+pip install "isis-report-lib[weasyprint]"
+```
+
+```python
+generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
+```
+
+or set `ISIS_REPORT_PDF_BACKEND=weasyprint`; the payload never chooses a
+backend. WeasyPrint supports `format`, `landscape`, `margin` and
+`width`/`height`; it rejects `tagged`, `outline`, `page_ranges`, `scale`,
+`timeout`, header/footer templates, `debug_dir` and `allowed_hosts` with a
+clear `ValueError`. External URLs are blocked (data URIs only). Windows needs
+a GTK/Pango runtime (not bundled); integration tests skip when WeasyPrint is
+not importable.
+
 Full example in `examples/`. Note: the sync API opens/closes the browser per call (no leaked processes); the async API reuses the shared pool.
 
 ### Debugging PDFs

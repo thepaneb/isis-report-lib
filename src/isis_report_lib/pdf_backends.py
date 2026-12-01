@@ -1,0 +1,117 @@
+"""Experimental WeasyPrint PDF backend (no browser, optional dependency).
+
+The Chromium/Playwright path remains the default. Select this backend explicitly
+with ``pdf_options={"backend": "weasyprint"}`` or the environment variable
+``ISIS_REPORT_PDF_BACKEND=weasyprint``. The report payload never chooses a
+backend.
+
+WeasyPrint is a smaller/no-browser renderer, but it is intentionally limited:
+tagged PDF, outline, page ranges, scale, Playwright header/footer templates,
+timeouts, debug dumps and hosted URL fetching are rejected instead of silently
+ignored. External resources must be data URIs (the bundled templates already
+use them).
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from typing import Any
+
+BACKENDS = ("chromium", "weasyprint")
+DEFAULT_BACKEND = "chromium"
+DEFAULT_MARGIN = {"top": ".15in", "bottom": ".4in", "left": ".15in", "right": ".15in"}
+
+
+def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
+    """Resolve the backend: explicit ``pdf_options['backend']``, env, Chromium."""
+    explicit = pdf_options.get("backend")
+    fallback = os.environ.get("ISIS_REPORT_PDF_BACKEND")
+    backend = explicit if explicit is not None else (fallback or DEFAULT_BACKEND)
+    if not isinstance(backend, str) or backend not in BACKENDS:
+        raise ValueError(f"Invalid PDF backend {backend!r} (expected one of: {', '.join(BACKENDS)})")
+    return backend
+
+
+def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
+    if options.get("tagged"):
+        raise ValueError("WeasyPrint backend does not support tagged PDF")
+    if options.get("outline"):
+        raise ValueError("WeasyPrint backend does not support a PDF outline")
+    for key in ("page_ranges", "scale", "timeout"):
+        if key in options and options.get(key) is not None:
+            raise ValueError(f"WeasyPrint backend does not support PDF option {key!r}")
+    if options.get("display_header_footer"):
+        raise ValueError("WeasyPrint backend does not support Playwright header/footer templates")
+    if options.get("header_template") or options.get("footer_template"):
+        raise ValueError("WeasyPrint backend does not support header_template/footer_template")
+    if options.get("prefer_css_page_size"):
+        raise ValueError("WeasyPrint backend does not support prefer_css_page_size")
+    if options.get("print_background") is False:
+        raise ValueError("WeasyPrint backend does not support print_background=False")
+    width, height = options.get("width"), options.get("height")
+    if (width is None) != (height is None):
+        raise ValueError("PDF width and height must be provided together")
+
+
+def _page_css(options: Mapping[str, Any]) -> str:
+    width, height = options.get("width"), options.get("height")
+    if width is not None:
+        size = f"{width} {height}"
+    else:
+        size = str(options.get("format", "A4"))
+    if options.get("landscape"):
+        size += " landscape"
+    margin = options.get("margin", DEFAULT_MARGIN)
+    if isinstance(margin, dict):
+        margin_css = " ".join(str(margin.get(side, DEFAULT_MARGIN[side])) for side in ("top", "right", "bottom", "left"))
+    elif isinstance(margin, str) and margin.strip():
+        margin_css = margin.strip()
+    else:
+        raise ValueError("Invalid PDF margin for WeasyPrint (expected a CSS string or a side mapping)")
+    return f"@page {{ size: {size}; margin: {margin_css}; }}"
+
+
+def _import_weasyprint():
+    try:
+        import weasyprint
+    except (ImportError, OSError) as exc:
+        raise ImportError(
+            "WeasyPrint PDF backend requires the 'weasyprint' extra and Pango/GTK: pip install \"isis-report-lib[weasyprint]\""
+        ) from exc
+    return weasyprint
+
+
+def _deny_external_urls(url: str, *args: Any, **kwargs: Any):
+    if not url.startswith("data:"):
+        raise ValueError("WeasyPrint backend blocks external resources; use data URIs")
+    try:
+        from weasyprint.urls import URLFetcher
+    except ImportError:  # older WeasyPrint releases accept a response mapping
+        from base64 import b64decode
+        from urllib.parse import unquote_to_bytes
+
+        header, _, payload = url[5:].partition(",")
+        is_base64 = header.endswith(";base64")
+        raw = b64decode(payload) if is_base64 else unquote_to_bytes(payload)
+        mime_type = header.split(";", 1)[0] or "application/octet-stream"
+        return {"string": raw, "mime_type": mime_type}
+    return URLFetcher()(url)
+
+
+def render_weasyprint(
+    html: str,
+    pdf_options: Mapping[str, Any],
+    allowed_hosts: list[str] | tuple[str, ...] | None = None,
+    debug_dir: str | os.PathLike[str] | None = None,
+) -> bytes:
+    """Render HTML to PDF with WeasyPrint (experimental, no browser)."""
+    if allowed_hosts:
+        raise ValueError("WeasyPrint backend does not support allowed_hosts; external resources are blocked")
+    if debug_dir is not None:
+        raise ValueError("WeasyPrint backend does not support debug_dir (Playwright-specific artifacts)")
+    _validate_weasyprint_options(pdf_options)
+    weasyprint = _import_weasyprint()
+    css = _page_css(pdf_options)
+    page = weasyprint.HTML(string=html, url_fetcher=_deny_external_urls)
+    return page.write_pdf(stylesheets=[weasyprint.CSS(string=css)])

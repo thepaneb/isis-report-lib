@@ -118,6 +118,22 @@ It writes `report.html`, `report.png` and a Playwright `trace.zip`. The dump is
 opt-in, is never read from the payload, and may contain report data; protect it
 and delete it after use. Each artifact is capped at 50 MiB.
 
+## PDF backends
+
+Chromium is the default. The experimental WeasyPrint backend needs the
+`[weasyprint]` extra (plus GTK/Pango on Windows/macOS) and is selected
+explicitly:
+
+```python
+generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
+```
+
+Set `ISIS_REPORT_PDF_BACKEND=weasyprint` for an environment fallback. WeasyPrint
+supports `format`, `landscape`, `margin` and `width`/`height`, blocks external
+URLs (data URIs only), and raises `ValueError` for `tagged`, `outline`,
+`page_ranges`, `scale`, `timeout`, header/footer templates, `debug_dir` and
+`allowed_hosts` instead of ignoring them.
+
 ## Composed documents
 
 For free-form reports, pass `sections` instead of `data` + `layout`. Each
