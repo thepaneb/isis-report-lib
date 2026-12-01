@@ -78,8 +78,8 @@ specific integration. Each issue lists the files and acceptance criteria, and
 the CI gate is the same as for maintainers. Comment on the issue before
 starting to avoid duplicate work.
 
-- **Good first issues**
-  - [#130](https://github.com/thepaneb/isis-report-lib/issues/130) - CLI JSONL input.
+- **Good first issues** — none open right now; #130 (CLI JSONL input) shipped
+  in 1.0 and is closed.
 - **Help wanted**
   - [#93](https://github.com/thepaneb/isis-report-lib/issues/93) - RTL (`meta.direction`).
   - [#133](https://github.com/thepaneb/isis-report-lib/issues/133) - PT-BR user guide translation.
