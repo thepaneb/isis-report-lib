@@ -29,20 +29,21 @@ PDF backends, Playwright enrichment and the native core moved to
 
 **Update (2026-12-01):** 1.0.0 is the first stable release: optional `[pdf]`
 extra, support/deprecation policy, required Windows/macOS PDF smoke,
-`Production/Stable`, CLI JSONL and the opt-in PDF debug dump. The 0.18.0
-distribution wave (HN/r/Python/article) runs first; the 1.0 announcement is
-separate.
+`Production/Stable`, CLI JSONL and the opt-in PDF debug dump. The HN/r/Python
+posts and the 1.0 LinkedIn posts now cite 1.0.0; the native article remains
+scheduled for 2026-12-08/10.
 
 ### Adoption
-- **Distribution (in progress)** — 0.18.0 is out; the distribution kickoff used
+- **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, and the
   0.16.0/0.17.0 LinkedIn posts in EN and PT-BR; the 0.18.0 PT post is out and
-  the EN post is scheduled for 2026-12-01. The first native article is
-  scheduled for 2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's
-  Weekly, the Console.dev beta pitch and the Python Bytes news item. Scheduled:
-  Hacker News (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both
-  citing 0.18.0. Pending: Python Weekly (curator contact), Lobsters
-  (invitation-only) and awesome lists (deferred until 1.0/traction).
+  its EN slot was replaced by 1.0.0. The 1.0.0 LinkedIn posts are scheduled for
+  2026-12-01 (EN) and 2026-12-02 (PT). The first native article is scheduled
+  for 2026-12-08 (PT) and 2026-12-10 (EN). Submitted: PyCoder's Weekly, the
+  Console.dev beta pitch and the Python Bytes news item. Scheduled: Hacker News
+  (2026-12-01) and the r/Python Showcase Thread (2026-12-04), both citing
+  1.0.0. Pending: Python Weekly (curator contact), Lobsters (invitation-only)
+  and awesome lists (deferred until 1.0/traction).
   The GitHub Action, Dockerfile, Discussions and starter issues are done (see
   [Done](#done-2026-11-26)).
 
