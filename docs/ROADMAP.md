@@ -52,9 +52,6 @@ Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/miles
   moves `playwright` to `[pdf]`; `pdf.py` imports it lazily with an
   install-hint `ImportError`; `prepare_report`/export stay browser-free.
   [#147](https://github.com/thepaneb/isis-report-lib/issues/147)
-- **Support/deprecation policy** — last two minors, Python 3.11+, one-minor
-  warning before removal.
-  [#148](https://github.com/thepaneb/isis-report-lib/issues/148)
 - **Debug dump (opt-in)** - HTML + PNG + tracing, deferred from 0.18 by
   [ADR-0003](adr/0003-playwright-pdf.md); keep it opt-in and outside the
   payload contract.
@@ -101,6 +98,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **PDF smoke required + Production/Stable** - the Windows/macOS smoke is part
   of `gate`, and the classifier is now `Development Status :: 5 -
   Production/Stable`; closes #149.
+- **Support/deprecation policy** - `SUPPORT.md` and `docs/support.md` define the
+  last-two-minors window, Python 3.11+, the one-minor warning and the security
+  exception; closes #148.
 
 ## Done (2026-11-30)
 

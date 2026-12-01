@@ -13,6 +13,7 @@
 [![pip-audit](https://img.shields.io/badge/pip--audit-gated%20in%20CI-green)](.github/workflows/ci.yml)
 [![Semgrep](https://img.shields.io/badge/semgrep-gated%20in%20CI-green)](.github/workflows/semgrep.yml)
 [![Security](https://img.shields.io/badge/security-policy-blue)](SECURITY.md)
+[![Support](https://img.shields.io/badge/support-policy-blue)](SUPPORT.md)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/thepaneb/isis-report-lib/badge)](https://scorecard.dev/viewer/?uri=github.com/thepaneb/isis-report-lib)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17047/badge)](https://www.bestpractices.dev/projects/17047)
 [![codecov](https://codecov.io/gh/thepaneb/isis-report-lib/graph/badge.svg)](https://codecov.io/gh/thepaneb/isis-report-lib)
@@ -449,6 +450,12 @@ private advisory flow in [`SECURITY.md`](SECURITY.md), never a public issue.
 **AI usage:** no AI at runtime; development and promotion may be AI-assisted and
 are human-reviewed. See
 [`AI_USAGE.md`](https://github.com/thepaneb/isis-report-lib/blob/main/AI_USAGE.md).
+
+## Support
+
+The last two minor releases are supported (Python 3.11+), and public surfaces
+are deprecated for at least one minor before removal. See
+[`SUPPORT.md`](SUPPORT.md) for the support and deprecation policy.
 
 ## License
 

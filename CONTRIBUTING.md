@@ -150,6 +150,21 @@ bash scripts/fuzz-smoke.sh 30                 # parsers changed (Linux/macOS, ne
   `rendering.get_jinja_env()`; never use paths relative to the current
   working directory.
 
+## Deprecations
+
+Public API, CLI flags, payload keys/options, template contracts and extras are
+deprecated for at least one minor before removal. A deprecation PR must:
+
+- emit a `DeprecationWarning` (Python) or a `stderr` warning (CLI) naming the
+  current version and the removal target;
+- add a `### Deprecated` entry to `CHANGELOG.md` under `[Unreleased]`;
+- update the docs and include a replacement/migration path when one exists;
+- add a test that asserts the warning and keeps the old behavior working;
+- open or reference the removal issue for the target minor.
+
+Security fixes may bypass the window; explain the rationale in the release
+notes. The full policy is in [`SUPPORT.md`](SUPPORT.md).
+
 ## Review and licensing
 
 The maintainer reviews every pull request; CI (lint/unit on 3.11–3.15, e2e,

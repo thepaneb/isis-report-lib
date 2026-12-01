@@ -42,6 +42,13 @@ Pull requests against `main` are the contribution mechanism:
 > trusted); the maintainer integrates those from a same-repo branch. Open an
 > issue first for anything beyond docs/config.
 
+## Deprecations
+
+Public surfaces are deprecated for at least one minor before removal, with a
+warning, a CHANGELOG `### Deprecated` entry and a removal target. Security
+fixes may bypass the window. The full policy is in the
+[support policy](support.md).
+
 ## AI-assisted contributions
 
 AI tools are allowed. Disclose the tool/model and scope in the pull request,

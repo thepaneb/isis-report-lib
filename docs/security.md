@@ -21,7 +21,8 @@ reproducer (redact real data), and your impact assessment.
 
 ## Supported versions
 
-Only the latest PyPI release is supported with security fixes. Pin
+See the [support policy](support.md) for the supported release window
+(currently the last two minor releases; Python 3.11+). Pin
 `isis-report-lib==x.y.z` and upgrade on release notes marked `Security`.
 
 ## What happens next
