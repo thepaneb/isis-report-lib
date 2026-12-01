@@ -82,7 +82,6 @@ starting to avoid duplicate work.
   in 1.0 and is closed.
 - **Help wanted**
   - [#93](https://github.com/thepaneb/isis-report-lib/issues/93) - RTL (`meta.direction`).
-  - [#134](https://github.com/thepaneb/isis-report-lib/issues/134) - Polars adapter.
 
 ### Jev (local advisory)
 Done: English reports/questions, `--auto-packs`, calibration harness,
@@ -115,6 +114,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **Bench phase timings** - `bench/bench.py` prints median/min/max for shaping,
   HTML rendering and CSV/XLSX export while `--check` keeps the CI budgets;
   closes #135.
+- **Polars adapter** - `from_polars(df, meta, layout)` with the optional
+  `[polars]` extra, NaN/null normalization and dates/datetimes preserved;
+  closes #134.
 
 ## Done (2026-11-30)
 

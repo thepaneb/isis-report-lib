@@ -9,6 +9,7 @@ for ``generate_pdf`` / ``generate_xlsx`` / ``generate_csv``::
 
 import csv as csv_module
 import json
+import math
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -36,10 +37,34 @@ def _clean_value(value: Any, pd: Any) -> Any:
     return value
 
 
+def _require_polars():
+    """Import polars lazily so it stays an optional dependency."""
+    try:
+        import polars
+
+        return polars
+    except ImportError as e:
+        raise ImportError("Polars DataFrame input requires the 'polars' extra: pip install isis-report-lib[polars]") from e
+
+
+def _clean_polars_value(value: Any) -> Any:
+    """Normalize one Polars cell: NaN/NaT/None -> None; date/datetime/time pass through."""
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    return value
+
+
 def from_dataframe(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build a payload from a ``pandas.DataFrame`` (columns become fields)."""
     pd = _require_pandas()
     records = [{str(key): _clean_value(value, pd) for key, value in row.items()} for row in df.to_dict("records")]
+    return _with_meta_layout({"data": records}, meta, layout)
+
+
+def from_polars(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build a payload from a ``polars.DataFrame`` (columns become fields)."""
+    _require_polars()
+    records = [{str(key): _clean_polars_value(value) for key, value in row.items()} for row in df.to_dicts()]
     return _with_meta_layout({"data": records}, meta, layout)
 
 

@@ -43,6 +43,43 @@ def test_from_dataframe_missing_pandas(monkeypatch):
         inputs.from_dataframe(object())
 
 
+def test_from_polars_converts_and_cleans():
+    pl = pytest.importorskip("polars")
+    import datetime
+
+    from isis_report_lib.inputs import from_polars
+
+    df = pl.DataFrame(
+        {
+            "product": ["Pen", None],
+            "total": [10.5, float("nan")],
+            "when": [datetime.date(2024, 1, 1), None],
+            "active": [True, False],
+        }
+    )
+    payload = from_polars(df, meta={"title": "T"})
+    assert payload["meta"] == {"title": "T"}
+    rows = payload["data"]
+    assert rows[0]["product"] == "Pen"
+    assert rows[1]["product"] is None
+    assert rows[1]["total"] is None
+    assert rows[0]["when"] == datetime.date(2024, 1, 1)
+    assert rows[1]["when"] is None
+    assert "layout" not in payload
+    payload = from_polars(df, layout={"product": {"label": "Product"}})
+    assert payload["layout"]["product"]["label"] == "Product"
+
+
+def test_from_polars_missing_polars(monkeypatch):
+    import sys
+
+    from isis_report_lib import inputs
+
+    monkeypatch.setitem(sys.modules, "polars", None)
+    with pytest.raises(ImportError, match="pip install isis-report-lib\\[polars\\]"):
+        inputs.from_polars(object())
+
+
 def test_from_csv_file_and_handle(tmp_path):
     from isis_report_lib.inputs import from_csv
 
