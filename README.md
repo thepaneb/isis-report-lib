@@ -491,6 +491,15 @@ Property tests use Hypothesis and run with the normal suite (`tests/test_propert
 python scripts/mutation_smoke.py   # requires the dev extra (mutmut)
 ```
 
+Docs/wiki drift is checked against a curated fact list (extras, JSONL, text, RTL, CLI flags):
+
+```bash
+python scripts/check_wiki_drift.py --wiki-dir ../isis-report-lib.wiki
+python scripts/check_wiki_drift.py          # clones the public wiki
+```
+
+The `Docs/wiki drift` workflow runs the same check weekly and on demand.
+
 ## Benchmarks
 
 ```bash
