@@ -9,7 +9,7 @@ from typing import Any, overload
 
 from isis_report_lib import __version__
 from isis_report_lib.api import generate_csv, generate_pdf, generate_xlsx, render_html
-from isis_report_lib.inputs import from_csv
+from isis_report_lib.inputs import from_csv, from_jsonl
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
 
@@ -38,17 +38,17 @@ def _add_quota_args(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="isis-report",
-        description="Generate tabular PDF reports from JSON or .toon files.",
+        description="Generate tabular reports from JSON, JSONL, TOON or CSV files.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     gen = sub.add_parser("generate", help="Generate a PDF report.")
-    gen.add_argument("input", type=Path, help="Input file (.json or .toon).")
+    gen.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
     gen.add_argument("-o", "--output", type=Path, default=None, help="Output PDF path (default: <input>.pdf).")
     gen.add_argument(
         "--input-format",
-        choices=["auto", "json", "toon", "csv"],
+        choices=["auto", "json", "jsonl", "toon", "csv"],
         default="auto",
         help="Input format (default: guessed from the file extension).",
     )
@@ -77,11 +77,11 @@ def build_parser() -> argparse.ArgumentParser:
     gen.set_defaults(func=_cmd_generate)
 
     ren = sub.add_parser("render", help="Render the intermediate HTML (no browser needed).")
-    ren.add_argument("input", type=Path, help="Input file (.json or .toon).")
+    ren.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
     ren.add_argument("-o", "--output", type=Path, default=None, help="Output HTML path (default: stdout).")
     ren.add_argument(
         "--input-format",
-        choices=["auto", "json", "toon", "csv"],
+        choices=["auto", "json", "jsonl", "toon", "csv"],
         default="auto",
         help="Input format (default: guessed from the file extension).",
     )
@@ -143,6 +143,8 @@ def _detect_format(path: Path, explicit: str) -> str:
     suffix = path.suffix.lower()
     if suffix == ".json":
         return "json"
+    if suffix == ".jsonl":
+        return "jsonl"
     if suffix == ".toon":
         return "toon"
     if suffix == ".csv":
@@ -194,8 +196,10 @@ def _limits_from_args(args: argparse.Namespace) -> dict[str, int]:
 
 def _load_payload(path: Path, fmt: str, delimiter: str = ",") -> tuple[dict[str, Any], bool]:
     """Return (payload dict, True). Raises FileNotFoundError / ValueError with friendly messages."""
-    if fmt == "csv":
+    if fmt in ("csv", "jsonl"):
         try:
+            if fmt == "jsonl":
+                return from_jsonl(path), True
             return from_csv(path, delimiter=delimiter), True
         except FileNotFoundError:
             raise FileNotFoundError(f"Input file not found: {path!r}") from None

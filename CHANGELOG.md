@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Added
+- CLI: `generate` and `render` accept JSON Lines (.jsonl) input, with extension detection and an explicit `--input-format jsonl` option
 ### Changed
 - Windows/macOS PDF smoke is now a required part of the `gate` check, and the package classifier is `Development Status :: 5 - Production/Stable`
 
