@@ -4,7 +4,7 @@ import asyncio
 from pathlib import Path
 
 from isis_report_lib import arender_text, render_text, render_text_from_toon
-from isis_report_lib.text import FOOTER, PREAMBLE
+from isis_report_lib.text import FOOTER, PREAMBLE, sanitize_text, wrap_report_text
 
 SENTINEL = "TEXT-SECRET-9c2f"
 
@@ -57,6 +57,17 @@ def test_render_text_from_toon_matches_the_payload_path():
     text = render_text_from_toon(toon)
     assert text.startswith(PREAMBLE)
     assert "Sales Order" in text
+
+
+def test_wrap_report_text_strips_only_trailing_newlines():
+    assert wrap_report_text("body\n\n") == PREAMBLE + "body" + FOOTER
+    assert wrap_report_text("body \n") == PREAMBLE + "body " + FOOTER
+    assert wrap_report_text("\nbody") == PREAMBLE + "\nbody" + FOOTER
+
+
+def test_sanitize_text_keeps_visible_text_tabs_and_newlines():
+    assert sanitize_text("a\tb\nc") == "a\tb\nc"
+    assert sanitize_text("visible\u202e") == "visible"
 
 
 def test_async_text_export_matches_sync():

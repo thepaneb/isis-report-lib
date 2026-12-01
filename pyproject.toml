@@ -28,7 +28,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2.0", "pytest-asyncio>=1.4.1.post1", "pytest-cov>=7.1.0", "pytest-timeout>=2", "playwright>=1.65.0", "ruff>=0.17.4", "openpyxl>=3.1", "mypy>=1.18", "types-openpyxl>=3.1", "pandas>=2.0", "css-inline>=0.20", "cryptography>=42"]
+dev = ["pytest>=9.2.0", "pytest-asyncio>=1.4.1.post1", "pytest-cov>=7.1.0", "pytest-timeout>=2", "hypothesis>=6.100", "mutmut>=3.9", "playwright>=1.65.0", "ruff>=0.17.4", "openpyxl>=3.1", "mypy>=1.18", "types-openpyxl>=3.1", "pandas>=2.0", "css-inline>=0.20", "cryptography>=42"]
 pdf = ["playwright>=1.65.0"]
 xlsx = ["openpyxl>=3.1"]
 pandas = ["pandas>=2.0"]
@@ -71,6 +71,7 @@ exclude_lines = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+pythonpath = ["src"]
 # Um único loop para todos os testes async: o pool do Playwright é preso ao loop,
 # então trocar de loop entre testes causa close cross-loop (trava no Linux).
 asyncio_default_test_loop_scope = "session"
@@ -78,6 +79,13 @@ markers = ["browser: requires Chromium from Playwright to be installed"]
 # Diagnóstico de hangs no CI: despeja stacks aos 90s e falha o teste aos 300s.
 faulthandler_timeout = 90
 timeout = 300
+
+[tool.mutmut]
+source_paths = ["src/isis_report_lib/text.py"]
+also_copy = ["src/isis_report_lib", "examples"]
+pytest_add_cli_args = ["-q", "-m", "not browser"]
+pytest_add_cli_args_test_selection = ["tests/test_text_export.py", "tests/test_security.py"]
+mutants_dir = ".mutmut"
 
 [tool.mypy]
 python_version = "3.11"

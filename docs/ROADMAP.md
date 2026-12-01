@@ -67,9 +67,8 @@ Sigstore attestations and the optional `[pdf]` extra.
   alternatives in [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
-Hypothesis property tests + mutation testing; RTL (`meta.direction`);
-Arrow/Polars/DuckDB/DB-API adapters. PDF/A stays an optional
-extra only if demand appears; PAdES remains a non-goal.
+Arrow/Polars/DuckDB/DB-API adapters. PDF/A stays an optional extra only if
+demand appears; PAdES remains a non-goal.
 
 ### Contributor issues
 The issues below are scoped for external contributions. `good first issue`
@@ -119,6 +118,10 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **RTL layouts** - `meta.direction="rtl"` sets the document direction and
   logical table/crosstab/image alignment; invalid values fail closed;
   closes #93.
+- **Property tests + mutation smoke** - Hypothesis invariants run in CI for
+  formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`;
+  `scripts/mutation_smoke.py` runs mutmut locally on the text sanitizer
+  (advisory, 10/12 mutants killed; the 2 survivors are equivalent).
 
 ## Done (2026-11-30)
 

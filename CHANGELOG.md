@@ -9,6 +9,8 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Property-based tests (Hypothesis) for formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`; run in the normal CI suite
+- Local mutation-testing smoke (`scripts/mutation_smoke.py`, mutmut) for the text sanitizer; advisory, not a CI gate
 - RTL layout support: `meta.direction="rtl"` sets `<html dir="rtl">` and logical table/crosstab/image alignment; invalid values fail closed (default `ltr`)
 - `from_polars(df, meta=None, layout=None)` input builder for Polars DataFrames, with the optional `[polars]` extra; NaN/null become `None` and dates/datetimes pass through
 - CLI: `generate` and `render` accept `--format text` (or a `.txt` output), using the visible-only, sanitized `render_text` export; no browser is needed
