@@ -109,10 +109,11 @@ pdf = await agenerate_pdf_from_toon(toon_text)
 ## CLI
 
 ```bash
-# PDF from .toon, .json or .csv (format guessed from extension)
+# PDF from .toon, .json, .jsonl or .csv (format guessed from extension)
 isis-report generate examples/sales_order.toon -o report.pdf
 isis-report generate payload.json --page-format Letter
 isis-report generate data.csv --delimiter ";" -o report.pdf
+isis-report generate data.jsonl -o report.pdf
 
 # Installed version
 isis-report --version
@@ -128,7 +129,11 @@ isis-report generate input.toon --format xlsx   # or csv | html | pdf
 
 # Intermediate HTML without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
+isis-report render data.jsonl -o report.html
+isis-report render data.txt --input-format jsonl
 ```
+
+JSONL accepts one JSON object per line and skips blank lines.
 
 ## Plain text for AI/RAG
 
