@@ -45,6 +45,7 @@ One payload, four document outputs (+ plain text for AI/RAG):
 
 - Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe`/`from_polars` add pandas/Polars input
 - Rendering: Jinja2 (templates bundled in the package)
+- RTL: `meta.direction="rtl"` flips the document direction and logical table alignment (default `ltr`)
 - PDF: optional Playwright (Chromium) via the `[pdf]` extra
 - API: synchronous (`generate_pdf`) + asynchronous (`agenerate_pdf`)
 
@@ -371,7 +372,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `currency` (override, e.g. `"EUR"`), `accent_color`, `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
+| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 

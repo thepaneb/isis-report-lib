@@ -91,6 +91,7 @@ payload = {
 O comportamento é declarativo, não posicional — o documento se adapta aos dados:
 
 - `meta.page` (`size`, `orientation`, `margins`) define a página do PDF; um `pdf_options` explícito vence.
+- `meta.direction` aceita `"ltr"` (padrão) ou `"rtl"`; define a direção do documento e mapeia o alinhamento lógico esquerda/direita em tabelas, crosstabs e imagens.
 - `pdf_options` também aceita `print_background` (padrão true), `scale` (0.1–2), `page_ranges`, `width`/`height` (ambos, sobrepondo `format`) e `timeout` em milissegundos; veja a tabela do README.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adiciona rodapés de grupo, `tfoot` de detalhe e um resumo geral.
 - `$print_when` mantém apenas as linhas que casam; `$order_by` as ordena (nulos por último).

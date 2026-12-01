@@ -80,8 +80,7 @@ starting to avoid duplicate work.
 
 - **Good first issues** — none open right now; #130 (CLI JSONL input) shipped
   in 1.0 and is closed.
-- **Help wanted**
-  - [#93](https://github.com/thepaneb/isis-report-lib/issues/93) - RTL (`meta.direction`).
+- **Help wanted** — none open right now; #93 (RTL) shipped.
 
 ### Jev (local advisory)
 Done: English reports/questions, `--auto-packs`, calibration harness,
@@ -117,6 +116,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **Polars adapter** - `from_polars(df, meta, layout)` with the optional
   `[polars]` extra, NaN/null normalization and dates/datetimes preserved;
   closes #134.
+- **RTL layouts** - `meta.direction="rtl"` sets the document direction and
+  logical table/crosstab/image alignment; invalid values fail closed;
+  closes #93.
 
 ## Done (2026-11-30)
 

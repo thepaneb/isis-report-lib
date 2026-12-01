@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ meta.locale | default('en', true) }}">
+<html lang="{{ meta.locale | default('en', true) }}" dir="{{ meta.direction | default('ltr', true) }}">
 <head>
     <meta content="text/html; charset=UTF-8" http-equiv="Content-Type">
     <meta name="color-scheme" content="light">
@@ -209,11 +209,11 @@
         }
 
         .report thead th:first-child {
-            border-radius: 4px 0 0 0;
+            border-start-start-radius: 4px;
         }
 
         .report thead th:last-child {
-            border-radius: 0 4px 0 0;
+            border-start-end-radius: 4px;
         }
 
         .report thead th {

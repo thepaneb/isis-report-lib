@@ -22,6 +22,8 @@ def with_meta_defaults(meta: dict[str, Any]) -> dict[str, Any]:
     meta = dict(meta)
     if not meta.get("printed_at"):
         meta["printed_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+    if not meta.get("direction"):
+        meta["direction"] = "ltr"
     if meta.get("source_note") is not None and (not isinstance(meta["source_note"], str) or not meta["source_note"]):
         raise ValueError("Invalid meta.source_note (must be a non-empty string)")
     if meta.get("summary_side") is not None and meta["summary_side"] not in ("top", "bottom"):
