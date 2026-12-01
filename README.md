@@ -479,6 +479,15 @@ bash scripts/fuzz-smoke.sh 30       # time-boxed fuzzing of the input parsers (L
 
 Real-PDF tests require `playwright install chromium` and are skipped (`-m "not browser"`) when no browser is available.
 
+## Benchmarks
+
+```bash
+python bench/bench.py --rows 100000 --orders 10 --no-pdf   # phase table: shaping/render/export
+python bench/bench.py --check                              # CI smoke budgets
+```
+
+The phase table prints median/min/max for shaping (`prepare_report`), HTML rendering and CSV/XLSX export; `--check` keeps the fixed budgets in `bench/bench_budgets.json` unchanged.
+
 ## Contributing
 
 Contributions are welcome: open an issue for a bug or idea, or a pull request
