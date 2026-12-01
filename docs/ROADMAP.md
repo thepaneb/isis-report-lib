@@ -47,10 +47,8 @@ PDF backends, Playwright enrichment and the native core moved to
 ### 1.0 — packaging and contract
 Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/milestone/1).
 
-- **Debug dump (opt-in)** - HTML + PNG + tracing, deferred from 0.18 by
-  [ADR-0003](adr/0003-playwright-pdf.md); keep it opt-in and outside the
-  payload contract.
-  [#150](https://github.com/thepaneb/isis-report-lib/issues/150)
+All scoped 1.0 issues are complete; the remaining work is the 1.0 release
+(version, release notes and tag).
 
 ### PDF engine
 - **Backends** — Chromium stays the default; a second backend is an experiment
@@ -99,6 +97,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **Optional `[pdf]` extra** - Playwright is lazy-imported; PDF generation
   requires `isis-report-lib[pdf]`, while HTML/XLSX/CSV/text exports stay
   browser-free; closes #147.
+- **Opt-in PDF debug dump** - `debug_dir`/`--debug-dir` writes the rendered
+  HTML, a full-page PNG and a Playwright trace with a 50 MiB per-artifact cap;
+  closes #150.
 
 ## Done (2026-11-30)
 

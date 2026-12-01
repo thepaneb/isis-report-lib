@@ -74,6 +74,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gen.add_argument("--header-template", type=Path, default=None, help="HTML file for the PDF header.")
     gen.add_argument("--footer-template", type=Path, default=None, help="HTML file for the PDF footer.")
+    gen.add_argument(
+        "--debug-dir",
+        type=Path,
+        default=None,
+        help="Write the rendered HTML, a PNG screenshot and a Playwright trace to this directory (PDF only).",
+    )
     gen.set_defaults(func=_cmd_generate)
 
     ren = sub.add_parser("render", help="Render the intermediate HTML (no browser needed).")
@@ -220,6 +226,14 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         payload = _apply_locale(payload, args.locale)
         limits = _limits_from_args(args)
         output_format = _detect_output_format(args)
+        if args.debug_dir is not None and output_format != "pdf":
+            print("isis-report: error: --debug-dir only applies to PDF output", file=sys.stderr)
+            return 2
+        if args.debug_dir is not None:
+            print(
+                "warning: the PDF debug dump may contain report data; protect or delete it.",
+                file=sys.stderr,
+            )
         pdf_options: dict[str, Any] = {"format": args.page_format}
         header = _read_text_file(args.header_template, "Header template")
         if header is not None:
@@ -236,6 +250,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 args.template_name,
                 allowed_hosts=args.allowed_hosts,
                 limits=limits,
+                debug_dir=args.debug_dir,
             )
             output.write_bytes(result)
         elif output_format == "xlsx":

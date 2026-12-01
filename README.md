@@ -266,6 +266,24 @@ PDF bookmarks are generated from the document headings by default (`outline=True
 
 Full example in `examples/`. Note: the sync API opens/closes the browser per call (no leaked processes); the async API reuses the shared pool.
 
+### Debugging PDFs
+
+Pass `debug_dir` to an API call (or `--debug-dir` to the CLI) to keep the
+rendered HTML, a full-page PNG and a Playwright trace:
+
+```python
+generate_pdf(payload, debug_dir="out/debug")
+```
+
+```bash
+isis-report generate input.json -o report.pdf --debug-dir out/debug
+```
+
+The dump is opt-in, is never read from the payload, and may contain report
+data (including embedded images). Treat it as sensitive, keep it out of
+version control and delete it after use. Each artifact is capped at 50 MiB and
+the directory is created if missing.
+
 ## Composed documents (sections)
 
 For free-form reports, pass `sections` instead of `data` + `layout`:
@@ -425,10 +443,10 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 
 | Function | Description |
 | --- | --- |
-| `generate_pdf(payload, pdf_options?, allowed_hosts?, limits?) -> bytes` | sync PDF from dict/`ReportPayload`; `allowed_hosts=[...]` allow-lists outbound http(s) hosts (default denies all network); `limits` is the operator quota cap |
+| `generate_pdf(payload, pdf_options?, allowed_hosts?, limits?, debug_dir?) -> bytes` | sync PDF from dict/`ReportPayload`; `allowed_hosts=[...]` allow-lists outbound http(s) hosts (default denies all network); `limits` is the operator quota cap; `debug_dir` writes the opt-in HTML/PNG/trace dump |
 | `agenerate_pdf(...)` | same, async |
 | `generate_many(payloads, max_concurrency=4, ..., limits?) -> list[bytes]` / `agenerate_many` | concurrent PDFs sharing the pool, results in input order (per-call `allowed_hosts`/`limits` supported) |
-| `generate_pdf_from_toon(text, ..., limits?)` / `agenerate_pdf_from_toon` | PDF from `.toon` (same `allowed_hosts`/`limits` keywords) |
+| `generate_pdf_from_toon(text, ..., limits?, debug_dir?)` / `agenerate_pdf_from_toon` | PDF from `.toon` (same `allowed_hosts`/`limits`/`debug_dir` keywords) |
 | `generate_xlsx(payload, limits?) -> bytes` / `agenerate_xlsx` / `..._from_toon` | .xlsx workbook, no browser (needs `.[xlsx]` extra) |
 | `generate_csv(payload, delimiter=",", bom=False, limits?) -> str` / `agenerate_csv` / `..._from_toon` | CSV text, no browser (`bom=True` for Excel) |
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |
@@ -437,7 +455,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `from_dataframe(df, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]` for DataFrame) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
-| `TabularReportService(pdf_options?, limits?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |
+| `TabularReportService(pdf_options?, limits?, debug_dir?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |
 
 ## Tests
 

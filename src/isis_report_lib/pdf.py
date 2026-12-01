@@ -12,7 +12,10 @@ never awaited (cross-loop close hangs on Linux).
 from __future__ import annotations
 
 import asyncio
+import os
+import tempfile
 from collections.abc import Callable
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -27,6 +30,11 @@ PLAYWRIGHT_HINT = (
     'PDF generation requires Playwright. Install it with `pip install "isis-report-lib[pdf]"` and run `playwright install chromium`.'
 )
 
+DEBUG_HTML_NAME = "report.html"
+DEBUG_PNG_NAME = "report.png"
+DEBUG_TRACE_NAME = "trace.zip"
+DEBUG_MAX_BYTES = 50 * 1024 * 1024
+
 
 def _import_async_playwright() -> Callable[[], Any]:
     """Import the Playwright entry point lazily (PDF path only)."""
@@ -35,6 +43,31 @@ def _import_async_playwright() -> Callable[[], Any]:
     except ImportError as exc:
         raise ImportError(PLAYWRIGHT_HINT) from exc
     return async_playwright
+
+
+def validate_debug_dir(debug_dir: str | Path) -> Path:
+    """Validate/create the opt-in PDF debug directory."""
+    if not str(debug_dir).strip():
+        raise ValueError("PDF debug directory must be a non-empty path")
+    path = Path(debug_dir).expanduser()
+    if path.exists() and not path.is_dir():
+        raise ValueError(f"PDF debug directory is not a directory: {path}")
+    try:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ValueError(f"Cannot create PDF debug directory {path}: {exc}") from exc
+    return path
+
+
+def _debug_temp(directory: Path, suffix: str) -> Path:
+    fd, name = tempfile.mkstemp(dir=directory, prefix=".isis-report-", suffix=suffix)
+    os.close(fd)
+    return Path(name)
+
+
+def _check_debug_size(path: Path, label: str) -> None:
+    if path.stat().st_size > DEBUG_MAX_BYTES:
+        raise ValueError(f"PDF debug {label} artifact exceeds {DEBUG_MAX_BYTES} bytes")
 
 
 _playwright_ctx = None
@@ -207,16 +240,8 @@ async def ensure_browser(headless: bool = True) -> None:
         _owner_loop = asyncio.get_running_loop()
 
 
-async def new_page(allowed_hosts: list[str] | tuple[str, ...] | None = None):
-    """Return a new Page from the shared browser (close it with ``await page.close()``).
-
-    Outbound http(s) is denied unless the host is allow-listed (page-scoped
-    routing, so concurrent reports keep independent policies).
-    """
-    await ensure_browser()
-    if _context is None:
-        raise RuntimeError("Browser context is not initialized")
-    page = await _context.new_page()
+async def _configure_page(page: Any, allowed_hosts: list[str] | tuple[str, ...] | None) -> None:
+    """Attach the per-page network allow-list guard."""
     allowed = validate_allowed_hosts(allowed_hosts)
 
     async def _guard(route: Route) -> None:
@@ -230,6 +255,19 @@ async def new_page(allowed_hosts: list[str] | tuple[str, ...] | None = None):
                 logger.warning("Could not abort request after guard failure.")
 
     await page.route("**/*", _guard)
+
+
+async def new_page(allowed_hosts: list[str] | tuple[str, ...] | None = None):
+    """Return a new Page from the shared browser (close it with ``await page.close()``).
+
+    Outbound http(s) is denied unless the host is allow-listed (page-scoped
+    routing, so concurrent reports keep independent policies).
+    """
+    await ensure_browser()
+    if _context is None:
+        raise RuntimeError("Browser context is not initialized")
+    page = await _context.new_page()
+    await _configure_page(page, allowed_hosts)
     return page
 
 
@@ -323,7 +361,92 @@ def _log_pdf_requestfailed(request: Any) -> None:
     )
 
 
-async def get_pdf_from_html(html: str, allowed_hosts: list[str] | tuple[str, ...] | None = None, **kwargs: Any) -> bytes:
+def _attach_pdf_logs(page: Any) -> None:
+    page.on("console", _log_pdf_console)
+    page.on("pageerror", _log_pdf_pageerror)
+    page.on("requestfailed", _log_pdf_requestfailed)
+
+
+async def _load_html(page: Any, html: str, timeout: float | None) -> None:
+    if timeout is None:
+        await page.set_content(html)
+    else:
+        await page.set_content(html, timeout=timeout)
+
+
+async def _render_pdf(page: Any, pdf_kwargs: dict[str, Any], timeout: float | None) -> bytes:
+    if timeout is None:
+        return await page.pdf(**pdf_kwargs)
+    try:
+        return await asyncio.wait_for(page.pdf(**pdf_kwargs), timeout=timeout / 1000)
+    except TimeoutError as exc:
+        raise TimeoutError(f"PDF generation timed out after {timeout:g} ms") from exc
+
+
+async def _get_pdf_from_html_debug(
+    html: str,
+    allowed_hosts: list[str] | tuple[str, ...] | None,
+    pdf_kwargs: dict[str, Any],
+    timeout: float | None,
+    debug_dir: str | Path,
+) -> bytes:
+    debug_path = validate_debug_dir(debug_dir)
+    html_bytes = html.encode("utf-8")
+    if len(html_bytes) > DEBUG_MAX_BYTES:
+        raise ValueError(f"PDF debug HTML artifact exceeds {DEBUG_MAX_BYTES} bytes")
+    await ensure_browser()
+    if _browser is None:
+        raise RuntimeError("Browser is not initialized")
+    # Tracing is context-scoped: isolate the debug run so concurrent reports are
+    # not traced and the shared context is untouched.
+    context = await _browser.new_context(java_script_enabled=False, service_workers="block")
+    temps: list[Path] = []
+    trace_started = False
+    try:
+        html_tmp = _debug_temp(debug_path, ".html")
+        temps.append(html_tmp)
+        png_tmp = _debug_temp(debug_path, ".png")
+        temps.append(png_tmp)
+        trace_tmp = _debug_temp(debug_path, ".zip")
+        temps.append(trace_tmp)
+        html_tmp.write_bytes(html_bytes)
+        await context.tracing.start(screenshots=True, snapshots=True, sources=False)
+        trace_started = True
+        page = await context.new_page()
+        await _configure_page(page, allowed_hosts)
+        _attach_pdf_logs(page)
+        await _load_html(page, html, timeout)
+        await page.screenshot(path=str(png_tmp), full_page=True)
+        pdf_bytes = await _render_pdf(page, pdf_kwargs, timeout)
+        await context.tracing.stop(path=str(trace_tmp))
+        trace_started = False
+        _check_debug_size(html_tmp, "HTML")
+        _check_debug_size(png_tmp, "PNG")
+        _check_debug_size(trace_tmp, "trace")
+        os.replace(html_tmp, debug_path / DEBUG_HTML_NAME)
+        os.replace(png_tmp, debug_path / DEBUG_PNG_NAME)
+        os.replace(trace_tmp, debug_path / DEBUG_TRACE_NAME)
+        return pdf_bytes
+    finally:
+        if trace_started:
+            try:
+                await context.tracing.stop()
+            except Exception:
+                logger.warning("Failed to stop the PDF debug trace.")
+        try:
+            await context.close()
+        except Exception:
+            logger.warning("Failed to close the PDF debug context.")
+        for temp in temps:
+            temp.unlink(missing_ok=True)
+
+
+async def get_pdf_from_html(
+    html: str,
+    allowed_hosts: list[str] | tuple[str, ...] | None = None,
+    debug_dir: str | Path | None = None,
+    **kwargs: Any,
+) -> bytes:
     """Render HTML to PDF via the shared browser pool.
 
     Accepted kwargs: ``format``, ``landscape``, ``display_header_footer``,
@@ -338,23 +461,21 @@ async def get_pdf_from_html(html: str, allowed_hosts: list[str] | tuple[str, ...
     ``allowed_hosts`` allow-lists outbound http(s) hosts (bare hostnames);
     ``None`` (default) denies all network traffic at render time.
 
+    ``debug_dir`` is an opt-in directory for the rendered HTML, a full-page PNG
+    and a Playwright trace (each capped at 50 MiB). It is never read from the
+    payload and may contain report data; protect or delete it after use.
+
     Raises:
         ImportError: If the optional ``[pdf]`` extra is not installed.
     """
     pdf_kwargs, timeout = _normalize_pdf_options(kwargs)
+    if debug_dir is not None:
+        return await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
     page = await new_page(allowed_hosts)
-    page.on("console", _log_pdf_console)
-    page.on("pageerror", _log_pdf_pageerror)
-    page.on("requestfailed", _log_pdf_requestfailed)
+    _attach_pdf_logs(page)
     try:
-        if timeout is None:
-            await page.set_content(html)
-            return await page.pdf(**pdf_kwargs)
-        await page.set_content(html, timeout=timeout)
-        try:
-            return await asyncio.wait_for(page.pdf(**pdf_kwargs), timeout=timeout / 1000)
-        except TimeoutError as exc:
-            raise TimeoutError(f"PDF generation timed out after {timeout:g} ms") from exc
+        await _load_html(page, html, timeout)
+        return await _render_pdf(page, pdf_kwargs, timeout)
     finally:
         await page.close()
 

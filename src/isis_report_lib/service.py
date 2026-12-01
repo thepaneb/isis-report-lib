@@ -397,6 +397,7 @@ class TabularReportService(BaseReportService):
         template_name: str = "tabular.jinja",
         allowed_hosts: list[str] | None = None,
         limits: dict[str, int] | None = None,
+        debug_dir: str | Path | None = None,
     ) -> None:
         from isis_report_lib import pdf as _pdf
         from isis_report_lib.pdf import validate_allowed_hosts
@@ -406,6 +407,7 @@ class TabularReportService(BaseReportService):
         self._template_name = template_name
         self._allowed_hosts = validate_allowed_hosts(allowed_hosts)
         self._limits = limits
+        self._debug_dir = debug_dir
         self._printed_at: str | None = None
         self._meta_locale: str = "pt-BR"
         self._page: dict[str, Any] = {}
@@ -442,7 +444,7 @@ class TabularReportService(BaseReportService):
         # Print timestamp goes in the repeated page footer (right side);
         # an explicit footer_template always wins.
         options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
-        return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, **options)
+        return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, debug_dir=self._debug_dir, **options)
 
     def _page_pdf_options(self) -> dict[str, Any]:
         """Translate ``meta.page`` to ``page.pdf`` kwargs; explicit ``pdf_options`` win."""
