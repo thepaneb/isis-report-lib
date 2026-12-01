@@ -24,7 +24,7 @@ Python library for **tabular PDF reports** with customizable hierarchical layout
 
 [![Board pack: a paginated PDF report with KPI cards, a table and charts](https://thepaneb.github.io/isis-report-lib/assets/gallery/board-pack.png)](https://thepaneb.github.io/isis-report-lib/gallery/)
 
-One payload, four outputs:
+One payload, four document outputs (+ plain text for AI/RAG):
 
 | Output | What you get |
 |---|---|
@@ -32,6 +32,8 @@ One payload, four outputs:
 | **HTML** | the same layout, no browser |
 | **XLSX** | one sheet per table, plus native Excel charts |
 | **CSV** | flattened sections with a UTF-8 BOM |
+
+`render_text` adds the same content as a visible-only, sanitized plain-text export for LLM/RAG.
 
 **Landing page:** <https://thepaneb.github.io/isis-report-lib/>
 
@@ -41,7 +43,7 @@ One payload, four outputs:
 
 **5-minute demo:** [demo/](https://github.com/thepaneb/isis-report-lib/tree/main/demo) — one payload, four outputs.
 
-- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`) or **`.toon`** text
+- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe` adds pandas input
 - Rendering: Jinja2 (templates bundled in the package)
 - PDF: optional Playwright (Chromium) via the `[pdf]` extra
 - API: synchronous (`generate_pdf`) + asynchronous (`agenerate_pdf`)
