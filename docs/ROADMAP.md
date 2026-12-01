@@ -60,8 +60,10 @@ All scoped 1.0 issues are complete. `v1.0.0` was tagged and published on
 Sigstore attestations and the optional `[pdf]` extra.
 
 ### PDF engine
-- **Backends** — Chromium stays the default; a second backend is an experiment
-  behind an optional extra, never a mandatory dependency. See
+- **Backends** — Chromium stays the default; the experimental WeasyPrint
+  backend is behind the optional `[weasyprint]` extra (explicit `backend`
+  option or `ISIS_REPORT_PDF_BACKEND`, capability errors, data-URI-only egress).
+  Gallery parity and cross-platform CI packaging are still open. See
   [ADR-0001](adr/0001-pdf-backends.md).
 - **Native core** — evaluated and deferred; no Rust crate now. Triggers and
   alternatives in [ADR-0002](adr/0002-native-core.md).

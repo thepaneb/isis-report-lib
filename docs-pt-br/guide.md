@@ -119,6 +119,21 @@ Ele grava `report.html`, `report.png` e um `trace.zip` do Playwright. O dump é
 opt-in, nunca é lido do payload e pode conter dados do relatório; proteja e
 apague depois de usar. Cada artefato tem limite de 50 MiB.
 
+## Backends de PDF
+
+O Chromium é o padrão. O backend experimental WeasyPrint precisa do extra
+`[weasyprint]` (e GTK/Pango no Windows/macOS) e é selecionado explicitamente:
+
+```python
+generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
+```
+
+Use `ISIS_REPORT_PDF_BACKEND=weasyprint` como fallback de ambiente. O WeasyPrint
+suporta `format`, `landscape`, `margin` e `width`/`height`, bloqueia URLs
+externas (só data URIs) e levanta `ValueError` para `tagged`, `outline`,
+`page_ranges`, `scale`, `timeout`, templates de header/footer, `debug_dir` e
+`allowed_hosts`, em vez de ignorá-los.
+
 ## Documentos compostos
 
 Para relatórios livres, passe `sections` em vez de `data` + `layout`. Cada

@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from isis_report_lib.logging_utils import get_logger, log_value
+from isis_report_lib.pdf_backends import render_weasyprint, resolve_backend
 
 if TYPE_CHECKING:
     from playwright.async_api import Browser, BrowserContext, Playwright, Route
@@ -447,7 +448,7 @@ async def get_pdf_from_html(
     debug_dir: str | Path | None = None,
     **kwargs: Any,
 ) -> bytes:
-    """Render HTML to PDF via the shared browser pool.
+    """Render HTML to PDF via the shared browser pool or the WeasyPrint spike.
 
     Accepted kwargs: ``format``, ``landscape``, ``display_header_footer``,
     ``header_template``, ``footer_template``, ``margin``, ``print_background``
@@ -456,19 +457,29 @@ async def get_pdf_from_html(
     ``format``), ``timeout`` (milliseconds, applied to the content load and PDF
     rendering), ``outline`` (clickable PDF outline; implies ``tagged``),
     ``tagged`` (accessible tagged PDF), ``prefer_css_page_size`` (let CSS
-    ``@page`` win over ``format``).
+    ``@page`` win over ``format``) and ``backend`` (``chromium`` or
+    ``weasyprint``; default from ``ISIS_REPORT_PDF_BACKEND``, else Chromium).
 
     ``allowed_hosts`` allow-lists outbound http(s) hosts (bare hostnames);
-    ``None`` (default) denies all network traffic at render time.
+    ``None`` (default) denies all network traffic at render time. The
+    experimental WeasyPrint backend blocks external resources and rejects
+    ``allowed_hosts``.
 
     ``debug_dir`` is an opt-in directory for the rendered HTML, a full-page PNG
     and a Playwright trace (each capped at 50 MiB). It is never read from the
-    payload and may contain report data; protect or delete it after use.
+    payload and may contain report data; protect or delete it after use. It is
+    Playwright-only; WeasyPrint rejects it.
 
     Raises:
-        ImportError: If the optional ``[pdf]`` extra is not installed.
+        ImportError: If the selected optional extra is not installed.
+        ValueError: If an option is unsupported by the selected backend.
     """
-    pdf_kwargs, timeout = _normalize_pdf_options(kwargs)
+    options = dict(kwargs)
+    backend = resolve_backend(options)
+    options.pop("backend", None)
+    if backend == "weasyprint":
+        return await asyncio.to_thread(render_weasyprint, html, options, allowed_hosts, debug_dir)
+    pdf_kwargs, timeout = _normalize_pdf_options(options)
     if debug_dir is not None:
         return await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
     page = await new_page(allowed_hosts)

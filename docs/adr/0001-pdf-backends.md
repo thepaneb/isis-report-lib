@@ -46,6 +46,21 @@ feature-count race.
 - When a second backend lands, the protocol needs capability negotiation and a
   compatibility test matrix, not just a shared function signature.
 
+## Implementation note (2026-12-01)
+
+The spike shipped behind the optional `[weasyprint]` extra:
+
+- explicit selection: `pdf_options={"backend": "weasyprint"}`; environment
+  fallback: `ISIS_REPORT_PDF_BACKEND=weasyprint`; Chromium stays the default.
+- supported: `format`, `landscape`, `margin`, `width`/`height` and CSS page
+  sizes. Rejected with a clear `ValueError`: `tagged`, `outline`, `page_ranges`,
+  `scale`, `timeout`, Playwright header/footer templates, `debug_dir` and
+  `allowed_hosts` (the backend blocks external URLs and accepts data URIs only).
+- Windows needs a GTK/Pango runtime (the wheel does not bundle it); Linux/macOS
+  still need their system libraries. Integration tests skip when WeasyPrint is
+  not importable, so gallery parity and CI packaging remain open revisit
+  triggers.
+
 ## Alternatives considered
 
 - **Keep a single backend indefinitely.** Accepted for 1.0; revisit on demand.
