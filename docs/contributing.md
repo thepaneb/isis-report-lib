@@ -10,7 +10,7 @@ pip install "isis-report-lib[pdf]"
 playwright install chromium   # required to generate PDFs
 ```
 
-HTML, XLSX, CSV and text exports do not need Playwright; install the base package for those.
+HTML, CSV and text exports do not need Playwright; install the base package for those. XLSX uses the `[xlsx]` extra and also needs no browser.
 
 The full user guide, API reference and examples live in the
 [user guide](guide.md) and the [project README](https://github.com/thepaneb/isis-report-lib#readme).
@@ -88,8 +88,8 @@ Console; see the data-egress note in `AGENTS.md`.
 Release maintainers can also run the repo-state preflight:
 
 ```bash
-python scripts/release_preflight.py --version 0.18.0
-python scripts/release_preflight.py --version 0.18.0 --remote
+python scripts/release_preflight.py --version 1.0.0
+python scripts/release_preflight.py --version 1.0.0 --remote
 ```
 
 `--remote` checks PyPI, the GitHub Release assets, docs/security.txt and GHCR.

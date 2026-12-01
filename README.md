@@ -56,11 +56,12 @@ playwright install chromium   # required to generate PDFs
 > After upgrading `playwright`, reinstall the browser (`playwright install chromium`):
 > each Playwright version pins a specific Chromium build.
 
-HTML, XLSX, CSV and text exports do not need Playwright. Install the base
-package without the extra when you only use those:
+HTML, CSV and text exports do not need Playwright; install the base package
+for those. XLSX uses the `[xlsx]` extra and also needs no browser:
 
 ```bash
 pip install isis-report-lib
+pip install "isis-report-lib[xlsx]"
 ```
 
 Dev:
@@ -151,7 +152,7 @@ A composite GitHub Action is in `.github/actions/render` — copy
 [`examples/github-action.md`](examples/github-action.md) or use it directly:
 
 ```yaml
-- uses: thepaneb/isis-report-lib/.github/actions/render@v0.18.0
+- uses: thepaneb/isis-report-lib/.github/actions/render@v1.0.0
   with:
     input: examples/sales_order.toon
     output: artifacts/report.pdf
@@ -172,7 +173,7 @@ docker run --rm -v "$PWD:/work" isis-report generate examples/sales_order.toon -
 Or use the published GHCR image, built from the release wheel:
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:0.18.0 generate examples/sales_order.toon -o report.pdf
+docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.0.0 generate examples/sales_order.toon -o report.pdf
 ```
 
 The local `Dockerfile` uses the hash-pinned `docker/requirements.in`; after a

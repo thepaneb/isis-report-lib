@@ -32,7 +32,7 @@ playwright install chromium   # required to generate PDFs
 
 > After upgrading `playwright`, reinstall the browser: each Playwright version pins a specific Chromium build.
 
-HTML, XLSX, CSV and text exports do not need Playwright; install the base package for those.
+HTML, CSV and text exports do not need Playwright; install the base package for those. XLSX uses the `[xlsx]` extra and also needs no browser.
 
 ```python
 from isis_report_lib import generate_pdf

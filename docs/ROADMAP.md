@@ -27,6 +27,12 @@ hardening and the Windows/macOS PDF smoke are in place. Planning details for
 PDF backends, Playwright enrichment and the native core moved to
 [ADRs](adr/index.md).
 
+**Update (2026-12-01):** 1.0.0 is the first stable release: optional `[pdf]`
+extra, support/deprecation policy, required Windows/macOS PDF smoke,
+`Production/Stable`, CLI JSONL and the opt-in PDF debug dump. The 0.18.0
+distribution wave (HN/r/Python/article) runs first; the 1.0 announcement is
+separate.
+
 ### Adoption
 - **Distribution (in progress)** — 0.18.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, and the
@@ -47,8 +53,8 @@ PDF backends, Playwright enrichment and the native core moved to
 ### 1.0 — packaging and contract
 Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/milestone/1).
 
-All scoped 1.0 issues are complete; the remaining work is the 1.0 release
-(version, release notes and tag).
+All scoped 1.0 issues are complete; the release notes and version references
+are prepared. The tag/publish is the remaining step.
 
 ### PDF engine
 - **Backends** — Chromium stays the default; a second backend is an experiment
@@ -88,6 +94,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 
 ## Done (2026-12-01)
 
+- **1.0.0 release** - optional `[pdf]` extra, support/deprecation policy,
+  required Windows/macOS PDF smoke, `Production/Stable`, CLI JSONL and the
+  opt-in PDF debug dump; **464 tests**, **98.75%**.
 - **PDF smoke required + Production/Stable** - the Windows/macOS smoke is part
   of `gate`, and the classifier is now `Development Status :: 5 -
   Production/Stable`; closes #149.

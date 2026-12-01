@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-01
 ### Added
 - Support and deprecation policy (`SUPPORT.md` and `docs/support.md`): last two minors, Python 3.11+, one-minor warning before removal and documented security exceptions
 - CLI: `generate` and `render` accept JSON Lines (.jsonl) input, with extension detection and an explicit `--input-format jsonl` option
