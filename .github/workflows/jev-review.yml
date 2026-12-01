@@ -39,7 +39,7 @@ env:
   PROFILE: ${{ github.event_name == 'pull_request' && 'strict' || github.event.inputs.profile || 'strict' }}
 
 jobs:
-  review:
+  jev-review:
     # Drafts are reviewed on ready_for_review; forks never get the secret.
     if: >-
       github.event_name == 'workflow_dispatch' ||
