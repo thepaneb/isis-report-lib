@@ -145,7 +145,7 @@ def test_image_section_renders_figure() -> None:
     assert 'src="data:image/png;base64,' in html
     assert 'alt="ACME logo"' in html
     assert 'width="120"' in html
-    assert "text-align: right" in html
+    assert "text-align: end" in html
     assert "Figure 1" in html
 
 

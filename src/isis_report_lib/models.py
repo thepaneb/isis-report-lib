@@ -1,6 +1,6 @@
 """Data models of the library."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,6 +16,7 @@ class MetaInfo(BaseModel):
     mode: str = "exact"
     page: dict[str, Any] | None = None
     locale: str | None = None
+    direction: Literal["ltr", "rtl"] | None = None
     currency: str | None = None
     accent_color: str | None = None
     logo: str | None = None

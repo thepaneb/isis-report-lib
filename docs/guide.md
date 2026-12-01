@@ -90,6 +90,7 @@ payload = {
 Behavior is declarative, not positional — the document adapts to the data:
 
 - `meta.page` (`size`, `orientation`, `margins`) drives the PDF page; explicit `pdf_options` win.
+- `meta.direction` accepts `"ltr"` (default) or `"rtl"`; it sets the document direction and maps logical left/right alignment for tables, crosstabs and images.
 - `pdf_options` also accepts `print_background` (default true), `scale` (0.1–2), `page_ranges`, `width`/`height` (both, overriding `format`) and `timeout` in milliseconds; see the README table.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adds group footers, detail `tfoot` and a grand summary.
 - `$print_when` keeps only matching rows; `$order_by` sorts them (nulls last).

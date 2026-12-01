@@ -5,9 +5,9 @@ prepended to the loader, so it can override bundled templates (e.g. a custom
 ``tabular.jinja``) or provide new ones referenced by ``template_name``.
 
 Every template receives: ``dataset``, ``layout``, ``meta``, plus the ``fmt``
-value formatter and ``cellstyle``. With ``inline_css=True`` the stylesheet is
-inlined and CSS variables are resolved to literal values (email clients such
-as Outlook largely ignore ``var()``).
+value formatter, ``cellstyle`` and the RTL-aware ``text_align`` helper. With
+``inline_css=True`` the stylesheet is inlined and CSS variables are resolved to
+literal values (email clients such as Outlook largely ignore ``var()``).
 """
 
 import re
@@ -26,6 +26,11 @@ def _templates_dir() -> str:
     return str(resources.files("isis_report_lib") / "templates")
 
 
+def text_align(value: str | None) -> str:
+    """Map physical ``left``/``right`` alignment to logical ``start``/``end``."""
+    return {"left": "start", "right": "end"}.get(value or "", value or "")
+
+
 def get_jinja_env(template_dir: str | Path | None = None) -> SandboxedEnvironment:
     """Return a Jinja2 environment, optionally layered over a custom template dir.
 
@@ -42,7 +47,9 @@ def get_jinja_env(template_dir: str | Path | None = None) -> SandboxedEnvironmen
         # Charts/sparklines return Markup (pre-built safe SVG).
         from jinja2.sandbox import SandboxedEnvironment
 
-        _envs[key] = SandboxedEnvironment(loader=FileSystemLoader(searchpath=searchpath), autoescape=True)
+        env = SandboxedEnvironment(loader=FileSystemLoader(searchpath=searchpath), autoescape=True)
+        env.globals["text_align"] = text_align
+        _envs[key] = env
     return _envs[key]
 
 
