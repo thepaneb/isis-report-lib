@@ -6,9 +6,11 @@ pull requests and documentation fixes are all welcome.
 ## Get the software
 
 ```bash
-pip install isis-report-lib
+pip install "isis-report-lib[pdf]"
 playwright install chromium   # required to generate PDFs
 ```
+
+HTML, XLSX, CSV and text exports do not need Playwright; install the base package for those.
 
 The full user guide, API reference and examples live in the
 [user guide](guide.md) and the [project README](https://github.com/thepaneb/isis-report-lib#readme).

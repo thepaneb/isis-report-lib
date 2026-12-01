@@ -9,7 +9,7 @@ same payload produces PDF, HTML, XLSX and CSV.
 From the repository root:
 
 ```bash
-python -m pip install -e ".[xlsx]"
+python -m pip install -e ".[pdf,xlsx]"
 python -m playwright install chromium
 python demo/render.py
 ```
@@ -17,7 +17,7 @@ python demo/render.py
 If the package is already installed:
 
 ```bash
-python -m pip install "isis-report-lib[xlsx]"
+python -m pip install "isis-report-lib[pdf,xlsx]"
 python demo/render.py
 ```
 

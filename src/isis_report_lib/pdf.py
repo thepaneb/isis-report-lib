@@ -1,19 +1,41 @@
 """Shared Playwright browser pool (singleton) reused across generations.
 
+Playwright is imported lazily: HTML, XLSX, CSV and text exports stay
+browser-free. PDF generation requires the optional ``[pdf]`` extra and raises
+an :class:`ImportError` with the install hint when it is missing.
+
 Call :func:`close_browser` when shutting down long-lived processes. The pool
 is bound to an event loop: state owned by a foreign/closed loop is abandoned,
 never awaited (cross-loop close hangs on Linux).
 """
 
-import asyncio
-from typing import Any
-from urllib.parse import urlsplit
+from __future__ import annotations
 
-from playwright.async_api import Browser, BrowserContext, Playwright, Route, async_playwright
+import asyncio
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 from isis_report_lib.logging_utils import get_logger, log_value
 
+if TYPE_CHECKING:
+    from playwright.async_api import Browser, BrowserContext, Playwright, Route
+
 logger = get_logger()
+
+PLAYWRIGHT_HINT = (
+    'PDF generation requires Playwright. Install it with `pip install "isis-report-lib[pdf]"` and run `playwright install chromium`.'
+)
+
+
+def _import_async_playwright() -> Callable[[], Any]:
+    """Import the Playwright entry point lazily (PDF path only)."""
+    try:
+        from playwright.async_api import async_playwright
+    except ImportError as exc:
+        raise ImportError(PLAYWRIGHT_HINT) from exc
+    return async_playwright
+
 
 _playwright_ctx = None
 _playwright: Playwright | None = None
@@ -169,13 +191,16 @@ async def ensure_browser(headless: bool = True) -> None:
     Pages render with JavaScript disabled: reports are static documents, and
     executing page scripts would let report data run code in the server-side
     browser (XSS/SSRF) or stall generation.
+
+    Raises:
+        ImportError: If the optional ``[pdf]`` extra is not installed.
     """
     global _playwright_ctx, _playwright, _browser, _context, _owner_loop
     async with _lock:
         if _browser_usable():
             return
         await _reset_unlocked()
-        _playwright_ctx = async_playwright()
+        _playwright_ctx = _import_async_playwright()()
         _playwright = await _playwright_ctx.__aenter__()
         _browser = await _playwright.chromium.launch(headless=headless)
         _context = await _browser.new_context(java_script_enabled=False, service_workers="block")
@@ -312,6 +337,9 @@ async def get_pdf_from_html(html: str, allowed_hosts: list[str] | tuple[str, ...
 
     ``allowed_hosts`` allow-lists outbound http(s) hosts (bare hostnames);
     ``None`` (default) denies all network traffic at render time.
+
+    Raises:
+        ImportError: If the optional ``[pdf]`` extra is not installed.
     """
     pdf_kwargs, timeout = _normalize_pdf_options(kwargs)
     page = await new_page(allowed_hosts)

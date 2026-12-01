@@ -47,11 +47,6 @@ PDF backends, Playwright enrichment and the native core moved to
 ### 1.0 — packaging and contract
 Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/milestone/1).
 
-- **Playwright as an optional `[pdf]` extra** so HTML/XLSX/CSV users do not
-  download a browser. Breaking change; schedule it with 1.0. Shape: `pyproject`
-  moves `playwright` to `[pdf]`; `pdf.py` imports it lazily with an
-  install-hint `ImportError`; `prepare_report`/export stay browser-free.
-  [#147](https://github.com/thepaneb/isis-report-lib/issues/147)
 - **Debug dump (opt-in)** - HTML + PNG + tracing, deferred from 0.18 by
   [ADR-0003](adr/0003-playwright-pdf.md); keep it opt-in and outside the
   payload contract.
@@ -101,6 +96,9 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **Support/deprecation policy** - `SUPPORT.md` and `docs/support.md` define the
   last-two-minors window, Python 3.11+, the one-minor warning and the security
   exception; closes #148.
+- **Optional `[pdf]` extra** - Playwright is lazy-imported; PDF generation
+  requires `isis-report-lib[pdf]`, while HTML/XLSX/CSV/text exports stay
+  browser-free; closes #147.
 
 ## Done (2026-11-30)
 

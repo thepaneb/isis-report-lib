@@ -164,6 +164,24 @@ def test_generate_propagates_failure_as_exit_1(tmp_path, monkeypatch, capsys):
     assert "browser exploded" in err
 
 
+def test_generate_pdf_without_extra_exits_2(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.pdf"
+
+    def missing(*args, **kwargs):
+        raise ImportError(
+            'PDF generation requires Playwright. Install it with `pip install "isis-report-lib[pdf]"` '
+            "and run `playwright install chromium`."
+        )
+
+    monkeypatch.setattr(cli, "generate_pdf", missing)
+    assert main(["generate", str(src), "-o", str(dst)]) == 2
+    _, err = capsys.readouterr()
+    assert "isis-report-lib[pdf]" in err
+
+
 def test_render_with_template_flags(tmp_path, capsys):
     tpl = tmp_path / "custom.jinja"
     tpl.write_text("<html><body>CUSTOM:{{ meta.title }}</body></html>", encoding="utf-8")
