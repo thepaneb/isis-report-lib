@@ -10,6 +10,7 @@ release last.
 ## [Unreleased]
 ### Added
 - CLI: `generate` and `render` accept `--format text` (or a `.txt` output), using the visible-only, sanitized `render_text` export; no browser is needed
+- Benchmarks: `bench/bench.py` prints median/min/max for shaping, HTML rendering and CSV/XLSX export; the `--check` CI budgets are unchanged
 
 ## [1.0.0] - 2026-12-01
 ### Added

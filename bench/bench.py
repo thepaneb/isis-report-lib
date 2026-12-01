@@ -1,8 +1,13 @@
-"""Benchmarks: build + render + export timings for growing datasets.
+"""Benchmarks: shaping, rendering and export phase timings for growing datasets.
 
-Usage: ``python bench/bench.py [--rows N] [--no-pdf]``. ``--check`` runs the
-fixed ``bench_budgets.json`` workload and fails when a median exceeds its
-smoke-level budget (CI perf gate).
+Usage:
+
+- ``python bench/bench.py --rows 100000 --orders 10 --no-pdf`` prints a compact
+  median/min/max table for shaping, HTML rendering and CSV/XLSX export.
+- ``python bench/bench.py --check`` runs the fixed ``bench_budgets.json``
+  workload and fails when a median exceeds its smoke-level budget (CI perf gate).
+
+The phase table is diagnostic only; ``--check`` budgets are unchanged.
 """
 
 import argparse
@@ -20,6 +25,9 @@ from isis_report_lib import (  # noqa: E402
     generate_xlsx,
     render_html,
 )
+from isis_report_lib.export import build_workbook, collect_tables, render_csv  # noqa: E402
+from isis_report_lib.rendering import render_report_html  # noqa: E402
+from isis_report_lib.service import prepare_report  # noqa: E402
 
 
 def make_payload(n_orders: int, items_per_order: int) -> dict:
@@ -50,13 +58,49 @@ def make_payload(n_orders: int, items_per_order: int) -> dict:
     }
 
 
-def timed(fn, *args, repeats: int = 3):
-    samples = []
+def samples(fn, *args, repeats: int = 3) -> list[float]:
+    """Run ``fn`` ``repeats`` times and return each wall-clock sample."""
+    values = []
     for _ in range(repeats):
         start = time.perf_counter()
         fn(*args)
-        samples.append(time.perf_counter() - start)
-    return statistics.median(samples)
+        values.append(time.perf_counter() - start)
+    return values
+
+
+def timed(fn, *args, repeats: int = 3):
+    return statistics.median(samples(fn, *args, repeats=repeats))
+
+
+def phase_samples(payload: dict, repeats: int) -> dict[str, list[float]]:
+    """Measure shaping, HTML rendering and CSV/XLSX export on the same payload."""
+    shaping: list[float] = []
+    html: list[float] = []
+    csv: list[float] = []
+    xlsx: list[float] = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        dataset, layout, meta = prepare_report(payload)
+        shaping.append(time.perf_counter() - start)
+
+        start = time.perf_counter()
+        render_report_html(dataset, layout, meta)
+        html.append(time.perf_counter() - start)
+
+        start = time.perf_counter()
+        tables, summaries = collect_tables(dataset, layout, meta)
+        render_csv(tables, summaries, meta)
+        csv.append(time.perf_counter() - start)
+
+        start = time.perf_counter()
+        tables, summaries = collect_tables(dataset, layout, meta)
+        build_workbook(tables, summaries, meta)
+        xlsx.append(time.perf_counter() - start)
+    return {"shaping": shaping, "html render": html, "csv export": csv, "xlsx export": xlsx}
+
+
+def print_phase_row(name: str, values: list[float]) -> None:
+    print(f"{name:<12} {statistics.median(values):8.3f}s {min(values):8.3f}s {max(values):8.3f}s")
 
 
 def main() -> int:
@@ -74,11 +118,11 @@ def main() -> int:
     payload = make_payload(args.orders, args.rows // max(args.orders, 1))
     detail_rows = sum(len(o["items"]) for o in payload["data"][0]["orders"])
     print(f"detail rows: {detail_rows}")
-    print(f"render_html : {timed(render_html, payload, repeats=args.repeats):8.3f}s (median)")
-    print(f"generate_csv: {timed(generate_csv, payload, repeats=args.repeats):8.3f}s (median)")
-    print(f"generate_xlsx: {timed(generate_xlsx, payload, repeats=args.repeats):8.3f}s (median)")
+    print(f"{'phase':<12} {'median':>9} {'min':>8} {'max':>8}")
+    for name, values in phase_samples(payload, args.repeats).items():
+        print_phase_row(name, values)
     if not args.no_pdf:
-        print(f"generate_pdf: {timed(generate_pdf, payload, repeats=args.repeats):8.3f}s (median)")
+        print_phase_row("pdf total", samples(generate_pdf, payload, repeats=args.repeats))
     return 0
 
 

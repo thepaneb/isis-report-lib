@@ -82,9 +82,7 @@ starting to avoid duplicate work.
   in 1.0 and is closed.
 - **Help wanted**
   - [#93](https://github.com/thepaneb/isis-report-lib/issues/93) - RTL (`meta.direction`).
-  - [#133](https://github.com/thepaneb/isis-report-lib/issues/133) - PT-BR user guide translation.
   - [#134](https://github.com/thepaneb/isis-report-lib/issues/134) - Polars adapter.
-  - [#135](https://github.com/thepaneb/isis-report-lib/issues/135) - Benchmark phase timings.
 
 ### Jev (local advisory)
 Done: English reports/questions, `--auto-packs`, calibration harness,
@@ -112,6 +110,11 @@ CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
 - **Opt-in PDF debug dump** - `debug_dir`/`--debug-dir` writes the rendered
   HTML, a full-page PNG and a Playwright trace with a 50 MiB per-artifact cap;
   closes #150.
+- **PT-BR user guide** - full Portuguese translation of `docs/guide.md`, with
+  the PT-BR index/quickstart notices updated; closes #133.
+- **Bench phase timings** - `bench/bench.py` prints median/min/max for shaping,
+  HTML rendering and CSV/XLSX export while `--check` keeps the CI budgets;
+  closes #135.
 
 ## Done (2026-11-30)
 
