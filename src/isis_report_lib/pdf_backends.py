@@ -87,7 +87,7 @@ def _deny_external_urls(url: str, *args: Any, **kwargs: Any):
         raise ValueError("WeasyPrint backend blocks external resources; use data URIs")
     try:
         from weasyprint.urls import URLFetcher
-    except ImportError:  # older WeasyPrint releases accept a response mapping
+    except (ImportError, OSError):  # older releases / no native libraries: response mapping
         from base64 import b64decode
         from urllib.parse import unquote_to_bytes
 
