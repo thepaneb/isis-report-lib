@@ -55,10 +55,6 @@ Tracked in the [1.0 milestone](https://github.com/thepaneb/isis-report-lib/miles
 - **Support/deprecation policy** — last two minors, Python 3.11+, one-minor
   warning before removal.
   [#148](https://github.com/thepaneb/isis-report-lib/issues/148)
-- **`Development Status :: 5 - Production/Stable`** once the Windows/macOS
-  PDF smoke has a few green runs and the job is promoted to a required check
-  (today it is advisory and outside `gate`).
-  [#149](https://github.com/thepaneb/isis-report-lib/issues/149)
 - **Debug dump (opt-in)** - HTML + PNG + tracing, deferred from 0.18 by
   [ADR-0003](adr/0003-playwright-pdf.md); keep it opt-in and outside the
   payload contract.
@@ -99,6 +95,12 @@ Future (only with demand): a `data` pack (determinism/locale/rounding/mutation)
 and an `async` pack (cancellation/timeouts/browser lifecycle); add them only if
 recurring findings justify the extra passes and calibration. Also consider a
 CI cost budget and an explicit `OPENCODE_API_KEY` rotation policy.
+
+## Done (2026-12-01)
+
+- **PDF smoke required + Production/Stable** - the Windows/macOS smoke is part
+  of `gate`, and the classifier is now `Development Status :: 5 -
+  Production/Stable`; closes #149.
 
 ## Done (2026-11-30)
 

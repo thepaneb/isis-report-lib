@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Changed
+- Windows/macOS PDF smoke is now a required part of the `gate` check, and the package classifier is `Development Status :: 5 - Production/Stable`
 
 ## [0.18.0] - 2026-11-30
 ### Added
