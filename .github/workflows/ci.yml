@@ -219,7 +219,9 @@ jobs:
         include:
           - os: windows-latest
             playwright-cache: ~/AppData/Local/ms-playwright
-          - os: macos-latest
+          # Intel image: the arm64 `macos-latest` pool has had long
+          # acquisition queues; this still renders a real PDF on macOS.
+          - os: macos-15-intel
             playwright-cache: ~/Library/Caches/ms-playwright
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
