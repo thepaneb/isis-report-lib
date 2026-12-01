@@ -485,6 +485,12 @@ bash scripts/fuzz-smoke.sh 30       # time-boxed fuzzing of the input parsers (L
 
 Real-PDF tests require `playwright install chromium` and are skipped (`-m "not browser"`) when no browser is available.
 
+Property tests use Hypothesis and run with the normal suite (`tests/test_properties.py`). Mutation testing is an advisory local smoke on the text sanitizer:
+
+```bash
+python scripts/mutation_smoke.py   # requires the dev extra (mutmut)
+```
+
 ## Benchmarks
 
 ```bash
