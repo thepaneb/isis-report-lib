@@ -28,18 +28,28 @@ from pathlib import Path
 WIKI_URL = "https://github.com/thepaneb/isis-report-lib.wiki.git"
 
 DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
-    "README.md": ("from_polars", "from_arrow", "from_duckdb", "meta.direction", "--format text", "render_text", "JSONL", "weasyprint"),
-    "docs/guide.md": ("from_polars", "from_arrow", "from_duckdb", "meta.direction", "--format text", "weasyprint"),
-    "docs-pt-br/guide.md": ("from_polars", "from_arrow", "from_duckdb", "meta.direction", "--format text", "weasyprint"),
+    "README.md": (
+        "from_polars",
+        "from_arrow",
+        "from_duckdb",
+        "from_dbapi",
+        "meta.direction",
+        "--format text",
+        "render_text",
+        "JSONL",
+        "weasyprint",
+    ),
+    "docs/guide.md": ("from_polars", "from_arrow", "from_duckdb", "from_dbapi", "meta.direction", "--format text", "weasyprint"),
+    "docs-pt-br/guide.md": ("from_polars", "from_arrow", "from_duckdb", "from_dbapi", "meta.direction", "--format text", "weasyprint"),
     "docs/index.md": ("render_text", "[pdf]", "JSONL"),
-    "docs/api.md": ("from_polars", "from_arrow", "from_duckdb", "render_text"),
+    "docs/api.md": ("from_polars", "from_arrow", "from_duckdb", "from_dbapi", "render_text"),
 }
 
 WIKI_REQUIRED: dict[str, tuple[str, ...]] = {
     "Home.md": ("[pdf]",),
     "Installation.md": ("[pdf]", "[polars]", "[arrow]", "[duckdb]", "[weasyprint]", "Python 3.11"),
     "Output-formats.md": ("render_text", "[pdf]", "--format text", "weasyprint"),
-    "Data-inputs.md": ("from_jsonl", "from_polars", "from_arrow", "from_duckdb"),
+    "Data-inputs.md": ("from_jsonl", "from_polars", "from_arrow", "from_duckdb", "from_dbapi"),
     "CLI-reference.md": (
         "--version",
         "jsonl",
@@ -54,7 +64,7 @@ WIKI_REQUIRED: dict[str, tuple[str, ...]] = {
     "Payload-format.md": ("direction", "limits", "watermark", "logo"),
     "Locales-and-formatting.md": ("direction", "rtl"),
     "Sections-and-charts.md": ("image", "toc", "crosstab"),
-    "Python-API.md": ("render_text", "from_polars", "from_arrow", "from_duckdb", "generate_many", "sign_pdf"),
+    "Python-API.md": ("render_text", "from_polars", "from_arrow", "from_duckdb", "from_dbapi", "generate_many", "sign_pdf"),
     "FAQ.md": ("[pdf]", "jsonl", "debug"),
 }
 

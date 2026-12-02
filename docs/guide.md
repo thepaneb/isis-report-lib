@@ -49,7 +49,7 @@ builder returns the same payload dict, so everything below applies equally:
 
 ```python
 from isis_report_lib import generate_pdf_from_toon, render_html_from_toon
-from isis_report_lib.inputs import from_arrow, from_csv, from_dataframe, from_duckdb, from_json, from_jsonl, from_polars
+from isis_report_lib.inputs import from_arrow, from_csv, from_dataframe, from_dbapi, from_duckdb, from_json, from_jsonl, from_polars
 
 generate_pdf_from_toon(open("order.toon", encoding="utf-8").read())
 generate_pdf(from_csv("sales.csv", delimiter=";"))   # light int/float/bool coercion
@@ -59,6 +59,7 @@ generate_pdf(from_dataframe(df, meta={"title": "Sales"}))  # needs the pandas ex
 generate_pdf(from_polars(pl_df, meta={"title": "Sales"}))  # needs the polars extra
 generate_pdf(from_arrow(table, meta={"title": "Sales"}))   # needs the arrow extra
 generate_pdf(from_duckdb(conn, "SELECT * FROM sales"))     # needs the duckdb extra
+generate_pdf(from_dbapi(db_conn, "SELECT * FROM sales"))   # any DB-API driver
 ```
 
 `.toon` is the compact authoring format (`data[n]` holds the records):

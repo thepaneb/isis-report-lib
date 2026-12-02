@@ -320,6 +320,20 @@ def from_dataframe(df: Any, meta: dict[str, Any] | None = None, layout: dict[str
 
 Build a payload from a `pandas.DataFrame` (columns become fields).
 
+### `from_dbapi`
+
+```python
+def from_dbapi(source: Any, query: str | None = None, parameters: Any = None, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from a DB-API connection or cursor.
+
+Pass a connection plus SQL (`from_dbapi(conn, "SELECT ...", (value,))`),
+or a cursor that was already executed (`from_dbapi(cursor)`). Columns come
+from `cursor.description`; nulls and `NaN` become `None`. A cursor
+created from a connection is closed; a caller-owned cursor is left open.
+Input builders are synchronous by design.
+
 ### `from_duckdb`
 
 ```python

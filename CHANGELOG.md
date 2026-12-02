@@ -18,6 +18,7 @@ release last.
 - RTL layout support: `meta.direction="rtl"` sets `<html dir="rtl">` and logical table/crosstab/image alignment; invalid values fail closed (default `ltr`)
 - `from_polars(df, meta=None, layout=None)` input builder for Polars DataFrames, with the optional `[polars]` extra; NaN/null become `None` and dates/datetimes pass through
 - `from_arrow(table, meta=None, layout=None)` input builder for PyArrow Tables/RecordBatches (`[arrow]` extra) and `from_duckdb(source, query=None, meta=None, layout=None)` for DuckDB connections/relations (`[duckdb]` extra); nulls and NaN become `None`
+- `from_dbapi(source, query=None, parameters=None, meta=None, layout=None)` input builder for any DB-API connection or cursor (sqlite3, psycopg, oracledb, ...); columns come from `cursor.description`, nulls/NaN become `None`, and only library-owned cursors are closed
 - CLI: `generate` and `render` accept `--format text` (or a `.txt` output), using the visible-only, sanitized `render_text` export; no browser is needed
 - Benchmarks: `bench/bench.py` prints median/min/max for shaping, HTML rendering and CSV/XLSX export; the `--check` CI budgets are unchanged
 ### Changed

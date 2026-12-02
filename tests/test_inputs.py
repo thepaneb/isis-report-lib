@@ -224,6 +224,82 @@ def test_from_duckdb_stub_connection_and_relation(monkeypatch):
         from_duckdb(BadRows())
 
 
+def test_from_dbapi_connection_and_cursor():
+    import sqlite3
+
+    from isis_report_lib.inputs import from_dbapi
+
+    conn = sqlite3.connect(":memory:")
+    try:
+        conn.execute("CREATE TABLE sales(product TEXT, total REAL)")
+        conn.executemany("INSERT INTO sales VALUES (?, ?)", [("Pen", 10.5), (None, None)])
+        payload = from_dbapi(conn, "SELECT product, total FROM sales ORDER BY total", meta={"title": "T"})
+        assert payload["meta"] == {"title": "T"}
+        assert payload["data"] == [{"product": None, "total": None}, {"product": "Pen", "total": 10.5}]
+        named = from_dbapi(conn, "SELECT product, total FROM sales WHERE product = :product", {"product": "Pen"})
+        assert named["data"] == [{"product": "Pen", "total": 10.5}]
+        cursor = conn.cursor()
+        cursor.execute("SELECT product, total FROM sales WHERE product = ?", ("Pen",))
+        assert from_dbapi(cursor)["data"] == [{"product": "Pen", "total": 10.5}]
+        cursor.execute("SELECT 1")
+        assert cursor.fetchone() == (1,)
+        cursor.close()
+        layout = from_dbapi(conn, "SELECT product, total FROM sales ORDER BY total", layout={"product": {"label": "Product"}})
+        assert layout["layout"]["product"]["label"] == "Product"
+    finally:
+        conn.close()
+
+
+def test_from_dbapi_stub_and_errors():
+    from isis_report_lib.inputs import from_dbapi
+
+    class Cursor:
+        description = [("product",), ("total",)]
+        closed = False
+
+        def execute(self, query, parameters=None):
+            self.query = query
+            self.parameters = parameters
+
+        def fetchall(self):
+            return [("Pen", 10.5), (None, float("nan"))]
+
+        def close(self):
+            self.closed = True
+
+    class Empty(Cursor):
+        description = None
+
+    class Connection:
+        def __init__(self):
+            self.cursor_obj = Cursor()
+
+        def cursor(self):
+            return self.cursor_obj
+
+    conn = Connection()
+    assert from_dbapi(conn, "SELECT product, total FROM sales")["data"] == [
+        {"product": "Pen", "total": 10.5},
+        {"product": None, "total": None},
+    ]
+    assert conn.cursor_obj.closed
+
+    cursor = Cursor()
+    assert from_dbapi(cursor)["data"] == [{"product": "Pen", "total": 10.5}, {"product": None, "total": None}]
+    assert not cursor.closed
+
+    with pytest.raises(ValueError, match="non-empty SQL"):
+        from_dbapi(cursor, "  ")
+    with pytest.raises(ValueError, match="sequence or mapping"):
+        from_dbapi(cursor, "SELECT 1", "not-parameters")
+    with pytest.raises(ValueError, match="connection or cursor"):
+        from_dbapi(object())
+    with pytest.raises(ValueError, match="no result"):
+        from_dbapi(Empty())
+    with pytest.raises(ValueError, match="row width"):
+        from_dbapi(type("Bad", (), {"description": [("a",)], "execute": lambda self, q: None, "fetchall": lambda self: [(1, 2)]})())
+
+
 def test_from_csv_file_and_handle(tmp_path):
     from isis_report_lib.inputs import from_csv
 
