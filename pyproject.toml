@@ -34,6 +34,8 @@ weasyprint = ["weasyprint>=66"]
 xlsx = ["openpyxl>=3.1"]
 pandas = ["pandas>=2.0"]
 polars = ["polars>=1.0"]
+arrow = ["pyarrow>=14"]
+duckdb = ["duckdb>=1.0"]
 email = ["css-inline>=0.20"]
 sign = ["cryptography>=42"]
 

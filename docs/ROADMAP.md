@@ -71,8 +71,9 @@ Sigstore attestations and the optional `[pdf]` extra.
   alternatives in [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
-Arrow/Polars/DuckDB/DB-API adapters. PDF/A stays an optional extra only if
-demand appears; PAdES remains a non-goal.
+DB-API adapters. Polars, Arrow and DuckDB builders shipped; DB-API remains
+open. PDF/A stays an optional extra only if demand appears; PAdES remains a
+non-goal.
 
 ### Contributor issues
 The issues below are scoped for external contributions. `good first issue`

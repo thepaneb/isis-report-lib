@@ -1,4 +1,4 @@
-"""Payload builders from external data sources (pandas, CSV, JSON).
+"""Payload builders from external data sources (pandas, Polars, Arrow, DuckDB, CSV, JSON).
 
 These helpers convert foreign shapes into the library's payload dicts, ready
 for ``generate_pdf`` / ``generate_xlsx`` / ``generate_csv``::
@@ -53,6 +53,36 @@ def _clean_polars_value(value: Any) -> Any:
     return value
 
 
+def _require_arrow():
+    """Import pyarrow lazily so it stays an optional dependency."""
+    try:
+        return import_module("pyarrow")
+    except ImportError as e:
+        raise ImportError("Arrow input requires the 'arrow' extra: pip install isis-report-lib[arrow]") from e
+
+
+def _clean_arrow_value(value: Any) -> Any:
+    """Normalize one Arrow cell: NaN/None -> None; dates/datetimes pass through."""
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    return value
+
+
+def _require_duckdb():
+    """Import duckdb lazily so it stays an optional dependency."""
+    try:
+        return import_module("duckdb")
+    except ImportError as e:
+        raise ImportError("DuckDB input requires the 'duckdb' extra: pip install isis-report-lib[duckdb]") from e
+
+
+def _clean_duckdb_value(value: Any) -> Any:
+    """Normalize one DuckDB cell: NaN/None -> None; dates/decimals pass through."""
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    return value
+
+
 def from_dataframe(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build a payload from a ``pandas.DataFrame`` (columns become fields)."""
     pd = _require_pandas()
@@ -65,6 +95,60 @@ def from_polars(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, A
     _require_polars()
     records = [{str(key): _clean_polars_value(value) for key, value in row.items()} for row in df.to_dicts()]
     return _with_meta_layout({"data": records}, meta, layout)
+
+
+def from_arrow(table: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build a payload from a PyArrow ``Table`` or ``RecordBatch``.
+
+    Columns become fields; nulls and ``NaN`` become ``None``. Dates, datetimes
+    and decimals pass through unchanged. Requires the optional ``[arrow]``
+    extra (``pyarrow``). Input builders are synchronous by design.
+    """
+    _require_arrow()
+    try:
+        records = table.to_pylist()
+    except AttributeError as e:
+        raise ValueError("Arrow input must be a pyarrow Table or RecordBatch") from e
+    rows = [{str(key): _clean_arrow_value(value) for key, value in row.items()} for row in records]
+    return _with_meta_layout({"data": rows}, meta, layout)
+
+
+def from_duckdb(
+    source: Any,
+    query: str | None = None,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a payload from a DuckDB connection + SQL query, or a relation.
+
+    Pass a connection and a query (``from_duckdb(conn, "SELECT ...")``) or an
+    already-built relation (``from_duckdb(conn.table("sales"))``). Columns come
+    from the result metadata; nulls and ``NaN`` become ``None``. Requires the
+    optional ``[duckdb]`` extra. Input builders are synchronous by design.
+    """
+    _require_duckdb()
+    if query is not None:
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Invalid DuckDB query (expected a non-empty SQL string)")
+        execute = getattr(source, "execute", None)
+        if execute is None:
+            raise ValueError("from_duckdb query requires a DuckDB connection with execute()")
+        result = execute(query)
+    else:
+        result = source
+    description = getattr(result, "description", None)
+    if description:
+        columns = [str(column[0]) for column in description]
+    else:
+        columns = [str(column) for column in (getattr(result, "columns", None) or [])]
+    if not columns:
+        raise ValueError("DuckDB result has no column metadata")
+    rows = []
+    for row in result.fetchall():
+        if len(row) != len(columns):
+            raise ValueError("DuckDB row width does not match the result columns")
+        rows.append({column: _clean_duckdb_value(value) for column, value in zip(columns, row, strict=True)})
+    return _with_meta_layout({"data": rows}, meta, layout)
 
 
 def from_csv(

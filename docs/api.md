@@ -292,6 +292,18 @@ Header-only layout for data already in template format (records with `fields`).
 
 ## Inputs
 
+### `from_arrow`
+
+```python
+def from_arrow(table: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from a PyArrow `Table` or `RecordBatch`.
+
+Columns become fields; nulls and `NaN` become `None`. Dates, datetimes
+and decimals pass through unchanged. Requires the optional `[arrow]`
+extra (`pyarrow`). Input builders are synchronous by design.
+
 ### `from_csv`
 
 ```python
@@ -307,6 +319,19 @@ def from_dataframe(df: Any, meta: dict[str, Any] | None = None, layout: dict[str
 ```
 
 Build a payload from a `pandas.DataFrame` (columns become fields).
+
+### `from_duckdb`
+
+```python
+def from_duckdb(source: Any, query: str | None = None, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from a DuckDB connection + SQL query, or a relation.
+
+Pass a connection and a query (`from_duckdb(conn, "SELECT ...")`) or an
+already-built relation (`from_duckdb(conn.table("sales"))`). Columns come
+from the result metadata; nulls and `NaN` become `None`. Requires the
+optional `[duckdb]` extra. Input builders are synchronous by design.
 
 ### `from_json`
 

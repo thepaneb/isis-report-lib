@@ -43,7 +43,7 @@ One payload, four document outputs (+ plain text for AI/RAG):
 
 **5-minute demo:** [demo/](https://github.com/thepaneb/isis-report-lib/tree/main/demo) — one payload, four outputs.
 
-- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe`/`from_polars` add pandas/Polars input
+- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe`/`from_polars`/`from_arrow`/`from_duckdb` add pandas/Polars/Arrow/DuckDB input
 - Rendering: Jinja2 (templates bundled in the package)
 - RTL: `meta.direction="rtl"` flips the document direction and logical table alignment (default `ltr`)
 - PDF: optional Playwright (Chromium) via the `[pdf]` extra
@@ -67,6 +67,8 @@ pip install isis-report-lib
 pip install "isis-report-lib[xlsx]"
 pip install "isis-report-lib[pandas]"   # DataFrame input
 pip install "isis-report-lib[polars]"   # Polars DataFrame input
+pip install "isis-report-lib[arrow]"    # PyArrow Table input
+pip install "isis-report-lib[duckdb]"   # DuckDB query input
 ```
 
 Dev:
@@ -222,18 +224,22 @@ A `%ISIS-SIGNATURE` block is appended after the PDF `%%EOF` (readers ignore it; 
 
 ```python
 from isis_report_lib import generate_pdf
-from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl, from_polars
+from isis_report_lib.inputs import from_arrow, from_csv, from_dataframe, from_duckdb, from_json, from_jsonl, from_polars
 
 generate_pdf(from_dataframe(df, meta={"title": "Sales", "locale": "en-US"}))
 generate_pdf(from_polars(pl_df, meta={"title": "Sales", "locale": "en-US"}))
+generate_pdf(from_arrow(table, meta={"title": "Sales", "locale": "en-US"}))
+generate_pdf(from_duckdb(conn, "SELECT * FROM sales", meta={"title": "Sales"}))
 generate_pdf(from_csv("sales.csv", delimiter=";"))   # light int/float/bool coercion
 generate_pdf(from_json("payload.json"))              # list -> data; full payload passes through
 generate_pdf(from_jsonl("data.jsonl"))               # newline-delimited JSON objects
 ```
 
-`pandas`/`polars` are optional: `pip install isis-report-lib[pandas]` or
-`[polars]` (`NaN`/`NaT`/null become `None`; pandas `Timestamp` becomes
-`datetime`; Polars dates/datetimes pass through).
+`pandas`/`polars`/`pyarrow`/`duckdb` are optional: install the matching
+`[pandas]`, `[polars]`, `[arrow]` or `[duckdb]` extra (`NaN`/`NaT`/null become
+`None`; pandas `Timestamp` becomes `datetime`; Polars dates/datetimes and Arrow
+dates/decimals pass through). `from_duckdb` accepts a connection plus SQL, or an
+already-built relation.
 
 ## Output formats
 
@@ -499,7 +505,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |
 | Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`pie`/`donut` inline SVG), `image` (data URI), `toc` (linked contents) |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
-| `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]`/`.[polars]` for DataFrames) |
+| `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `TabularReportService(pdf_options?, limits?, debug_dir?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |

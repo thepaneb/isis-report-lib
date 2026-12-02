@@ -96,6 +96,125 @@ def test_from_polars_with_stub_dataframe(monkeypatch):
     assert payload["data"] == [{"total": 1.0}, {"total": None}, {"total": None}]
 
 
+def test_from_arrow_converts_and_cleans():
+    pa = pytest.importorskip("pyarrow")
+    import datetime
+
+    from isis_report_lib.inputs import from_arrow
+
+    table = pa.table(
+        {
+            "product": ["Pen", None],
+            "total": pa.array([10.5, float("nan")], type=pa.float64()),
+            "when": [datetime.date(2024, 1, 1), None],
+        }
+    )
+    payload = from_arrow(table, meta={"title": "T"})
+    assert payload["meta"] == {"title": "T"}
+    rows = payload["data"]
+    assert rows[0]["product"] == "Pen"
+    assert rows[1]["product"] is None
+    assert rows[1]["total"] is None
+    assert rows[0]["when"] == datetime.date(2024, 1, 1)
+    assert rows[1]["when"] is None
+    assert from_arrow(table.to_batches()[0])["data"] == rows
+    assert from_arrow(table, layout={"product": {"label": "Product"}})["layout"]["product"]["label"] == "Product"
+
+
+def test_from_arrow_missing_arrow(monkeypatch):
+    import sys
+
+    from isis_report_lib import inputs
+
+    monkeypatch.setitem(sys.modules, "pyarrow", None)
+    with pytest.raises(ImportError, match="pip install isis-report-lib\\[arrow\\]"):
+        inputs.from_arrow(object())
+
+
+def test_from_arrow_with_stub_table(monkeypatch):
+    import sys
+    import types
+
+    from isis_report_lib.inputs import from_arrow
+
+    monkeypatch.setitem(sys.modules, "pyarrow", types.ModuleType("pyarrow"))
+
+    class Table:
+        def to_pylist(self):
+            return [{"total": 1.0}, {"total": float("nan")}, {"total": None}]
+
+    payload = from_arrow(Table())
+    assert payload["data"] == [{"total": 1.0}, {"total": None}, {"total": None}]
+    with pytest.raises(ValueError, match="pyarrow Table or RecordBatch"):
+        from_arrow(object())
+
+
+def test_from_duckdb_connection_and_relation():
+    duckdb = pytest.importorskip("duckdb")
+
+    from isis_report_lib.inputs import from_duckdb
+
+    conn = duckdb.connect()
+    try:
+        conn.execute("CREATE TABLE sales(product VARCHAR, total DOUBLE)")
+        conn.execute("INSERT INTO sales VALUES ('Pen', 10.5), (NULL, 'NaN'::DOUBLE)")
+        payload = from_duckdb(conn, "SELECT product, total FROM sales ORDER BY total NULLS LAST", meta={"title": "T"})
+        assert payload["meta"] == {"title": "T"}
+        assert payload["data"] == [{"product": "Pen", "total": 10.5}, {"product": None, "total": None}]
+        relation = conn.sql("SELECT product, total FROM sales ORDER BY total NULLS LAST")
+        assert from_duckdb(relation)["data"] == payload["data"]
+        assert from_duckdb(relation, layout={"product": {"label": "Product"}})["layout"]["product"]["label"] == "Product"
+    finally:
+        conn.close()
+
+
+def test_from_duckdb_missing_duckdb(monkeypatch):
+    import sys
+
+    from isis_report_lib import inputs
+
+    monkeypatch.setitem(sys.modules, "duckdb", None)
+    with pytest.raises(ImportError, match="pip install isis-report-lib\\[duckdb\\]"):
+        inputs.from_duckdb(object())
+
+
+def test_from_duckdb_stub_connection_and_relation(monkeypatch):
+    import sys
+    import types
+
+    from isis_report_lib.inputs import from_duckdb
+
+    monkeypatch.setitem(sys.modules, "duckdb", types.ModuleType("duckdb"))
+
+    class Result:
+        description = [("product",), ("total",)]
+
+        def fetchall(self):
+            return [("Pen", 10.5), (None, float("nan"))]
+
+    class Connection:
+        def execute(self, query):
+            assert query == "SELECT product, total FROM sales"
+            return Result()
+
+    payload = from_duckdb(Connection(), "SELECT product, total FROM sales")
+    assert payload["data"] == [{"product": "Pen", "total": 10.5}, {"product": None, "total": None}]
+
+    class Relation:
+        columns = ["total"]
+
+        def fetchall(self):
+            return [(1.0,), (float("nan"),), (None,)]
+
+    assert from_duckdb(Relation())["data"] == [{"total": 1.0}, {"total": None}, {"total": None}]
+    with pytest.raises(ValueError, match="non-empty SQL"):
+        from_duckdb(Connection(), "  ")
+    with pytest.raises(ValueError, match="DuckDB connection"):
+        from_duckdb(Relation(), "SELECT 1")
+    with pytest.raises(ValueError, match="column metadata"):
+        from_duckdb(object())
+
+
 def test_from_csv_file_and_handle(tmp_path):
     from isis_report_lib.inputs import from_csv
 
