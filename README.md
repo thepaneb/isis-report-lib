@@ -305,10 +305,11 @@ python scripts/compare_pdf_backends.py   # Chromium gallery vs WeasyPrint metric
 python scripts/compare_pdf_visuals.py    # page images + side-by-side/diff in .jev/
 ```
 
-Initial snapshot: board-pack 2/2 pages, 0.946 text similarity; statement 1/1,
-0.954; WeasyPrint files are ~4–5x smaller. Visual similarity is 0.970/0.998/0.992
-(board pages/statement). The CSS page footer, divider rules, tagged PDF and
-outline are supported; chart scaling and the footer logo/date remain open.
+Initial snapshot: board-pack 2/2 pages, 0.974 text similarity; statement 1/1,
+0.978; WeasyPrint files are ~4x smaller. Visual similarity is 0.970/0.998/0.992
+(board pages/statement). The CSS page footer, brand logo, divider rules, tagged
+PDF and outline are supported; chart bars and labels match, with a small
+cumulative vertical flow offset; only the footer timestamp differs.
 
 Full example in `examples/`. Note: the sync API opens/closes the browser per call (no leaked processes); the async API reuses the shared pool.
 

@@ -73,8 +73,8 @@ the committed Chromium gallery PDFs (text extracted with PyPDF; no browser):
 
 | Payload | Pages (Weasy/Chromium) | Text similarity | WeasyPrint | Chromium |
 | --- | --- | --- | ---: | ---: |
-| board-pack | 2/2 | 0.946 | 23,040 B | 91,031 B |
-| statement | 1/1 | 0.954 | 16,415 B | 82,468 B |
+| board-pack | 2/2 | 0.974 | 25,176 B | 91,031 B |
+| statement | 1/1 | 0.978 | 17,639 B | 82,468 B |
 
 Page counts match and the text stays close, but this is a text-level snapshot,
 not pixel parity. WeasyPrint files are much smaller and still need a visual
@@ -88,17 +88,18 @@ side-by-side/diff report under `.jev/weasyprint-visuals/`:
 | --- | ---: | ---: |
 | board-pack | 1 | 0.9700 |
 | board-pack | 2 | 0.9978 |
-| statement | 1 | 0.9919 |
+| statement | 1 | 0.9918 |
 
 The CSS `@page` footer now prints the generated date, page number and
-`powered by isis-report-lib`; the Chromium reference uses a logo mark and its
-own render timestamp, so the footer text is not pixel-identical. The divider
-rules now use the same light border color instead of WeasyPrint's black `hr`
-default. Header, body text, page breaks and page count align.
-`outline=True` produces bookmarks from the headings and `tagged=True` a tagged
-PDF (WeasyPrint 66+); `outline=False` suppresses bookmarks. Remaining gaps:
-chart SVG width/labels differ slightly, the footer logo/date differ, and
-right-to-left documents are rejected rather than rendered.
+`powered by` plus the same brand logo as Chromium; the content matches, while
+the render timestamp and text rasterization still differ. The divider rules now
+use the same light border color instead of WeasyPrint's black `hr` default.
+Header, body text, page breaks and page count align. `outline=True` produces
+bookmarks from the headings and `tagged=True` a tagged PDF (WeasyPrint 66+);
+`outline=False` suppresses bookmarks. Remaining gaps: a small cumulative
+vertical offset (1–7 pt) between text blocks, the footer timestamp, and
+right-to-left documents are rejected rather than rendered. Chart bars, axis and
+labels match; only that vertical flow offset moves them.
 
 ## Alternatives considered
 

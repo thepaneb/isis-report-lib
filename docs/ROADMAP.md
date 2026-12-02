@@ -64,7 +64,7 @@ Sigstore attestations and the optional `[pdf]` extra.
   backend is behind the optional `[weasyprint]` extra (explicit `backend`
   option or `ISIS_REPORT_PDF_BACKEND`, capability errors, data-URI-only egress).
   The text and visual snapshots are in the ADR (page similarity; tagged and
-  outline supported, RTL rejected; remaining footer logo/date and chart-scaling
+  outline supported, RTL rejected; remaining footer-timestamp and vertical-flow
   gaps); cross-platform CI packaging is still open. See
   [ADR-0001](adr/0001-pdf-backends.md).
 - **Native core** — evaluated and deferred; no Rust crate now. Triggers and
