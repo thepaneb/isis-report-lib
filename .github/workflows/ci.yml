@@ -70,13 +70,13 @@ jobs:
           pip install --no-deps -e .
 
       - name: Lint tooling scripts
-        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py
+        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py
 
       - name: Type check tooling scripts
-        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py
+        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py
 
       - name: Format tooling scripts
-        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py
+        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py
 
       - name: Check generated logo assets
         run: python scripts/gen_logo_assets.py --check

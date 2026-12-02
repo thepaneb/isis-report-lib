@@ -300,6 +300,7 @@ not importable.
 
 ```bash
 python scripts/compare_pdf_backends.py   # Chromium gallery vs WeasyPrint metrics
+python scripts/compare_pdf_visuals.py    # page images + side-by-side/diff in .jev/
 ```
 
 Initial snapshot: board-pack 2/2 pages, 0.876 text similarity; statement 1/1,

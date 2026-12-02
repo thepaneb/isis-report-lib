@@ -76,6 +76,21 @@ not pixel parity. WeasyPrint loses the PDF outline/tagged metadata, produces
 much smaller files and still needs a visual review of charts, fonts and table
 breaks before it can be called gallery-compatible.
 
+`python scripts/compare_pdf_visuals.py` rasterizes the same pages and writes a
+side-by-side/diff report under `.jev/weasyprint-visuals/`:
+
+| Payload | Page | Visual similarity |
+| --- | ---: | ---: |
+| board-pack | 1 | 0.9682 |
+| board-pack | 2 | 0.9982 |
+| statement | 1 | 0.9911 |
+
+Observed gaps: the repeated footer (printed-at/page/powered-by) is absent
+because it is a Playwright footer template; table borders render heavier;
+chart SVG width/labels differ slightly; outline/tagged PDF are still missing.
+The header, body text, page breaks and page count are aligned. A CSS
+`@page` footer and lighter table borders are candidates for a later pass.
+
 ## Alternatives considered
 
 - **Keep a single backend indefinitely.** Accepted for 1.0; revisit on demand.
