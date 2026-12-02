@@ -110,6 +110,9 @@ def test_weasyprint_stub_render_and_page_css(monkeypatch):
     assert "margin: 1in 2in .4in .15in" in stylesheets[0].string
     assert '@bottom-center { content: "Page " counter(page) " of " counter(pages)' in stylesheets[0].string
     assert '@bottom-left { content: "Printed on X"' in stylesheets[0].string
+    assert '@bottom-right { content: "powered by";' in stylesheets[0].string
+    assert "data:image/svg+xml" in stylesheets[0].string
+    assert "background-size: 28px 28px" in stylesheets[0].string
     assert any("hr.divider" in stylesheet.string for stylesheet in stylesheets)
     assert any("bookmark-level: none" in stylesheet.string for stylesheet in stylesheets)
     assert "pdf_tags" not in seen["pdf_kwargs"]

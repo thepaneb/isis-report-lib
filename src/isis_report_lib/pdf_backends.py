@@ -18,6 +18,7 @@ import os
 import re
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import quote
 
 BACKENDS = ("chromium", "weasyprint")
 DEFAULT_BACKEND = "chromium"
@@ -63,6 +64,13 @@ def _css_string(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def _footer_logo_css() -> str:
+    """Return the brand logo as a data-URI CSS image (same SVG as Chromium)."""
+    from isis_report_lib.pdf import FOOTER_LOGO
+
+    return f'url("data:image/svg+xml,{quote(FOOTER_LOGO)}")'
+
+
 def _page_css(options: Mapping[str, Any]) -> str:
     width, height = options.get("width"), options.get("height")
     if width is not None:
@@ -82,8 +90,10 @@ def _page_css(options: Mapping[str, Any]) -> str:
     footer = (
         '@bottom-center { content: "Page " counter(page) " of " counter(pages); '
         "font-family: sans-serif; font-size: 9px; color: #6b7280; } "
-        '@bottom-right { content: "powered by isis-report-lib"; '
-        "font-family: sans-serif; font-size: 9px; color: #6b7280; }"
+        '@bottom-right { content: "powered by"; '
+        f"background-image: {_footer_logo_css()}; background-repeat: no-repeat; "
+        "background-position: right 26px center; background-size: 28px 28px; "
+        "padding-right: 60px; font-family: sans-serif; font-size: 9px; color: #6b7280; }"
     )
     if footer_left:
         footer += (
