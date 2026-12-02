@@ -9,7 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
-- Experimental WeasyPrint PDF backend behind the optional `[weasyprint]` extra: `pdf_options={"backend": "weasyprint"}` or `ISIS_REPORT_PDF_BACKEND`; capability negotiation and data-URI-only egress
+- Experimental WeasyPrint PDF backend behind the optional `[weasyprint]` extra: `pdf_options={"backend": "weasyprint"}` or `ISIS_REPORT_PDF_BACKEND`; capability negotiation, `tagged`/`outline` support, data-URI-only egress and an explicit `ValueError` for right-to-left documents
 - PDF backend parity snapshot: `scripts/compare_pdf_backends.py` compares WeasyPrint with the committed Chromium gallery (pages/text similarity/size)
 - Visual parity report: `scripts/compare_pdf_visuals.py` rasterizes page images and writes side-by-side/diff artifacts; WeasyPrint now renders a CSS page footer (printed-at/page/powered-by) and light divider rules
 - Docs/wiki drift check: `scripts/check_wiki_drift.py` validates a curated fact list and a manual/weekly workflow reports gaps
@@ -19,6 +19,8 @@ release last.
 - `from_polars(df, meta=None, layout=None)` input builder for Polars DataFrames, with the optional `[polars]` extra; NaN/null become `None` and dates/datetimes pass through
 - CLI: `generate` and `render` accept `--format text` (or a `.txt` output), using the visible-only, sanitized `render_text` export; no browser is needed
 - Benchmarks: `bench/bench.py` prints median/min/max for shaping, HTML rendering and CSV/XLSX export; the `--check` CI budgets are unchanged
+### Changed
+- The `[weasyprint]` extra requires WeasyPrint 66+ (tagged PDF support); the backend raises `ValueError` for `meta.direction="rtl"` instead of rendering a document it cannot lay out
 
 ## [1.0.0] - 2026-12-01
 ### Added

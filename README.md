@@ -291,23 +291,24 @@ generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
 ```
 
 or set `ISIS_REPORT_PDF_BACKEND=weasyprint`; the payload never chooses a
-backend. WeasyPrint supports `format`, `landscape`, `margin` and
-`width`/`height`, renders the page footer (printed-at/page/powered-by) via CSS
-margin boxes, and rejects `tagged`, `outline`, `page_ranges`, `scale`,
-`timeout`, header/footer templates, `debug_dir` and `allowed_hosts` with a
-clear `ValueError`. External URLs are blocked (data URIs only). Windows needs
-a GTK/Pango runtime (not bundled); integration tests skip when WeasyPrint is
-not importable.
+backend. WeasyPrint supports `format`, `landscape`, `margin`,
+`width`/`height`, `tagged` (WeasyPrint 66+) and `outline` (bookmarks from the
+headings), renders the page footer (printed-at/page/powered-by) via CSS margin
+boxes, and rejects `page_ranges`, `scale`, `timeout`, header/footer templates,
+`debug_dir`, `allowed_hosts` and right-to-left documents (`meta.direction` =
+`"rtl"`) with a clear `ValueError`. External URLs are blocked (data URIs only).
+Windows needs a GTK/Pango runtime (not bundled); integration tests skip when
+WeasyPrint is not importable.
 
 ```bash
 python scripts/compare_pdf_backends.py   # Chromium gallery vs WeasyPrint metrics
 python scripts/compare_pdf_visuals.py    # page images + side-by-side/diff in .jev/
 ```
 
-Initial snapshot: board-pack 2/2 pages, 0.942 text similarity; statement 1/1,
-0.950; WeasyPrint files are ~4–5x smaller. Visual similarity is 0.970/0.998/0.992
-(board pages/statement). The CSS page footer and divider rules are present;
-chart scaling, footer logo/date and outline/tagged parity remain open.
+Initial snapshot: board-pack 2/2 pages, 0.946 text similarity; statement 1/1,
+0.954; WeasyPrint files are ~4–5x smaller. Visual similarity is 0.970/0.998/0.992
+(board pages/statement). The CSS page footer, divider rules, tagged PDF and
+outline are supported; chart scaling and the footer logo/date remain open.
 
 Full example in `examples/`. Note: the sync API opens/closes the browser per call (no leaked processes); the async API reuses the shared pool.
 

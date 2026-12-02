@@ -458,7 +458,6 @@ class TabularReportService(BaseReportService):
     def _page_pdf_options(self) -> dict[str, Any]:
         """Translate ``meta.page`` to ``page.pdf`` kwargs; explicit ``pdf_options`` win."""
         from isis_report_lib.pdf import DEFAULT_MARGIN
-        from isis_report_lib.pdf_backends import resolve_backend
 
         page = self._page or {}
         options: dict[str, Any] = {"format": page.get("size", "A4")}
@@ -469,9 +468,8 @@ class TabularReportService(BaseReportService):
         margins = page.get("margins") or {}
         options["margin"] = {key: margins.get(key, DEFAULT_MARGIN[key]) for key in ("top", "bottom", "left", "right")}
         # PDF bookmarks from the document headings. Explicit pdf_options win,
-        # so ``{"outline": False}`` opts out. WeasyPrint has no outline support.
-        if resolve_backend(self._pdf_options) != "weasyprint":
-            options.setdefault("outline", True)
+        # so ``{"outline": False}`` opts out. Both backends support the outline.
+        options.setdefault("outline", True)
         options.update(self._pdf_options)
         if "width" in options or "height" in options:
             # Explicit width/height define the page; ``format`` would conflict.

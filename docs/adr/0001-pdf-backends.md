@@ -14,7 +14,8 @@ WeasyPrint has its own costs:
 - system libraries (Pango, Cairo, GDK-PixBuf) and a second packaging/support
   matrix on Windows and macOS;
 - weaker CSS/SVG coverage than Chromium;
-- no `tagged` or `outline` output, so accessibility parity is lost;
+- tagged PDF and outline support arrived later (WeasyPrint 66+) and is narrower
+  than Chromium's, so accessibility parity needs verification;
 - URL fetching and font loading are a fresh egress/security surface.
 
 The project's comparison page promises an honest trade-off matrix, not a
@@ -23,7 +24,7 @@ feature-count race.
 ## Decision
 
 - **Chromium via Playwright remains the default and reference backend.** It is
-  the only backend with the full CSS/SVG, tagged PDF and outline behavior.
+  the backend with the full CSS/SVG, tagged PDF and outline behavior.
 - **No new mandatory PDF dependency.** The 1.0 `[pdf]` extra packages
   Playwright; a second backend, if it ships, is a separate optional extra.
 - **Introduce the `PdfBackend` protocol only when a second backend is actually
@@ -32,7 +33,8 @@ feature-count race.
 - If WeasyPrint is pursued, it stays **experimental**, behind an optional
   `[weasyprint]` extra, and must:
   - declare capabilities and fail clearly when an option is unsupported
-    (never silently ignore `tagged`, `outline` or `page_ranges`);
+    (never silently ignore `page_ranges`, `timeout` or options the installed
+    WeasyPrint cannot honor);
   - deny outbound network access by default (data URIs, no remote fonts);
   - be compared against the gallery outputs and documented with its gaps.
 - Backend selection is explicit (`pdf_options={"backend": ...}`) with an
@@ -46,35 +48,38 @@ feature-count race.
 - When a second backend lands, the protocol needs capability negotiation and a
   compatibility test matrix, not just a shared function signature.
 
-## Implementation note (2026-12-01)
+## Implementation note (2026-12-02)
 
 The spike shipped behind the optional `[weasyprint]` extra:
 
 - explicit selection: `pdf_options={"backend": "weasyprint"}`; environment
   fallback: `ISIS_REPORT_PDF_BACKEND=weasyprint`; Chromium stays the default.
-- supported: `format`, `landscape`, `margin`, `width`/`height` and CSS page
-  sizes. Rejected with a clear `ValueError`: `tagged`, `outline`, `page_ranges`,
-  `scale`, `timeout`, Playwright header/footer templates, `debug_dir` and
-  `allowed_hosts` (the backend blocks external URLs and accepts data URIs only).
+- supported: `format`, `landscape`, `margin`, `width`/`height`, `tagged`
+  (WeasyPrint 66+, `pdf_tags=True`) and `outline` (bookmarks from the headings;
+  `outline=False` suppresses them). Rejected with a clear `ValueError`:
+  `page_ranges`, `scale`, `timeout`, Playwright header/footer templates,
+  `debug_dir`, `allowed_hosts` and right-to-left documents (WeasyPrint has no
+  RTL support; `meta.direction="rtl"` must use Chromium). The backend blocks
+  external URLs and accepts data URIs only.
 - Windows needs a GTK/Pango runtime (the wheel does not bundle it); Linux/macOS
   still need their system libraries. Integration tests skip when WeasyPrint is
   not importable, so gallery parity and CI packaging remain open revisit
   triggers.
 
-### Parity snapshot (2026-12-01)
+### Parity snapshot (2026-12-02)
 
 `python scripts/compare_pdf_backends.py` compares the WeasyPrint output with
 the committed Chromium gallery PDFs (text extracted with PyPDF; no browser):
 
 | Payload | Pages (Weasy/Chromium) | Text similarity | WeasyPrint | Chromium |
 | --- | --- | --- | ---: | ---: |
-| board-pack | 2/2 | 0.942 | 21,629 B | 91,031 B |
-| statement | 1/1 | 0.950 | 14,978 B | 82,468 B |
+| board-pack | 2/2 | 0.946 | 23,100 B | 91,031 B |
+| statement | 1/1 | 0.954 | 16,495 B | 82,468 B |
 
 Page counts match and the text stays close, but this is a text-level snapshot,
-not pixel parity. WeasyPrint loses the PDF outline/tagged metadata, produces
-much smaller files and still needs a visual review of charts, fonts and table
-breaks before it can be called gallery-compatible.
+not pixel parity. WeasyPrint files are much smaller and still need a visual
+review of charts, fonts and table breaks before it can be called
+gallery-compatible.
 
 `python scripts/compare_pdf_visuals.py` rasterizes the same pages and writes a
 side-by-side/diff report under `.jev/weasyprint-visuals/`:
@@ -89,15 +94,18 @@ The CSS `@page` footer now prints the generated date, page number and
 `powered by isis-report-lib`; the Chromium reference uses a logo mark and its
 own render timestamp, so the footer text is not pixel-identical. The divider
 rules now use the same light border color instead of WeasyPrint's black `hr`
-default. Remaining gaps: chart SVG width/labels differ slightly, the footer
-logo/date differ, and outline/tagged PDF are still missing. Header, body text,
-page breaks and page count align.
+default. Header, body text, page breaks and page count align.
+`outline=True` produces bookmarks from the headings and `tagged=True` a tagged
+PDF (WeasyPrint 66+); `outline=False` suppresses bookmarks. Remaining gaps:
+chart SVG width/labels differ slightly, the footer logo/date differ, and
+right-to-left documents are rejected rather than rendered.
 
 ## Alternatives considered
 
 - **Keep a single backend indefinitely.** Accepted for 1.0; revisit on demand.
-- **Make WeasyPrint mandatory.** Rejected: heavier system dependencies, weaker
-  fidelity and no tagged/outline parity.
+- **Make WeasyPrint mandatory.** Rejected: heavier system dependencies and
+  weaker CSS/SVG fidelity; tagged/outline support is narrower and RTL is not
+  supported.
 - **Shell out to wkhtmltopdf or a similar binary.** Rejected: unmaintained
   stacks and a larger security/support surface.
 
