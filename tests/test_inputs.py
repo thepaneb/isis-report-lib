@@ -214,6 +214,15 @@ def test_from_duckdb_stub_connection_and_relation(monkeypatch):
     with pytest.raises(ValueError, match="column metadata"):
         from_duckdb(object())
 
+    class BadRows:
+        description = [("a",)]
+
+        def fetchall(self):
+            return [(1, 2)]
+
+    with pytest.raises(ValueError, match="row width"):
+        from_duckdb(BadRows())
+
 
 def test_from_csv_file_and_handle(tmp_path):
     from isis_report_lib.inputs import from_csv
