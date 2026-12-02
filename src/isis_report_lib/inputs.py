@@ -83,6 +83,20 @@ def _clean_duckdb_value(value: Any) -> Any:
     return value
 
 
+def _clean_dbapi_value(value: Any) -> Any:
+    """Normalize one DB-API cell: NaN/None -> None; dates/decimals pass through."""
+    if isinstance(value, float) and math.isnan(value):
+        return None
+    return value
+
+
+def _dbapi_cursor(source: Any) -> tuple[Any, bool]:
+    """Return ``(cursor, owned)``; a connection owns a fresh cursor, a cursor is used as-is."""
+    if hasattr(source, "cursor") and not hasattr(source, "fetchall"):
+        return source.cursor(), True
+    return source, False
+
+
 def from_dataframe(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build a payload from a ``pandas.DataFrame`` (columns become fields)."""
     pd = _require_pandas()
@@ -149,6 +163,49 @@ def from_duckdb(
             raise ValueError("DuckDB row width does not match the result columns")
         rows.append({column: _clean_duckdb_value(value) for column, value in zip(columns, row, strict=True)})
     return _with_meta_layout({"data": rows}, meta, layout)
+
+
+def from_dbapi(
+    source: Any,
+    query: str | None = None,
+    parameters: Any = None,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a payload from a DB-API connection or cursor.
+
+    Pass a connection plus SQL (``from_dbapi(conn, "SELECT ...", (value,))``),
+    or a cursor that was already executed (``from_dbapi(cursor)``). Columns come
+    from ``cursor.description``; nulls and ``NaN`` become ``None``. A cursor
+    created from a connection is closed; a caller-owned cursor is left open.
+    Input builders are synchronous by design.
+    """
+    cursor, owned = _dbapi_cursor(source)
+    try:
+        if not hasattr(cursor, "execute") or not hasattr(cursor, "fetchall"):
+            raise ValueError("DB-API input must be a connection or cursor")
+        if query is not None:
+            if not isinstance(query, str) or not query.strip():
+                raise ValueError("Invalid DB-API query (expected a non-empty SQL string)")
+            if parameters is not None and not isinstance(parameters, (tuple, list, dict)):
+                raise ValueError("DB-API parameters must be a sequence or mapping")
+            if parameters is None:
+                cursor.execute(query)
+            else:
+                cursor.execute(query, parameters)
+        description = getattr(cursor, "description", None)
+        if not description:
+            raise ValueError("DB-API cursor has no result; pass a query or execute the cursor first")
+        columns = [str(column[0]) for column in description]
+        rows = []
+        for row in cursor.fetchall():
+            if len(row) != len(columns):
+                raise ValueError("DB-API row width does not match the result columns")
+            rows.append({column: _clean_dbapi_value(value) for column, value in zip(columns, row, strict=True)})
+        return _with_meta_layout({"data": rows}, meta, layout)
+    finally:
+        if owned:
+            cursor.close()
 
 
 def from_csv(
