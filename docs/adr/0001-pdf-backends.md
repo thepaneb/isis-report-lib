@@ -81,16 +81,17 @@ side-by-side/diff report under `.jev/weasyprint-visuals/`:
 
 | Payload | Page | Visual similarity |
 | --- | ---: | ---: |
-| board-pack | 1 | 0.9679 |
+| board-pack | 1 | 0.9700 |
 | board-pack | 2 | 0.9978 |
-| statement | 1 | 0.9907 |
+| statement | 1 | 0.9918 |
 
 The CSS `@page` footer now prints the generated date, page number and
 `powered by isis-report-lib`; the Chromium reference uses a logo mark and its
-own render timestamp, so the footer text is not pixel-identical. Remaining
-gaps: table borders render heavier, chart SVG width/labels differ slightly,
-and outline/tagged PDF are still missing. Header, body text, page breaks and
-page count align. A lighter table-border pass is the next visual candidate.
+own render timestamp, so the footer text is not pixel-identical. The divider
+rules now use the same light border color instead of WeasyPrint's black `hr`
+default. Remaining gaps: chart SVG width/labels differ slightly, the footer
+logo/date differ, and outline/tagged PDF are still missing. Header, body text,
+page breaks and page count align.
 
 ## Alternatives considered
 

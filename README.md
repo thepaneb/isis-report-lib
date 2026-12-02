@@ -305,9 +305,9 @@ python scripts/compare_pdf_visuals.py    # page images + side-by-side/diff in .j
 ```
 
 Initial snapshot: board-pack 2/2 pages, 0.942 text similarity; statement 1/1,
-0.950; WeasyPrint files are ~4–5x smaller. Visual similarity is 0.968/0.998/0.991
-(board pages/statement). The CSS page footer is present; table borders, chart
-scaling, footer logo/date and outline/tagged parity remain open.
+0.950; WeasyPrint files are ~4–5x smaller. Visual similarity is 0.970/0.998/0.992
+(board pages/statement). The CSS page footer and divider rules are present;
+chart scaling, footer logo/date and outline/tagged parity remain open.
 
 Full example in `examples/`. Note: the sync API opens/closes the browser per call (no leaked processes); the async API reuses the shared pool.
 
