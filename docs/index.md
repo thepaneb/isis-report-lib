@@ -15,7 +15,7 @@ ReportLab and fpdf2.
 From nested records to a polished PDF. The document adapts to the data instead of rigid bands.
 
 - **Hierarchical layouts** — nested groups become sections; flat child lists render as tables.
-- **JSON, JSONL, CSV or `.toon`** — pass a dict/`ReportPayload`, a compact indented `.toon`, JSON Lines, CSV or a DataFrame.
+- **JSON, JSONL, CSV or `.toon`** — pass a dict/`ReportPayload`, a compact indented `.toon`, JSON Lines, CSV, a DataFrame/Arrow table or a DuckDB query.
 - **Jinja2 templates** — bundled in the package; point `template_dir` at your own directory to override the layout or reuse its macros.
 - **Images, watermark and TOC** — data-URI images, optional logo/watermark and linked contents; PDFs also get bookmarks from the headings.
 - **Four document outputs + text** — PDF, XLSX (with native charts), CSV and HTML from the same payload; `render_text` adds a sanitized plain-text export for LLM/RAG.

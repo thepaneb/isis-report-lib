@@ -37,7 +37,16 @@ from isis_report_lib.formatting import (
     match_rule,
     sparkline_text,
 )
-from isis_report_lib.inputs import from_csv, from_dataframe, from_json, from_jsonl, from_polars, payload_schema
+from isis_report_lib.inputs import (
+    from_arrow,
+    from_csv,
+    from_dataframe,
+    from_duckdb,
+    from_json,
+    from_jsonl,
+    from_polars,
+    payload_schema,
+)
 from isis_report_lib.layout import (
     build_report,
     convert_data,
@@ -75,8 +84,10 @@ __all__ = [
     "match_rule",
     "cell_style",
     "cell_style_dict",
+    "from_arrow",
     "from_csv",
     "from_dataframe",
+    "from_duckdb",
     "from_json",
     "from_jsonl",
     "from_polars",
