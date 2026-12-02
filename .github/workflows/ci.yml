@@ -261,7 +261,8 @@ jobs:
     name: weasyprint (${{ matrix.os }})
     # Experimental no-browser backend: advisory, not part of `gate`. Installs
     # Pango/HarfBuzz (Linux) or the GTK3 runtime (Windows), then runs the
-    # integration tests and both parity reports against the committed gallery.
+    # integration tests and the text-parity report against the committed gallery.
+    # Visual parity stays local (PyMuPDF is AGPL-3.0).
     strategy:
       fail-fast: false
       matrix:
@@ -308,9 +309,6 @@ jobs:
 
       - name: Text parity
         run: python scripts/compare_pdf_backends.py
-
-      - name: Visual parity
-        run: python scripts/compare_pdf_visuals.py
 
   gate:
     # Single stable check for branch protection (matrix jobs have suffixed names).
