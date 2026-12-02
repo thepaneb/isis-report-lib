@@ -62,9 +62,10 @@ The spike shipped behind the optional `[weasyprint]` extra:
   RTL support; `meta.direction="rtl"` must use Chromium). The backend blocks
   external URLs and accepts data URIs only.
 - Windows needs a GTK/Pango runtime (the wheel does not bundle it; validated
-  with the GTK3 3.24 runtime); Linux/macOS still need their system libraries.
-  Integration tests skip when WeasyPrint is not importable, so gallery parity
-  and CI packaging remain open revisit triggers.
+  with the GTK3 3.24 runtime); Linux needs Pango/HarfBuzz from the system
+  packages. The advisory `weasyprint` CI job covers Ubuntu (system libraries)
+  and Windows (GTK3 runtime) and runs the integration tests plus both parity
+  scripts; macOS packaging remains manual.
 
 ### Parity snapshot (2026-12-02)
 
@@ -114,4 +115,5 @@ labels match; only that vertical flow offset moves them.
 
 - recurring requests for PDF generation without a browser;
 - a WeasyPrint spike that passes the gallery with documented, acceptable gaps;
-- CI/packaging support for the extra on Linux, Windows and macOS.
+- CI/packaging support for the extra on Linux and Windows (advisory job);
+  macOS packaging remains manual.

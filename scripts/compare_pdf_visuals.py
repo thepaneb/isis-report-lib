@@ -29,7 +29,7 @@ def _payloads() -> dict[str, dict[str, Any]]:
 
 
 def _pages(pdf: bytes, zoom: float) -> list[Any]:
-    import fitz
+    import pymupdf as fitz
     from PIL import Image
 
     document = fitz.open(stream=pdf, filetype="pdf")
