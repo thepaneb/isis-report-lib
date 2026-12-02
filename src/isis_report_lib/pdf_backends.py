@@ -21,6 +21,7 @@ from typing import Any
 BACKENDS = ("chromium", "weasyprint")
 DEFAULT_BACKEND = "chromium"
 DEFAULT_MARGIN = {"top": ".15in", "bottom": ".4in", "left": ".15in", "right": ".15in"}
+WEASYPRINT_FIXES = "hr.divider, hr.divider-table { border: 0; border-top: 1px solid #f1f1f1; }"
 
 
 def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
@@ -129,4 +130,4 @@ def render_weasyprint(
     weasyprint = _import_weasyprint()
     css = _page_css(pdf_options)
     page = weasyprint.HTML(string=html, url_fetcher=_deny_external_urls)
-    return page.write_pdf(stylesheets=[weasyprint.CSS(string=css)])
+    return page.write_pdf(stylesheets=[weasyprint.CSS(string=css), weasyprint.CSS(string=WEASYPRINT_FIXES)])

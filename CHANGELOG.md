@@ -11,7 +11,7 @@ release last.
 ### Added
 - Experimental WeasyPrint PDF backend behind the optional `[weasyprint]` extra: `pdf_options={"backend": "weasyprint"}` or `ISIS_REPORT_PDF_BACKEND`; capability negotiation and data-URI-only egress
 - PDF backend parity snapshot: `scripts/compare_pdf_backends.py` compares WeasyPrint with the committed Chromium gallery (pages/text similarity/size)
-- Visual parity report: `scripts/compare_pdf_visuals.py` rasterizes page images and writes side-by-side/diff artifacts; WeasyPrint now renders a CSS page footer (printed-at/page/powered-by)
+- Visual parity report: `scripts/compare_pdf_visuals.py` rasterizes page images and writes side-by-side/diff artifacts; WeasyPrint now renders a CSS page footer (printed-at/page/powered-by) and light divider rules
 - Docs/wiki drift check: `scripts/check_wiki_drift.py` validates a curated fact list and a manual/weekly workflow reports gaps
 - Property-based tests (Hypothesis) for formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`; run in the normal CI suite
 - Local mutation-testing smoke (`scripts/mutation_smoke.py`, mutmut) for the text sanitizer; advisory, not a CI gate

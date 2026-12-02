@@ -102,6 +102,7 @@ def test_weasyprint_stub_render_and_page_css(monkeypatch):
     assert "margin: 1in 2in .4in .15in" in seen["stylesheets"][0].string
     assert '@bottom-center { content: "Page " counter(page) " of " counter(pages)' in seen["stylesheets"][0].string
     assert '@bottom-left { content: "Printed on X"' in seen["stylesheets"][0].string
+    assert any("hr.divider" in stylesheet.string for stylesheet in seen["stylesheets"])
     assert seen["fetcher"]("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
     with pytest.raises(ValueError, match="external resources"):
         seen["fetcher"]("https://example.com/font.woff")
