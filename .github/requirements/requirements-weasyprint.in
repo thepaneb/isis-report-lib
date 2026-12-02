@@ -1,0 +1,6 @@
+# WeasyPrint backend job (advisory): CI toolchain + the optional backend.
+# Regenerate: bash scripts/lock-requirements.sh
+-r requirements-ci.in
+weasyprint>=66
+pypdf>=5
+pymupdf>=1.24,<2
