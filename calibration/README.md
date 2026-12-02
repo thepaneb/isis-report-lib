@@ -36,6 +36,13 @@ If a case regresses, compare the Markdown report and the per-dimension
 probabilities before changing a threshold. Re-run this after a Jev model update
 or a significant change to a pack.
 
+### Known boundary case
+
+`pr98` sits on the `approve`/`comment` boundary. With `jev-1.13-free` it has
+produced `comment` at severity ~1.76–1.87 and `approve` at ~1.67 in repeated
+runs (observed 2026-12-02). Re-run that case before treating a single flip as
+model drift; do not lower the severity threshold for it.
+
 ## Cadence
 
 A monthly `Jev calibration reminder` workflow opens one issue when none is
