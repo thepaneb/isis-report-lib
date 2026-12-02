@@ -61,6 +61,21 @@ The spike shipped behind the optional `[weasyprint]` extra:
   not importable, so gallery parity and CI packaging remain open revisit
   triggers.
 
+### Parity snapshot (2026-12-01)
+
+`python scripts/compare_pdf_backends.py` compares the WeasyPrint output with
+the committed Chromium gallery PDFs (text extracted with PyPDF; no browser):
+
+| Payload | Pages (Weasy/Chromium) | Text similarity | WeasyPrint | Chromium |
+| --- | --- | --- | ---: | ---: |
+| board-pack | 2/2 | 0.876 | 19,390 B | 91,031 B |
+| statement | 1/1 | 0.897 | 11,331 B | 82,468 B |
+
+Page counts match and the text stays close, but this is a text-level snapshot,
+not pixel parity. WeasyPrint loses the PDF outline/tagged metadata, produces
+much smaller files and still needs a visual review of charts, fonts and table
+breaks before it can be called gallery-compatible.
+
 ## Alternatives considered
 
 - **Keep a single backend indefinitely.** Accepted for 1.0; revisit on demand.

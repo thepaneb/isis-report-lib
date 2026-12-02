@@ -298,6 +298,14 @@ clear `ValueError`. External URLs are blocked (data URIs only). Windows needs
 a GTK/Pango runtime (not bundled); integration tests skip when WeasyPrint is
 not importable.
 
+```bash
+python scripts/compare_pdf_backends.py   # Chromium gallery vs WeasyPrint metrics
+```
+
+Initial snapshot: board-pack 2/2 pages, 0.876 text similarity; statement 1/1,
+0.897; WeasyPrint files are ~5x smaller. This is text-level parity, not pixel
+or outline/tagged parity.
+
 Full example in `examples/`. Note: the sync API opens/closes the browser per call (no leaked processes); the async API reuses the shared pool.
 
 ### Debugging PDFs

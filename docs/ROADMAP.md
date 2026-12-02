@@ -63,7 +63,8 @@ Sigstore attestations and the optional `[pdf]` extra.
 - **Backends** — Chromium stays the default; the experimental WeasyPrint
   backend is behind the optional `[weasyprint]` extra (explicit `backend`
   option or `ISIS_REPORT_PDF_BACKEND`, capability errors, data-URI-only egress).
-  Gallery parity and cross-platform CI packaging are still open. See
+  The initial text-level gallery snapshot is in the ADR; visual parity and
+  cross-platform CI packaging are still open. See
   [ADR-0001](adr/0001-pdf-backends.md).
 - **Native core** — evaluated and deferred; no Rust crate now. Triggers and
   alternatives in [ADR-0002](adr/0002-native-core.md).
