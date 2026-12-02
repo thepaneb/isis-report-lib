@@ -54,6 +54,10 @@ def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
         raise ValueError("PDF width and height must be provided together")
 
 
+def _css_string(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
 def _page_css(options: Mapping[str, Any]) -> str:
     width, height = options.get("width"), options.get("height")
     if width is not None:
@@ -69,7 +73,18 @@ def _page_css(options: Mapping[str, Any]) -> str:
         margin_css = margin.strip()
     else:
         raise ValueError("Invalid PDF margin for WeasyPrint (expected a CSS string or a side mapping)")
-    return f"@page {{ size: {size}; margin: {margin_css}; }}"
+    footer_left = options.get("weasyprint_footer_left")
+    footer = (
+        '@bottom-center { content: "Page " counter(page) " of " counter(pages); '
+        "font-family: sans-serif; font-size: 9px; color: #6b7280; } "
+        '@bottom-right { content: "powered by isis-report-lib"; '
+        "font-family: sans-serif; font-size: 9px; color: #6b7280; }"
+    )
+    if footer_left:
+        footer += (
+            f' @bottom-left {{ content: "{_css_string(str(footer_left))}"; font-family: sans-serif; font-size: 9px; color: #6b7280; }}'
+        )
+    return f"@page {{ size: {size}; margin: {margin_css}; {footer} }}"
 
 
 def _import_weasyprint():

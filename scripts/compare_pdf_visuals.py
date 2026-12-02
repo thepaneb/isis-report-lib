@@ -76,8 +76,7 @@ def _markdown(rows: list[dict[str, Any]]) -> str:
 
 
 def main() -> int:
-    from isis_report_lib import render_html
-    from isis_report_lib.pdf_backends import render_weasyprint
+    from isis_report_lib import generate_pdf
 
     parser = argparse.ArgumentParser(description="Compare WeasyPrint and Chromium PDFs visually")
     parser.add_argument("--out", type=Path, default=ROOT / ".jev" / "weasyprint-visuals")
@@ -89,7 +88,7 @@ def main() -> int:
     rows = []
     for name, payload in _payloads().items():
         reference_pdf = (args.reference_dir / f"{name}.pdf").read_bytes()
-        weasy_pdf = render_weasyprint(render_html(payload), {"format": "A4"})
+        weasy_pdf = generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
         reference_pages = _pages(reference_pdf, args.zoom)
         weasy_pages = _pages(weasy_pdf, args.zoom)
         for index, reference in enumerate(reference_pages, start=1):
