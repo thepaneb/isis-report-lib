@@ -34,7 +34,8 @@ def _pages(pdf: bytes, zoom: float) -> list[Any]:
 
     document = fitz.open(stream=pdf, filetype="pdf")
     images = []
-    for page in document:
+    for index in range(document.page_count):
+        page = document.load_page(index)
         pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
         images.append(Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB"))
     return images

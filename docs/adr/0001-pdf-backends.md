@@ -64,8 +64,9 @@ The spike shipped behind the optional `[weasyprint]` extra:
 - Windows needs a GTK/Pango runtime (the wheel does not bundle it; validated
   with the GTK3 3.24 runtime); Linux needs Pango/HarfBuzz from the system
   packages. The advisory `weasyprint` CI job covers Ubuntu (system libraries)
-  and Windows (GTK3 runtime) and runs the integration tests plus both parity
-  scripts; macOS packaging remains manual.
+  and Windows (GTK3 runtime) and runs the integration tests plus the text
+  parity report; visual parity stays local because PyMuPDF is AGPL-3.0. macOS
+  packaging remains manual.
 
 ### Parity snapshot (2026-12-02)
 

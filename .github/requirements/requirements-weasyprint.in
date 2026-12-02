@@ -3,4 +3,3 @@
 -r requirements-ci.in
 weasyprint>=66
 pypdf>=5
-pymupdf>=1.24,<2
