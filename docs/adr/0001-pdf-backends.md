@@ -61,10 +61,10 @@ The spike shipped behind the optional `[weasyprint]` extra:
   `debug_dir`, `allowed_hosts` and right-to-left documents (WeasyPrint has no
   RTL support; `meta.direction="rtl"` must use Chromium). The backend blocks
   external URLs and accepts data URIs only.
-- Windows needs a GTK/Pango runtime (the wheel does not bundle it); Linux/macOS
-  still need their system libraries. Integration tests skip when WeasyPrint is
-  not importable, so gallery parity and CI packaging remain open revisit
-  triggers.
+- Windows needs a GTK/Pango runtime (the wheel does not bundle it; validated
+  with the GTK3 3.24 runtime); Linux/macOS still need their system libraries.
+  Integration tests skip when WeasyPrint is not importable, so gallery parity
+  and CI packaging remain open revisit triggers.
 
 ### Parity snapshot (2026-12-02)
 
@@ -73,8 +73,8 @@ the committed Chromium gallery PDFs (text extracted with PyPDF; no browser):
 
 | Payload | Pages (Weasy/Chromium) | Text similarity | WeasyPrint | Chromium |
 | --- | --- | --- | ---: | ---: |
-| board-pack | 2/2 | 0.946 | 23,100 B | 91,031 B |
-| statement | 1/1 | 0.954 | 16,495 B | 82,468 B |
+| board-pack | 2/2 | 0.946 | 23,040 B | 91,031 B |
+| statement | 1/1 | 0.954 | 16,415 B | 82,468 B |
 
 Page counts match and the text stays close, but this is a text-level snapshot,
 not pixel parity. WeasyPrint files are much smaller and still need a visual
@@ -88,7 +88,7 @@ side-by-side/diff report under `.jev/weasyprint-visuals/`:
 | --- | ---: | ---: |
 | board-pack | 1 | 0.9700 |
 | board-pack | 2 | 0.9978 |
-| statement | 1 | 0.9918 |
+| statement | 1 | 0.9919 |
 
 The CSS `@page` footer now prints the generated date, page number and
 `powered by isis-report-lib`; the Chromium reference uses a logo mark and its
