@@ -129,11 +129,12 @@ generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
 ```
 
 Use `ISIS_REPORT_PDF_BACKEND=weasyprint` como fallback de ambiente. O WeasyPrint
-suporta `format`, `landscape`, `margin` e `width`/`height`, renderiza o rodapé
+suporta `format`, `landscape`, `margin`, `width`/`height`, `tagged` (WeasyPrint
+66+) e `outline` (bookmarks a partir dos headings), renderiza o rodapé
 (impresso em/página/powered-by) via margin boxes CSS, bloqueia URLs externas
-(só data URIs) e levanta `ValueError` para `tagged`, `outline`,
-`page_ranges`, `scale`, `timeout`, templates de header/footer, `debug_dir` e
-`allowed_hosts`, em vez de ignorá-los.
+(só data URIs) e levanta `ValueError` para `page_ranges`, `scale`, `timeout`,
+templates de header/footer, `debug_dir`, `allowed_hosts` e documentos
+right-to-left, em vez de ignorá-los.
 
 ## Documentos compostos
 

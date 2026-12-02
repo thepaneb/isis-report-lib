@@ -5,16 +5,17 @@ with ``pdf_options={"backend": "weasyprint"}`` or the environment variable
 ``ISIS_REPORT_PDF_BACKEND=weasyprint``. The report payload never chooses a
 backend.
 
-WeasyPrint is a smaller/no-browser renderer, but it is intentionally limited:
-tagged PDF, outline, page ranges, scale, Playwright header/footer templates,
-timeouts, debug dumps and hosted URL fetching are rejected instead of silently
-ignored. External resources must be data URIs (the bundled templates already
-use them).
+WeasyPrint is a smaller/no-browser renderer. Tagged PDF (``tagged=True``) and
+bookmarks from headings (``outline=True``) are supported; page ranges, scale,
+Playwright header/footer templates, timeouts, debug dumps, hosted URL fetching
+and right-to-left documents are rejected instead of silently ignored. External
+resources must be data URIs (the bundled templates already use them).
 """
 
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -22,6 +23,13 @@ BACKENDS = ("chromium", "weasyprint")
 DEFAULT_BACKEND = "chromium"
 DEFAULT_MARGIN = {"top": ".15in", "bottom": ".4in", "left": ".15in", "right": ".15in"}
 WEASYPRINT_FIXES = "hr.divider, hr.divider-table { border: 0; border-top: 1px solid #f1f1f1; }"
+OUTLINE_OFF = "h1, h2, h3, h4, h5, h6 { bookmark-level: none; }"
+_RTL_TAG = re.compile(r"<(?:html|body)\b[^>]*?\bdir\s*=\s*([\"'])\s*rtl\s*\1", re.IGNORECASE)
+
+
+def _reject_rtl(html: str) -> None:
+    if _RTL_TAG.search(html):
+        raise ValueError("WeasyPrint backend does not support right-to-left documents (meta.direction='rtl'); use the Chromium backend")
 
 
 def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
@@ -35,10 +43,6 @@ def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
 
 
 def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
-    if options.get("tagged"):
-        raise ValueError("WeasyPrint backend does not support tagged PDF")
-    if options.get("outline"):
-        raise ValueError("WeasyPrint backend does not support a PDF outline")
     for key in ("page_ranges", "scale", "timeout"):
         if key in options and options.get(key) is not None:
             raise ValueError(f"WeasyPrint backend does not support PDF option {key!r}")
@@ -127,7 +131,18 @@ def render_weasyprint(
     if debug_dir is not None:
         raise ValueError("WeasyPrint backend does not support debug_dir (Playwright-specific artifacts)")
     _validate_weasyprint_options(pdf_options)
+    _reject_rtl(html)
     weasyprint = _import_weasyprint()
     css = _page_css(pdf_options)
     page = weasyprint.HTML(string=html, url_fetcher=_deny_external_urls)
-    return page.write_pdf(stylesheets=[weasyprint.CSS(string=css), weasyprint.CSS(string=WEASYPRINT_FIXES)])
+    outline = bool(pdf_options.get("outline", False))
+    tagged = bool(pdf_options.get("tagged", outline))
+    stylesheets = [weasyprint.CSS(string=css), weasyprint.CSS(string=WEASYPRINT_FIXES)]
+    if not outline:
+        stylesheets.append(weasyprint.CSS(string=OUTLINE_OFF))
+    options: dict[str, Any] = {"stylesheets": stylesheets}
+    if tagged:
+        if "pdf_tags" not in getattr(weasyprint, "DEFAULT_OPTIONS", {}):
+            raise ValueError("WeasyPrint backend requires WeasyPrint >= 66 for tagged PDF")
+        options["pdf_tags"] = True
+    return page.write_pdf(**options)

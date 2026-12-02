@@ -1,5 +1,7 @@
 """PDF backend selection and experimental WeasyPrint capability tests."""
 
+import io
+
 import pytest
 
 from isis_report_lib.pdf_backends import (
@@ -31,8 +33,6 @@ def test_backend_invalid_value():
 @pytest.mark.parametrize(
     ("options", "message"),
     [
-        ({"tagged": True}, "tagged"),
-        ({"outline": True}, "outline"),
         ({"page_ranges": "1-2"}, "page_ranges"),
         ({"scale": 0.5}, "scale"),
         ({"timeout": 1000}, "timeout"),
@@ -46,6 +46,13 @@ def test_backend_invalid_value():
 def test_weasyprint_rejects_unsupported_options(options, message):
     with pytest.raises(ValueError, match=message):
         render_weasyprint("<html></html>", options)
+
+
+def test_weasyprint_rejects_rtl_documents():
+    with pytest.raises(ValueError, match="right-to-left"):
+        render_weasyprint('<html dir="rtl"><body>ok</body></html>', {})
+    with pytest.raises(ValueError, match="right-to-left"):
+        render_weasyprint("<html><body DIR='RTL'>ok</body></html>", {})
 
 
 def test_weasyprint_rejects_network_and_debug():
@@ -83,29 +90,83 @@ def test_weasyprint_stub_render_and_page_css(monkeypatch):
             seen["html"] = string
             seen["fetcher"] = url_fetcher
 
-        def write_pdf(self, stylesheets):
-            seen["stylesheets"] = stylesheets
+        def write_pdf(self, **kwargs):
+            seen["pdf_kwargs"] = kwargs
             return b"%PDF-stub"
 
     class FakeCSS:
         def __init__(self, string):
             self.string = string
 
-    monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML, CSS=FakeCSS))
+    monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML, CSS=FakeCSS, DEFAULT_OPTIONS={"pdf_tags": False}))
     pdf = render_weasyprint(
         "<html/>",
         {"format": "Letter", "landscape": True, "margin": {"top": "1in", "right": "2in"}, "weasyprint_footer_left": "Printed on X"},
     )
     assert pdf == b"%PDF-stub"
     assert seen["html"] == "<html/>"
-    assert "size: Letter landscape" in seen["stylesheets"][0].string
-    assert "margin: 1in 2in .4in .15in" in seen["stylesheets"][0].string
-    assert '@bottom-center { content: "Page " counter(page) " of " counter(pages)' in seen["stylesheets"][0].string
-    assert '@bottom-left { content: "Printed on X"' in seen["stylesheets"][0].string
-    assert any("hr.divider" in stylesheet.string for stylesheet in seen["stylesheets"])
+    stylesheets = seen["pdf_kwargs"]["stylesheets"]
+    assert "size: Letter landscape" in stylesheets[0].string
+    assert "margin: 1in 2in .4in .15in" in stylesheets[0].string
+    assert '@bottom-center { content: "Page " counter(page) " of " counter(pages)' in stylesheets[0].string
+    assert '@bottom-left { content: "Printed on X"' in stylesheets[0].string
+    assert any("hr.divider" in stylesheet.string for stylesheet in stylesheets)
+    assert any("bookmark-level: none" in stylesheet.string for stylesheet in stylesheets)
+    assert "pdf_tags" not in seen["pdf_kwargs"]
     assert seen["fetcher"]("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
     with pytest.raises(ValueError, match="external resources"):
         seen["fetcher"]("https://example.com/font.woff")
+
+
+def test_weasyprint_outline_and_tagged(monkeypatch):
+    import sys
+    import types
+
+    seen = {}
+
+    class FakeHTML:
+        def __init__(self, string, url_fetcher):
+            pass
+
+        def write_pdf(self, **kwargs):
+            seen["pdf_kwargs"] = kwargs
+            return b"%PDF-stub"
+
+    class FakeCSS:
+        def __init__(self, string):
+            self.string = string
+
+    monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML, CSS=FakeCSS, DEFAULT_OPTIONS={"pdf_tags": False}))
+    render_weasyprint("<html/>", {"outline": True})
+    assert seen["pdf_kwargs"]["pdf_tags"] is True
+    assert not any("bookmark-level: none" in style.string for style in seen["pdf_kwargs"]["stylesheets"])
+
+    render_weasyprint("<html/>", {"outline": False, "tagged": True})
+    assert seen["pdf_kwargs"]["pdf_tags"] is True
+    assert any("bookmark-level: none" in style.string for style in seen["pdf_kwargs"]["stylesheets"])
+
+    render_weasyprint("<html/>", {})
+    assert "pdf_tags" not in seen["pdf_kwargs"]
+
+
+def test_weasyprint_tagged_requires_support(monkeypatch):
+    import sys
+    import types
+
+    class FakeHTML:
+        def __init__(self, string, url_fetcher):
+            pass
+
+        def write_pdf(self, **kwargs):  # pragma: no cover - guarded before the call
+            raise AssertionError("write_pdf should not be called")
+
+    class FakeCSS:
+        def __init__(self, string):
+            pass
+
+    monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML, CSS=FakeCSS))
+    with pytest.raises(ValueError, match="WeasyPrint >= 66"):
+        render_weasyprint("<html/>", {"tagged": True})
 
 
 def test_weasyprint_page_css_width_height():
@@ -147,7 +208,7 @@ async def test_service_passes_weasyprint_footer(monkeypatch):
         }
     )
     assert result == b"%PDF-service-weasyprint"
-    assert "outline" not in seen
+    assert seen["outline"] is True
     assert "footer_template" not in seen
     assert seen["weasyprint_footer_left"].startswith("Printed on ")
 
@@ -166,3 +227,21 @@ def test_weasyprint_integration_when_available():
         {"backend": "weasyprint", "format": "A4"},
     )
     assert pdf.startswith(b"%PDF")
+
+
+def test_weasyprint_outline_and_tags_when_available():
+    try:
+        import weasyprint  # noqa: F401
+    except (ImportError, OSError) as exc:
+        pytest.skip(f"WeasyPrint is not importable: {exc}")
+    from pypdf import PdfReader
+
+    from isis_report_lib import render_html
+
+    html = render_html({"meta": {"title": "WeasyPrint"}, "data": [{"value": "ok"}], "layout": {"value": {"label": "V"}}})
+    tagged = PdfReader(io.BytesIO(render_weasyprint(html, {"format": "A4", "outline": True}))).trailer["/Root"]
+    assert "/Outlines" in tagged
+    assert "/StructTreeRoot" in tagged
+    plain = PdfReader(io.BytesIO(render_weasyprint(html, {"format": "A4", "outline": False}))).trailer["/Root"]
+    assert "/Outlines" not in plain
+    assert "/StructTreeRoot" not in plain
