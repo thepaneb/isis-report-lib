@@ -126,6 +126,31 @@ def test_data_url_fetcher_decodes_data_uri():
     assert _deny_external_urls("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
 
 
+async def test_service_passes_weasyprint_footer(monkeypatch):
+    from isis_report_lib import pdf
+    from isis_report_lib.service import TabularReportService
+
+    seen = {}
+
+    async def fake_pdf(html, allowed_hosts=None, debug_dir=None, **options):
+        seen.update(options)
+        return b"%PDF-service-weasyprint"
+
+    monkeypatch.setattr(pdf, "get_pdf_from_html", fake_pdf)
+    service = TabularReportService(pdf_options={"backend": "weasyprint"})
+    result = await service.execute(
+        {
+            "meta": {"title": "Weasy", "locale": "en-US"},
+            "layout": {"value": {"label": "Value"}},
+            "data": [{"value": "ok"}],
+        }
+    )
+    assert result == b"%PDF-service-weasyprint"
+    assert "outline" not in seen
+    assert "footer_template" not in seen
+    assert seen["weasyprint_footer_left"].startswith("Printed on ")
+
+
 def test_weasyprint_integration_when_available():
     try:
         import weasyprint  # noqa: F401
