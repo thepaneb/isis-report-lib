@@ -184,8 +184,18 @@ def test_weasyprint_missing_dependency(monkeypatch):
         render_weasyprint("<html/>", {})
 
 
+def _fetcher_payload(url):
+    result = _deny_external_urls(url)
+    if isinstance(result, dict):
+        return result["string"], result["mime_type"]
+    return result.read(), result.content_type
+
+
 def test_data_url_fetcher_decodes_data_uri():
-    assert _deny_external_urls("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
+    assert _fetcher_payload("data:text/plain;base64,b2s=") == (b"ok", "text/plain")
+    assert _fetcher_payload("data:text/plain,hello%20world") == (b"hello world", "text/plain")
+    with pytest.raises(ValueError, match="external resources"):
+        _deny_external_urls("https://example.com/font.woff")
 
 
 async def test_service_passes_weasyprint_footer(monkeypatch):
