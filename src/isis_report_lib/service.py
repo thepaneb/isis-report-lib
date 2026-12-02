@@ -449,6 +449,10 @@ class TabularReportService(BaseReportService):
         # footer templates, so only set the Chromium default there.
         if resolve_backend(self._pdf_options) != "weasyprint":
             options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
+        else:
+            label = "Impresso em" if (self._meta_locale or "").lower().startswith("pt") else "Printed on"
+            if self._printed_at:
+                options.setdefault("weasyprint_footer_left", f"{label} {self._printed_at}")
         return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, debug_dir=self._debug_dir, **options)
 
     def _page_pdf_options(self) -> dict[str, Any]:

@@ -129,8 +129,9 @@ generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
 ```
 
 Set `ISIS_REPORT_PDF_BACKEND=weasyprint` for an environment fallback. WeasyPrint
-supports `format`, `landscape`, `margin` and `width`/`height`, blocks external
-URLs (data URIs only), and raises `ValueError` for `tagged`, `outline`,
+supports `format`, `landscape`, `margin` and `width`/`height`, renders the page
+footer (printed-at/page/powered-by) via CSS margin boxes, blocks external URLs
+(data URIs only), and raises `ValueError` for `tagged`, `outline`,
 `page_ranges`, `scale`, `timeout`, header/footer templates, `debug_dir` and
 `allowed_hosts` instead of ignoring them.
 

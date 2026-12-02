@@ -67,8 +67,7 @@ def _markdown(rows: list[dict[str, Any]]) -> str:
 
 
 def main() -> int:
-    from isis_report_lib import render_html
-    from isis_report_lib.pdf_backends import render_weasyprint
+    from isis_report_lib import generate_pdf
 
     parser = argparse.ArgumentParser(description="Compare WeasyPrint with the Chromium gallery")
     parser.add_argument("--out", type=Path, default=None, help="write the Markdown table to this file")
@@ -80,7 +79,7 @@ def main() -> int:
         reference = GALLERY / f"{name}.pdf"
         if not reference.exists():
             parser.error(f"committed Chromium reference not found: {reference}")
-        weasy = render_weasyprint(render_html(payload), {"format": "A4"})
+        weasy = generate_pdf(payload, {"backend": "weasyprint", "format": "A4"})
         if args.save_dir:
             args.save_dir.mkdir(parents=True, exist_ok=True)
             (args.save_dir / f"{name}-weasyprint.pdf").write_bytes(weasy)

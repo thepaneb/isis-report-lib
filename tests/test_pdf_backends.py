@@ -92,11 +92,16 @@ def test_weasyprint_stub_render_and_page_css(monkeypatch):
             self.string = string
 
     monkeypatch.setitem(sys.modules, "weasyprint", types.SimpleNamespace(HTML=FakeHTML, CSS=FakeCSS))
-    pdf = render_weasyprint("<html/>", {"format": "Letter", "landscape": True, "margin": {"top": "1in", "right": "2in"}})
+    pdf = render_weasyprint(
+        "<html/>",
+        {"format": "Letter", "landscape": True, "margin": {"top": "1in", "right": "2in"}, "weasyprint_footer_left": "Printed on X"},
+    )
     assert pdf == b"%PDF-stub"
     assert seen["html"] == "<html/>"
     assert "size: Letter landscape" in seen["stylesheets"][0].string
     assert "margin: 1in 2in .4in .15in" in seen["stylesheets"][0].string
+    assert '@bottom-center { content: "Page " counter(page) " of " counter(pages)' in seen["stylesheets"][0].string
+    assert '@bottom-left { content: "Printed on X"' in seen["stylesheets"][0].string
     assert seen["fetcher"]("data:text/plain;base64,b2s=") == {"string": b"ok", "mime_type": "text/plain"}
     with pytest.raises(ValueError, match="external resources"):
         seen["fetcher"]("https://example.com/font.woff")
@@ -106,6 +111,7 @@ def test_weasyprint_page_css_width_height():
     css = _page_css({"width": "8in", "height": "11in", "margin": "1in"})
     assert "size: 8in 11in" in css
     assert "margin: 1in" in css
+    assert 'content: "Page " counter(page) " of " counter(pages)' in css
 
 
 def test_weasyprint_missing_dependency(monkeypatch):

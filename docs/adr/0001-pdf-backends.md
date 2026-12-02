@@ -68,8 +68,8 @@ the committed Chromium gallery PDFs (text extracted with PyPDF; no browser):
 
 | Payload | Pages (Weasy/Chromium) | Text similarity | WeasyPrint | Chromium |
 | --- | --- | --- | ---: | ---: |
-| board-pack | 2/2 | 0.876 | 19,390 B | 91,031 B |
-| statement | 1/1 | 0.897 | 11,331 B | 82,468 B |
+| board-pack | 2/2 | 0.942 | 21,629 B | 91,031 B |
+| statement | 1/1 | 0.950 | 14,978 B | 82,468 B |
 
 Page counts match and the text stays close, but this is a text-level snapshot,
 not pixel parity. WeasyPrint loses the PDF outline/tagged metadata, produces
@@ -81,15 +81,16 @@ side-by-side/diff report under `.jev/weasyprint-visuals/`:
 
 | Payload | Page | Visual similarity |
 | --- | ---: | ---: |
-| board-pack | 1 | 0.9682 |
-| board-pack | 2 | 0.9982 |
-| statement | 1 | 0.9911 |
+| board-pack | 1 | 0.9679 |
+| board-pack | 2 | 0.9978 |
+| statement | 1 | 0.9907 |
 
-Observed gaps: the repeated footer (printed-at/page/powered-by) is absent
-because it is a Playwright footer template; table borders render heavier;
-chart SVG width/labels differ slightly; outline/tagged PDF are still missing.
-The header, body text, page breaks and page count are aligned. A CSS
-`@page` footer and lighter table borders are candidates for a later pass.
+The CSS `@page` footer now prints the generated date, page number and
+`powered by isis-report-lib`; the Chromium reference uses a logo mark and its
+own render timestamp, so the footer text is not pixel-identical. Remaining
+gaps: table borders render heavier, chart SVG width/labels differ slightly,
+and outline/tagged PDF are still missing. Header, body text, page breaks and
+page count align. A lighter table-border pass is the next visual candidate.
 
 ## Alternatives considered
 
