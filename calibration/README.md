@@ -5,7 +5,8 @@ running it calls the Jev API and may use paid fallback credits.
 
 ## Build a corpus
 
-Save public PR diffs next to a config (the `.diff` files are gitignored):
+Save public PR diffs next to a config (the `.diff` files and your local
+`jev-cases.json` are gitignored):
 
 ```bash
 gh pr diff 98 > calibration/pr98.diff
