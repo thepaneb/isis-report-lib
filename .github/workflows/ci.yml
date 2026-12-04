@@ -260,7 +260,7 @@ jobs:
   weasyprint:
     name: weasyprint (${{ matrix.os }})
     # Experimental no-browser backend: advisory, not part of `gate`. Installs
-    # Pango/HarfBuzz (Linux) or the GTK3 runtime (Windows), then runs the
+    # Pango/HarfBuzz (Linux/macOS) or the GTK3 runtime (Windows), then runs the
     # integration tests and the text-parity report against the committed gallery.
     # Visual parity stays local (PyMuPDF is AGPL-3.0).
     strategy:
@@ -269,6 +269,7 @@ jobs:
         include:
           - os: ubuntu-24.04
           - os: windows-latest
+          - os: macos-15-intel
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -298,6 +299,12 @@ jobs:
           $gtk = "C:\Program Files\GTK3-Runtime Win64\bin"
           if (-not (Test-Path $gtk)) { throw "GTK runtime not found at $gtk" }
           $gtk | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install Pango (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install pango harfbuzz fontconfig libffi
+          echo "DYLD_FALLBACK_LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
 
       - name: Install
         run: |
