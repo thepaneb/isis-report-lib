@@ -308,8 +308,8 @@ boxes, and rejects `page_ranges`, `scale`, `timeout`, header/footer templates,
 `"rtl"`) with a clear `ValueError`. External URLs are blocked (data URIs only).
 Windows needs a GTK/Pango runtime (not bundled); integration tests skip when
 WeasyPrint is not importable. An advisory CI job installs Pango/HarfBuzz on
-Ubuntu and GTK3 on Windows, then runs the backend tests and text parity (visual
-parity stays local because PyMuPDF is AGPL-3.0).
+Ubuntu/macOS and GTK3 on Windows, then runs the backend tests and text parity
+(visual parity stays local because PyMuPDF is AGPL-3.0).
 
 ```bash
 python scripts/compare_pdf_backends.py   # Chromium gallery vs WeasyPrint metrics
