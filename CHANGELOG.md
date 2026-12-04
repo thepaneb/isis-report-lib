@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-12-04
 ### Added
 - Experimental WeasyPrint PDF backend behind the optional `[weasyprint]` extra: `pdf_options={"backend": "weasyprint"}` or `ISIS_REPORT_PDF_BACKEND`; capability negotiation, `tagged`/`outline` support, data-URI-only egress and an explicit `ValueError` for right-to-left documents
 - PDF backend parity snapshot: `scripts/compare_pdf_backends.py` compares WeasyPrint with the committed Chromium gallery (pages/text similarity/size)
@@ -24,6 +26,9 @@ release last.
 - Benchmarks: `bench/bench.py` prints median/min/max for shaping, HTML rendering and CSV/XLSX export; the `--check` CI budgets are unchanged
 ### Changed
 - The `[weasyprint]` extra requires WeasyPrint 66+ (tagged PDF support); the backend raises `ValueError` for `meta.direction="rtl"` instead of rendering a document it cannot lay out
+### Fixed
+- XLSX column widths are sized per column instead of per cell, avoiding overly wide sheets
+- WeasyPrint divider rules use the light border color instead of the default black `hr`
 
 ## [1.0.0] - 2026-12-01
 ### Added
