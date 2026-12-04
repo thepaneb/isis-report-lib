@@ -59,6 +59,10 @@ All scoped 1.0 issues are complete. `v1.0.0` was tagged and published on
 2026-12-01 (PyPI, GitHub Release and GHCR), with the reproducible SBOM,
 Sigstore attestations and the optional `[pdf]` extra.
 
+- **1.1.0 (in preparation)** — RTL layouts, Polars/Arrow/DuckDB/DB-API input
+  builders, text export, bench phase timings, property tests/docs drift and the
+  experimental WeasyPrint backend; see `release-notes/1.1.0.md`.
+
 ### PDF engine
 - **Backends** — Chromium stays the default; the experimental WeasyPrint
   backend is behind the optional `[weasyprint]` extra (explicit `backend`
