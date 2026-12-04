@@ -63,10 +63,9 @@ The spike shipped behind the optional `[weasyprint]` extra:
   external URLs and accepts data URIs only.
 - Windows needs a GTK/Pango runtime (the wheel does not bundle it; validated
   with the GTK3 3.24 runtime); Linux needs Pango/HarfBuzz from the system
-  packages. The advisory `weasyprint` CI job covers Ubuntu (system libraries)
-  and Windows (GTK3 runtime) and runs the integration tests plus the text
-  parity report; visual parity stays local because PyMuPDF is AGPL-3.0. macOS
-  packaging remains manual.
+  packages. The advisory `weasyprint` CI job covers Ubuntu, Windows and macOS
+  (Homebrew Pango/HarfBuzz) and runs the integration tests plus the text parity
+  report; visual parity stays local because PyMuPDF is AGPL-3.0.
 
 ### Parity snapshot (2026-12-02)
 
@@ -116,5 +115,5 @@ labels match; only that vertical flow offset moves them.
 
 - recurring requests for PDF generation without a browser;
 - a WeasyPrint spike that passes the gallery with documented, acceptable gaps;
-- CI/packaging support for the extra on Linux and Windows (advisory job);
-  macOS packaging remains manual.
+- CI/packaging support for the extra on Linux, Windows and macOS (advisory
+  job).
