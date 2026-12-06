@@ -1,10 +1,16 @@
 ---
 name: linkedin-posts
-description: Keep the local LinkedIn curation (linkedin/) in sync with the project as features ship and versions release, and publish the next queued post. Use when adding/changing user-facing features, publishing a release, changing README features or the docs site, or when asked to "atualizar posts do linkedin", "criar post", "post da versão", "release post", "postar o próximo", "publica o próximo" or "divulgação".
+description: Keep the local LinkedIn curation (linkedin/) in sync with the project as features ship and versions release, and draft the next queued post (publication is centrally controlled). Use when adding/changing user-facing features, publishing a release, changing README features or the docs site, or when asked to "atualizar posts do linkedin", "criar post", "post da versão", "release post", "postar o próximo", "publica o próximo" or "divulgação".
 compatibility: opencode
 ---
 
 # LinkedIn Posts
+
+> **Controle editorial central (2026-12-06).** A publicação é responsabilidade de
+> `paneb-editorial`. Use esta skill para criar/atualizar posts e cards; não
+> publique diretamente. Registre a peça no calendário/registry central e deixe
+> o dispatcher publicar. Ver `EDITORIAL.md` e
+> https://github.com/thepaneb/paneb-editorial.
 
 `linkedin/` guarda a curadoria (posts, cards, fila). É **local (gitignored)** —
 nunca commitar. Existem **duas árvores independentes**: `pt-br/` (fonte) e
@@ -34,15 +40,15 @@ A fila são os posts de **feature** de cada idioma, em ordem numérica. O estado
 fica em `<lang>/published.json` (local) e registra o que saiu, quando e o URN.
 
 Quando o usuário pedir **"poste o próximo"**, **"posta o próximo"**,
-**"publique o próximo"** ou equivalente, publique direto (sem parar para
-confirmação) e registre:
+**"publique o próximo"** ou equivalente, não publique diretamente: registre a solicitação no escritório central (`paneb-editorial`) e use o dispatcher aprovado:
 
 ```sh
 python linkedin/publish.py --lang en --list             # fila e próximo
-python linkedin/publish.py --lang en --next             # dry-run
-python linkedin/publish.py --lang en --next --publish   # publica
+python linkedin/publish.py --lang en --next             # dry-run apenas
 python linkedin/publish.py --lang pt-br --list          # fila pt-BR
 ```
+
+Publicação real: somente via `paneb-editorial/scripts/publish-due.mjs` ou com aprovação registrada no calendário central. O publisher local é um adapter, não um canal independente.
 
 Depois informe o **ID do post**, a **data** e o **URN/link** impressos.
 
