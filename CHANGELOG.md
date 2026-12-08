@@ -26,6 +26,7 @@ release last.
 - Benchmarks: `bench/bench.py` prints median/min/max for shaping, HTML rendering and CSV/XLSX export; the `--check` CI budgets are unchanged
 ### Changed
 - The `[weasyprint]` extra requires WeasyPrint 66+ (tagged PDF support); the backend raises `ValueError` for `meta.direction="rtl"` instead of rendering a document it cannot lay out
+- Faster `int`/`float`/`percent`/`currency` formatting: parsed Babel locales and patterns are cached; on the 100k-row bench, CSV drops from ~8.4s to ~3.5s and HTML from ~8.7s to ~5.1s
 ### Fixed
 - XLSX column widths are sized per column instead of per cell, avoiding overly wide sheets
 - WeasyPrint divider rules use the light border color instead of the default black `hr`
