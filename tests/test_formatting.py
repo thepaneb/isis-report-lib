@@ -53,6 +53,16 @@ def test_currency_override():
     assert format_value(1234.5, "currency", locale="pt-BR", currency="EUR") == "€\u00a01.234,50"
 
 
+def test_formatting_patterns_are_cached_across_locales():
+    # The locale/pattern cache must keep Babel's exact output, including
+    # non-breaking/narrow spaces and currency-specific digits.
+    assert format_value(1234.5, "currency", locale="de-DE") == "1.234,50\u00a0€"
+    assert format_value(1234.5, "currency", locale="fr-FR") == "1\u202f234,50\u00a0€"
+    assert format_value(1234.5, "currency", locale="ja-JP") == "￥1,234"
+    assert format_value(1234.5, "float", locale="fr-FR") == "1\u202f234,50"
+    assert format_value(1234.5, "float", locale="de-DE") == "1.234,50"
+
+
 def test_float_en_us():
     assert format_value(1234.5, "float", locale="en-US") == "1,234.50"
 
