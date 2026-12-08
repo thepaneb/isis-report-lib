@@ -260,8 +260,8 @@ jobs:
   weasyprint:
     name: weasyprint (${{ matrix.os }})
     # Experimental no-browser backend: advisory, not part of `gate`. Installs
-    # Pango/HarfBuzz (Linux/macOS) or the GTK3 runtime (Windows), then runs the
-    # integration tests and the text-parity report against the committed gallery.
+    # Pango/HarfBuzz (Linux/macOS, MSYS2 on Windows), then runs the integration
+    # tests and the text-parity report against the committed gallery.
     # Visual parity stays local (PyMuPDF is AGPL-3.0).
     strategy:
       fail-fast: false
@@ -290,20 +290,18 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 libfontconfig1
 
-      - name: Install GTK3 runtime (Windows)
+      - name: Install Pango (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $gtk = "C:\Program Files\GTK3-Runtime Win64\bin"
-          winget install --id tschoonj.GTKForWindows --exact `
-            --accept-source-agreements --accept-package-agreements --silent
-          if (-not (Test-Path $gtk)) {
-            Write-Host "GTK3 installer failed; falling back to MSYS2 Pango"
+          $msys = "C:\msys64"
+          if (-not (Test-Path "$msys\usr\bin\bash.exe")) {
             choco install msys2 --no-progress -y
-            C:\msys64\usr\bin\bash.exe -lc "pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-pango"
-            $gtk = "C:\msys64\ucrt64\bin"
           }
-          if (-not (Test-Path $gtk)) { throw "GTK/Pango runtime not found at $gtk" }
+          & "$msys\usr\bin\bash.exe" -lc "pacman -Syu --noconfirm"
+          & "$msys\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-pango"
+          $gtk = "$msys\ucrt64\bin"
+          if (-not (Test-Path "$gtk\libpango-1.0-0.dll")) { throw "Pango runtime not found at $gtk" }
           $gtk | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install Pango (macOS)
