@@ -75,6 +75,20 @@ async def test_service_merges_explicit_metadata(monkeypatch):
     assert seen["metadata"]["keywords"] == "a,b"
 
 
+async def test_service_rejects_invalid_metadata():
+    from isis_report_lib.service import TabularReportService
+
+    service = TabularReportService(pdf_options={"metadata": "bad"})
+    with pytest.raises(ValueError, match="metadata must be an object"):
+        await service.execute(
+            {
+                "meta": {"title": "Board Pack"},
+                "layout": {"value": {"label": "Value"}},
+                "data": [{"value": "ok"}],
+            }
+        )
+
+
 def test_render_html_title_and_table_scope():
     from isis_report_lib import render_html
 

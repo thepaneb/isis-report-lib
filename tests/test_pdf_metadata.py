@@ -97,6 +97,7 @@ def test_audit_pdf_fonts_handles_missing_resources():
 
     writer = PdfWriter()
     writer.add_blank_page(width=100, height=100)
+    writer.pages[0].pop("/Resources", None)
     out = io.BytesIO()
     writer.write(out)
     assert audit_pdf_fonts(out.getvalue()) == []
