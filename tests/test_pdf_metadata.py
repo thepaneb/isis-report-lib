@@ -68,6 +68,95 @@ def test_apply_pdf_metadata_pdfua_defaults_language():
     assert _reader(pdf).trailer["/Root"]["/Lang"] == "en-US"
 
 
+def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a="2b")
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf[:8] == b"%PDF-1.7"
+    intents = root["/OutputIntents"]
+    assert len(intents) == 1
+    intent = intents[0].get_object()
+    assert intent["/S"] == "/GTS_PDFA1"
+    assert intent["/DestOutputProfile"].get_object()["/N"] == 3
+    assert intent["/DestOutputProfile"].get_object().get_data().startswith(b"\x00\x00")
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>2</pdfaid:part>" in xmp
+    assert "<pdfaid:conformance>B</pdfaid:conformance>" in xmp
+
+
+def test_apply_pdf_metadata_pdfa3b_attachment_round_trip():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Archive", "language": "en-US"},
+        pdf_a="3b",
+        attachments=[{"name": "data.csv", "data": b"a,b\n1,2\n", "mime_type": "text/csv", "description": "Source"}],
+    )
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert "/AF" in root
+    assert reader.attachments["data.csv"] == [b"a,b\n1,2\n"]
+    embedded = root["/Names"]["/EmbeddedFiles"]["/Names"][1].get_object()
+    assert embedded["/EF"]["/F"].get_object()["/Subtype"] == "/text/csv"
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>3</pdfaid:part>" in xmp
+
+
+def test_apply_pdf_metadata_pdfa2b_rejects_attachments():
+    with pytest.raises(ValueError, match="PDF/A-2b"):
+        apply_pdf_metadata(
+            FIXTURE.read_bytes(),
+            {"title": "Archive"},
+            pdf_a="2b",
+            attachments=[{"name": "data.csv", "data": b"a,b\n"}],
+        )
+
+
+@pytest.mark.parametrize(
+    ("attachments", "message"),
+    [
+        ("not-a-list", "must be a list"),
+        ([{"name": "", "data": b"x"}], "name must be"),
+        ([{"name": "a.txt", "data": "x"}], "data must be bytes"),
+        ([{"name": "a.txt", "data": b"x", "mime_type": ""}], "mime_type"),
+        ([{"name": "a.txt", "data": b"x", "description": 1}], "description"),
+        ([{"name": "a.txt", "data": b"x"}, {"name": "a.txt", "data": b"y"}], "Duplicate"),
+        ([{"name": "a.txt", "data": b"x", "bad": 1}], "Unsupported"),
+    ],
+)
+def test_apply_pdf_metadata_rejects_invalid_attachments(attachments, message):
+    with pytest.raises(ValueError, match=message):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=attachments)
+
+
+def test_apply_pdf_metadata_rejects_invalid_pdfa():
+    with pytest.raises(ValueError, match="PDF/A conformance"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4f")
+
+
+def test_apply_pdf_metadata_pdfa_defaults_language():
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    out = io.BytesIO()
+    writer.write(out)
+    pdf = apply_pdf_metadata(out.getvalue(), {"title": "T"}, pdf_a="2b")
+    assert _reader(pdf).trailer["/Root"]["/Lang"] == "en-US"
+
+
+def test_apply_pdf_metadata_rejects_non_object_attachment():
+    with pytest.raises(ValueError, match="must be an object"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=["nope"])
+
+
+def test_apply_pdf_metadata_rejects_oversized_attachments(monkeypatch):
+    import isis_report_lib.pdf_metadata as metadata
+
+    monkeypatch.setattr(metadata, "_MAX_ATTACHMENT_BYTES", 1)
+    with pytest.raises(ValueError, match="exceed"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=[{"name": "a", "data": b"too large"}])
+
+
 def test_font_is_embedded_branches():
     from pypdf.generic import DictionaryObject, NameObject
 

@@ -111,5 +111,16 @@ def test_weasyprint_rejects_pdf_ua_and_metadata():
 
     with pytest.raises(ValueError, match="PDF/UA"):
         render_weasyprint("<html/>", {"pdf_ua": True})
+    with pytest.raises(ValueError, match="PDF/A"):
+        render_weasyprint("<html/>", {"pdf_a": "2b"})
+    with pytest.raises(ValueError, match="attachments"):
+        render_weasyprint("<html/>", {"attachments": [{"name": "a", "data": b"x"}]})
     with pytest.raises(ValueError, match="metadata"):
         render_weasyprint("<html/>", {"metadata": {"title": "T"}})
+
+
+async def test_get_pdf_from_html_rejects_invalid_pdfa():
+    from isis_report_lib.pdf import get_pdf_from_html
+
+    with pytest.raises(ValueError, match="PDF/A conformance"):
+        await get_pdf_from_html("<html/>", pdf_a="4f")

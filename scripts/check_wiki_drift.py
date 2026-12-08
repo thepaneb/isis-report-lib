@@ -39,6 +39,8 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
         "JSONL",
         "weasyprint",
         "pdf_ua",
+        "pdf_a",
+        "attachments",
         "audit_pdf_fonts",
     ),
     "docs/guide.md": (
@@ -50,6 +52,8 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
         "--format text",
         "weasyprint",
         "pdf_ua",
+        "pdf_a",
+        "attachments",
         "audit_pdf_fonts",
     ),
     "docs-pt-br/guide.md": (
@@ -61,6 +65,8 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
         "--format text",
         "weasyprint",
         "pdf_ua",
+        "pdf_a",
+        "attachments",
         "audit_pdf_fonts",
     ),
     "docs/index.md": ("render_text", "[pdf]", "JSONL"),
@@ -70,7 +76,7 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
 WIKI_REQUIRED: dict[str, tuple[str, ...]] = {
     "Home.md": ("[pdf]",),
     "Installation.md": ("[pdf]", "[polars]", "[arrow]", "[duckdb]", "[weasyprint]", "Python 3.11"),
-    "Output-formats.md": ("render_text", "[pdf]", "--format text", "weasyprint", "pdf_ua"),
+    "Output-formats.md": ("render_text", "[pdf]", "--format text", "weasyprint", "pdf_ua", "pdf_a", "attachments"),
     "Data-inputs.md": ("from_jsonl", "from_polars", "from_arrow", "from_duckdb", "from_dbapi"),
     "CLI-reference.md": (
         "--version",

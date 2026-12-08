@@ -107,6 +107,27 @@ async def test_pdf_metadata_without_pdf_ua():
 
 
 @needs_chromium
+async def test_pdf_a_3b_with_attachment():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={
+            "pdf_a": "3b",
+            "attachments": [{"name": "data.csv", "data": b"a,b\n1,2\n", "mime_type": "text/csv"}],
+        },
+    )
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-1.7")
+    assert root["/OutputIntents"]
+    assert "pdfaid:part>3</pdfaid:part>" in root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert reader.attachments["data.csv"] == [b"a,b\n1,2\n"]
+
+
+@needs_chromium
 async def test_agenerate_pdf_from_toon():
     pdf = await agenerate_pdf_from_toon("meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen")
     assert pdf.startswith(b"%PDF")
