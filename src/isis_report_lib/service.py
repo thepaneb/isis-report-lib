@@ -453,7 +453,9 @@ class TabularReportService(BaseReportService):
         # disables the Chromium header/footer because it is untagged content.
         if backend != "weasyprint":
             metadata = self._pdf_metadata()
-            if (options.get("pdf_ua") or options.get("pdf_a") or options.get("metadata") is not None) and metadata:
+            if (
+                options.get("pdf_ua") or options.get("pdf_a") or options.get("encryption") or options.get("metadata") is not None
+            ) and metadata:
                 existing = options.get("metadata")
                 if existing is not None and not isinstance(existing, dict):
                     raise ValueError("PDF metadata must be an object")

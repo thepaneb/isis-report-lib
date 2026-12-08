@@ -476,10 +476,11 @@ async def get_pdf_from_html(
     ``tagged`` (accessible tagged PDF), ``pdf_ua`` (tagged PDF + Info/XMP and
     PDF/UA catalog markers; Chromium only), ``pdf_a`` (``"2b"``/``"3b"`` ICC
     output intent and ``pdfaid`` XMP; Chromium only), ``attachments`` (embedded
-    files; PDF/A-2b rejects them), ``metadata`` (PDF Info overrides: ``title``,
-    ``author``, ``subject``, ``keywords``, ``language``, ``creator``),
-    ``prefer_css_page_size`` (let CSS ``@page`` win over ``format``) and
-    ``backend`` (``chromium`` or ``weasyprint``; default from
+    files; PDF/A-2b rejects them), ``encryption`` (AES-256 with user/owner
+    passwords and permissions; conflicts with PDF/A/UA), ``metadata`` (PDF Info
+    overrides: ``title``, ``author``, ``subject``, ``keywords``, ``language``,
+    ``creator``), ``prefer_css_page_size`` (let CSS ``@page`` win over
+    ``format``) and ``backend`` (``chromium`` or ``weasyprint``; default from
     ``ISIS_REPORT_PDF_BACKEND``, else Chromium).
 
     ``allowed_hosts`` allow-lists outbound http(s) hosts (bare hostnames);
@@ -505,9 +506,12 @@ async def get_pdf_from_html(
     pdf_ua = options.get("pdf_ua", False)
     pdf_a = options.pop("pdf_a", None)
     attachments = options.pop("attachments", None)
+    encryption = options.pop("encryption", None)
     if pdf_a not in (None, "2b", "3b"):
         raise ValueError("Unsupported PDF/A conformance (expected '2b' or '3b')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
+    if encryption and (pdf_ua or pdf_a):
+        raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
     if debug_dir is not None:
         pdf_bytes = await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
     else:
@@ -518,8 +522,15 @@ async def get_pdf_from_html(
             pdf_bytes = await _render_pdf(page, pdf_kwargs, timeout)
         finally:
             await page.close()
-    if pdf_ua or metadata is not None or pdf_a or attachments:
-        return apply_pdf_metadata(pdf_bytes, metadata, pdf_ua=bool(pdf_ua), pdf_a=pdf_a, attachments=attachments)
+    if pdf_ua or metadata is not None or pdf_a or attachments or encryption:
+        return apply_pdf_metadata(
+            pdf_bytes,
+            metadata,
+            pdf_ua=bool(pdf_ua),
+            pdf_a=pdf_a,
+            attachments=attachments,
+            encryption=encryption,
+        )
     return pdf_bytes
 
 

@@ -60,9 +60,9 @@ All scoped 1.0 issues are complete. `v1.0.0` was tagged and published on
 Sigstore attestations and the optional `[pdf]` extra.
 
 - **1.1.0 (in preparation)** — RTL layouts, Polars/Arrow/DuckDB/DB-API input
-  builders, text export, PDF metadata/PDF/UA/PDF-A-2b/3b and attachments, bench
-  phase timings, property tests/docs drift and the experimental WeasyPrint
-  backend; see `release-notes/1.1.0.md`.
+  builders, text export, PDF metadata/PDF/UA/PDF-A-2b/3b, attachments and
+  AES-256 encryption, bench phase timings, property tests/docs drift and the
+  experimental WeasyPrint backend; see `release-notes/1.1.0.md`.
 
 ### PDF engine
 - **Backends** — Chromium stays the default; the experimental WeasyPrint
@@ -72,12 +72,18 @@ Sigstore attestations and the optional `[pdf]` extra.
   outline supported, RTL rejected; remaining footer-timestamp and vertical-flow
   gaps); an advisory Linux/Windows/macOS CI job covers the backend. See
   [ADR-0001](adr/0001-pdf-backends.md).
+- **Compliance and protection** — post-processing adds PDF/UA markers,
+  PDF/A-2b/3b output intents and attachments, plus opt-in AES-256 encryption
+  with permissions. They are markers, not certification (validate with
+  veraPDF); encryption conflicts with PDF/A/PDF/UA and is applied before
+  signing. See [ADR-0004](adr/0004-pdf-compliance-encryption.md).
 - **Native core** — evaluated and deferred; no Rust crate now. Triggers and
   alternatives in [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
-Adapters: Polars, Arrow, DuckDB and DB-API builders shipped. PDF/A stays an
-optional extra only if demand appears; PAdES remains a non-goal.
+Adapters: Polars, Arrow, DuckDB and DB-API builders shipped. PDF/A, PDF/UA,
+attachments and AES-256 ship in 1.1.0 behind the `[pdf]` extra. PAdES remains a
+non-goal; PDF/A-4f and reading encrypted PDFs are the next PDF items.
 
 ### Contributor issues
 The issues below are scoped for external contributions. `good first issue`

@@ -80,8 +80,12 @@ def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
     assert intent["/DestOutputProfile"].get_object()["/N"] == 3
     assert intent["/DestOutputProfile"].get_object().get_data().startswith(b"\x00\x00")
     xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert root["/Metadata"].get_object()["/Type"] == "/Metadata"
+    assert root["/Metadata"].get_object()["/Subtype"] == "/XML"
     assert "<pdfaid:part>2</pdfaid:part>" in xmp
     assert "<pdfaid:conformance>B</pdfaid:conformance>" in xmp
+    ids = reader.trailer["/ID"]
+    assert len(ids) == 2 and len(ids[0]) == 16 and ids[0] == ids[1]
 
 
 def test_apply_pdf_metadata_pdfa3b_attachment_round_trip():
@@ -97,6 +101,10 @@ def test_apply_pdf_metadata_pdfa3b_attachment_round_trip():
     assert reader.attachments["data.csv"] == [b"a,b\n1,2\n"]
     embedded = root["/Names"]["/EmbeddedFiles"]["/Names"][1].get_object()
     assert embedded["/EF"]["/F"].get_object()["/Subtype"] == "/text/csv"
+    assert embedded["/F"] == "data.csv"
+    assert embedded["/UF"] == "data.csv"
+    assert embedded["/Desc"] == "Source"
+    assert embedded["/AFRelationship"] == "/Data"
     xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
     assert "<pdfaid:part>3</pdfaid:part>" in xmp
 
@@ -131,6 +139,96 @@ def test_apply_pdf_metadata_rejects_invalid_attachments(attachments, message):
 def test_apply_pdf_metadata_rejects_invalid_pdfa():
     with pytest.raises(ValueError, match="PDF/A conformance"):
         apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4f")
+
+
+def test_apply_pdf_metadata_encrypts_aes256_and_permissions():
+    from pypdf.constants import UserAccessPermissions
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "user", "owner_password": "owner", "permissions": {"copy": False}},
+    )
+    reader = _reader(pdf)
+    assert pdf.startswith(b"%PDF-1.7")
+    assert reader.is_encrypted
+    encrypt = reader.trailer["/Encrypt"]
+    assert encrypt["/V"] == 5
+    assert encrypt["/R"] == 6
+    assert encrypt["/Length"] == 256
+    assert encrypt["/CF"]["/StdCF"]["/CFM"] == "/AESV3"
+    assert reader.decrypt("user") == 1
+    assert not (reader.user_access_permissions & UserAccessPermissions.EXTRACT)
+    assert reader.user_access_permissions & UserAccessPermissions.PRINT
+    assert _reader(pdf).decrypt("owner") == 2
+
+
+def test_apply_pdf_metadata_encryption_defaults_owner_to_user():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    assert _reader(pdf).decrypt("secret") == 2
+    assert not _reader(pdf).decrypt("")
+
+
+def test_apply_pdf_metadata_encryption_without_user_password():
+    from pypdf.constants import UserAccessPermissions
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"owner_password": "owner", "permissions": {"print": False}},
+    )
+    reader = _reader(pdf)
+    assert reader.decrypt("") == 1
+    assert not (reader.user_access_permissions & UserAccessPermissions.PRINT)
+
+
+def test_apply_pdf_metadata_encryption_disabling_print_disables_high_quality():
+    from pypdf.constants import UserAccessPermissions
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "u", "permissions": {"print": False, "print_high_quality": True}},
+    )
+    reader = _reader(pdf)
+    assert reader.decrypt("u")
+    assert not (reader.user_access_permissions & UserAccessPermissions.PRINT)
+    assert not (reader.user_access_permissions & UserAccessPermissions.PRINT_TO_REPRESENTATION)
+
+
+def test_encrypted_pdf_can_be_signed_and_verified():
+    from isis_report_lib.signing import generate_hmac_key, sign_pdf, verify_pdf
+
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    key = generate_hmac_key()
+    signed = sign_pdf(pdf, key)
+    assert verify_pdf(signed, key).valid
+    assert _reader(signed).decrypt("secret")
+
+
+def test_apply_pdf_metadata_rejects_encryption_conflicts():
+    with pytest.raises(ValueError, match="cannot be combined"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), pdf_a="2b", encryption={"user_password": "u"})
+    with pytest.raises(ValueError, match="cannot be combined"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), pdf_ua=True, encryption={"user_password": "u"})
+
+
+@pytest.mark.parametrize(
+    ("encryption", "message"),
+    [
+        ("nope", "must be an object"),
+        ({}, "requires a user or owner password"),
+        ({"user_password": 1}, "passwords must be strings"),
+        ({"user_password": "a\x00b"}, "NUL"),
+        ({"user_password": "x" * 129}, "limited to"),
+        ({"user_password": "é" * 64}, "limited to"),
+        ({"user_password": "u", "owner_password": ""}, "owner_password must not be empty"),
+        ({"user_password": "u", "bad": 1}, "Unsupported"),
+        ({"user_password": "u", "permissions": "print"}, "permissions must be an object"),
+        ({"user_password": "u", "permissions": {"copy": 1}}, "must be booleans"),
+        ({"user_password": "u", "permissions": {"bad": True}}, "Unsupported PDF permission"),
+    ],
+)
+def test_apply_pdf_metadata_rejects_invalid_encryption(encryption, message):
+    with pytest.raises(ValueError, match=message):
+        apply_pdf_metadata(FIXTURE.read_bytes(), encryption=encryption)
 
 
 def test_apply_pdf_metadata_pdfa_defaults_language():

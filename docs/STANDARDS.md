@@ -193,6 +193,16 @@ keys: accepted from API/CLI arguments only, never from the payload.
   new `key_id`; configure verifiers with the keyring (`{key_id: key}` mapping
   or ordered key list — the envelope `key_id` selects first, the rest are
   tried in order); retire the old key once its seals expire out of circulation.
+- PDF encryption is opt-in **AES-256** (R6) via `pdf_options["encryption"]`;
+  passwords come from API/CLI configuration only, never from the payload, and
+  are never logged. It requires a non-empty owner password (defaults to the
+  user password when omitted) and fails closed when combined with PDF/A or
+  PDF/UA. Apply encryption **before** `sign_pdf`, so the seal covers the
+  encrypted bytes.
+- PDF/A, PDF/UA and ICC output intents are **markers**, not certification:
+  validate with veraPDF before claiming conformance. Attachments are bytes
+  embedded from operator options (64 MiB aggregate cap); never read paths or
+  URLs.
 - This is a tamper-evident **seal**, not Adobe PAdES: no CAs, no timestamps
   as trust anchors (`issued_at` is informational).
 
