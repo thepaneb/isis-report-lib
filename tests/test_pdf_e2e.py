@@ -128,6 +128,22 @@ async def test_pdf_a_3b_with_attachment():
 
 
 @needs_chromium
+async def test_pdf_encryption_aes256():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={"encryption": {"user_password": "user", "owner_password": "owner", "permissions": {"copy": False}}},
+    )
+    reader = PdfReader(io.BytesIO(pdf))
+    assert reader.is_encrypted
+    assert reader.decrypt("user") == 1
+    assert reader.metadata.title == "Order"
+
+
+@needs_chromium
 async def test_agenerate_pdf_from_toon():
     pdf = await agenerate_pdf_from_toon("meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen")
     assert pdf.startswith(b"%PDF")

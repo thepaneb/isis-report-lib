@@ -98,6 +98,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `pdf_options` também aceita `print_background` (padrão true), `scale` (0.1–2), `page_ranges`, `width`/`height` (ambos, sobrepondo `format`) e `timeout` em milissegundos; veja a tabela do README.
 - `pdf_options={"pdf_ua": True}` grava marcadores de catálogo e XMP de PDF/UA (somente Chromium) e desativa header/footer; `metadata` sobrescreve `title`/`author`/`subject`/`keywords`/`language`/`creator`. Use `audit_pdf_fonts(pdf_bytes)` para conferir se as fontes estão embutidas. Isso não é uma certificação; valide com veraPDF.
 - `pdf_a="2b"`/`"3b"` adiciona o output intent ICC sRGB e XMP `pdfaid`; `attachments=[{"name": ..., "data": b"...", "mime_type": ...}]` embute arquivos. PDF/A-3b aceita anexos, PDF/A-2b rejeita. Valide com veraPDF.
+- `encryption={"user_password": ..., "owner_password": ..., "permissions": {...}}` usa AES-256; as senhas vêm só de `pdf_options` e nunca são logadas. Use um `owner_password` distinto quando as permissões importarem; não combina com PDF/A/PDF/UA, e assine depois de gerar os bytes criptografados.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adiciona rodapés de grupo, `tfoot` de detalhe e um resumo geral.
 - `$print_when` mantém apenas as linhas que casam; `$order_by` as ordena (nulos por último).
 - `visible` / `visible_when` escondem colunas; `cell_rules` colorem células por valor (o primeiro match vence).

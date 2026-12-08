@@ -51,6 +51,31 @@ async def test_service_adds_metadata_and_pdf_ua(monkeypatch):
     assert "footer_template" not in seen
 
 
+async def test_service_adds_metadata_for_encryption(monkeypatch):
+    from isis_report_lib import pdf
+    from isis_report_lib.service import TabularReportService
+
+    seen = {}
+
+    async def fake_pdf(html, allowed_hosts=None, debug_dir=None, **options):
+        seen.update(options)
+        return b"%PDF-fake"
+
+    monkeypatch.setattr(pdf, "get_pdf_from_html", fake_pdf)
+    service = TabularReportService(pdf_options={"encryption": {"user_password": "secret"}})
+    await service.execute(
+        {
+            "meta": {"title": "Board Pack", "company": "ACME", "locale": "pt-BR"},
+            "layout": {"value": {"label": "Value"}},
+            "data": [{"value": "ok"}],
+        }
+    )
+    assert seen["encryption"] == {"user_password": "secret"}
+    assert seen["metadata"]["title"] == "Board Pack"
+    assert seen["metadata"]["author"] == "ACME"
+    assert "footer_template" in seen
+
+
 async def test_service_merges_explicit_metadata(monkeypatch):
     from isis_report_lib import pdf
     from isis_report_lib.service import TabularReportService
@@ -115,6 +140,8 @@ def test_weasyprint_rejects_pdf_ua_and_metadata():
         render_weasyprint("<html/>", {"pdf_a": "2b"})
     with pytest.raises(ValueError, match="attachments"):
         render_weasyprint("<html/>", {"attachments": [{"name": "a", "data": b"x"}]})
+    with pytest.raises(ValueError, match="encryption"):
+        render_weasyprint("<html/>", {"encryption": {"user_password": "u"}})
     with pytest.raises(ValueError, match="metadata"):
         render_weasyprint("<html/>", {"metadata": {"title": "T"}})
 
@@ -124,3 +151,12 @@ async def test_get_pdf_from_html_rejects_invalid_pdfa():
 
     with pytest.raises(ValueError, match="PDF/A conformance"):
         await get_pdf_from_html("<html/>", pdf_a="4f")
+
+
+async def test_get_pdf_from_html_rejects_encryption_conflicts_before_rendering():
+    from isis_report_lib.pdf import get_pdf_from_html
+
+    with pytest.raises(ValueError, match="cannot be combined"):
+        await get_pdf_from_html("<html/>", pdf_a="2b", encryption={"user_password": "u"})
+    with pytest.raises(ValueError, match="cannot be combined"):
+        await get_pdf_from_html("<html/>", pdf_ua=True, encryption={"user_password": "u"})

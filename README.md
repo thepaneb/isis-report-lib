@@ -284,15 +284,18 @@ generate_pdf(
 | `pdf_ua` | `false` | Tagged PDF + Info/XMP + PDF/UA catalog markers; Chromium only; disables header/footer |
 | `pdf_a` | none | `"2b"` or `"3b"`: sRGB ICC output intent + `pdfaid` XMP; Chromium only; 2b rejects attachments |
 | `attachments` | none | List of `{name, data, mime_type?, description?}`; PDF/A-3b allows embedded files |
+| `encryption` | none | AES-256: `{user_password, owner_password?, permissions?}`; conflicts with PDF/A/PDF/UA |
 | `metadata` | from `meta` | PDF Info overrides: `title`, `author`, `subject`, `keywords`, `language`, `creator` |
 
 Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` (`pt` → "Impresso em / Página X de Y").
 
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.
 
-`pdf_ua=True` writes `/Lang`, `/MarkInfo`, `/ViewerPreferences`, an XMP packet with `pdfuaid:part=1` and forces `tagged=True`; it disables Chromium's page header/footer because that content is not tagged. It adds the PDF/UA markers, **not a certification**: validate with veraPDF before claiming conformance. When `pdf_ua`, `pdf_a` or `metadata` is used, metadata defaults come from `meta.title`, `meta.company` (author), `meta.sub_title` (subject) and `meta.locale` (language); the `metadata` option overrides them. `audit_pdf_fonts(pdf_bytes)` lists every font and whether it is embedded.
+`pdf_ua=True` writes `/Lang`, `/MarkInfo`, `/ViewerPreferences`, an XMP packet with `pdfuaid:part=1` and forces `tagged=True`; it disables Chromium's page header/footer because that content is not tagged. It adds the PDF/UA markers, **not a certification**: validate with veraPDF before claiming conformance. When `pdf_ua`, `pdf_a`, `encryption` or `metadata` is used, metadata defaults come from `meta.title`, `meta.company` (author), `meta.sub_title` (subject) and `meta.locale` (language); the `metadata` option overrides them. `audit_pdf_fonts(pdf_bytes)` lists every font and whether it is embedded.
 
 `pdf_a="2b"` or `"3b"` adds the sRGB ICC output intent and `pdfaid` XMP. Attachments are embedded files passed as `{"name": "data.csv", "data": b"...", "mime_type": "text/csv"}`; **PDF/A-3b** accepts them, **PDF/A-2b** rejects them. These are markers, not certification: validate the output with veraPDF. Chromium only; WeasyPrint rejects these options.
+
+`encryption={"user_password": "...", "owner_password": "...", "permissions": {"copy": False}}` encrypts the PDF with AES-256; permission names are `print`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble` and `print_high_quality`. Passwords come only from `pdf_options` (never the payload) and are never logged. Use a distinct `owner_password` when permissions matter; without one it defaults to the user password. Encryption cannot be combined with PDF/A or PDF/UA; sign after generating the encrypted bytes.
 
 ### PDF backends
 

@@ -16,6 +16,7 @@ release last.
 - Visual parity report: `scripts/compare_pdf_visuals.py` rasterizes page images and writes side-by-side/diff artifacts; WeasyPrint now renders a CSS page footer (printed-at/page/powered-by with the brand logo) and light divider rules
 - PDF metadata and PDF/UA markers: `pdf_options={"pdf_ua": True}` writes Info/XMP, `/Lang`, `/MarkInfo`, `/ViewerPreferences` and `pdfuaid` (Chromium only, header/footer disabled); `metadata` overrides the Info fields and `audit_pdf_fonts` reports whether fonts are embedded
 - PDF/A-2b/3b output intents and attachments: `pdf_a="2b"|"3b"` adds the sRGB ICC profile and `pdfaid` XMP; `attachments=[{name,data,mime_type}]` embeds files (3b allows, 2b rejects)
+- AES-256 PDF encryption with user/owner passwords and permission flags via `pdf_options`; fail-closed with PDF/A/PDF/UA, passwords redacted from logs
 - Advisory WeasyPrint CI job (Ubuntu Pango/HarfBuzz, Windows MSYS2 Pango, macOS Homebrew) runs the backend integration tests and text parity; visual parity stays local because PyMuPDF is AGPL-3.0; the job is not part of `gate`
 - Docs/wiki drift check: `scripts/check_wiki_drift.py` validates a curated fact list and a manual/weekly workflow reports gaps
 - Property-based tests (Hypothesis) for formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`; run in the normal CI suite

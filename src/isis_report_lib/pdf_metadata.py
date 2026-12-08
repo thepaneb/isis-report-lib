@@ -17,6 +17,17 @@ from xml.sax.saxutils import escape
 _METADATA_KEYS = {"title", "author", "subject", "keywords", "language", "creator"}
 _PDF_A_VALUES = {"2b", "3b"}
 _MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024
+_MAX_PASSWORD_BYTES = 127
+_PERMISSION_NAMES = {
+    "print": "PRINT",
+    "modify": "MODIFY",
+    "copy": "EXTRACT",
+    "annotate": "ADD_OR_MODIFY",
+    "fill_forms": "FILL_FORM_FIELDS",
+    "extract_text": "EXTRACT_TEXT_AND_GRAPHICS",
+    "assemble": "ASSEMBLE_DOC",
+    "print_high_quality": "PRINT_TO_REPRESENTATION",
+}
 
 
 def _pypdf():
@@ -115,6 +126,54 @@ def _normalize_attachments(attachments: list[dict[str, Any]] | None) -> list[dic
     return specs
 
 
+def _normalize_encryption(encryption: dict[str, Any] | None) -> dict[str, Any] | None:
+    if encryption is None:
+        return None
+    if not isinstance(encryption, dict):
+        raise ValueError("PDF encryption must be an object")
+    unknown = set(encryption) - {"user_password", "owner_password", "permissions"}
+    if unknown:
+        raise ValueError(f"Unsupported PDF encryption keys: {', '.join(sorted(unknown))}")
+    user = encryption.get("user_password", "")
+    owner = encryption.get("owner_password")
+    if not isinstance(user, str) or (owner is not None and not isinstance(owner, str)):
+        raise ValueError("PDF encryption passwords must be strings")
+    if "\x00" in user or (isinstance(owner, str) and "\x00" in owner):
+        raise ValueError("PDF encryption passwords must not contain NUL")
+    for password in (user, owner):
+        if isinstance(password, str) and len(password.encode("utf-8")) > _MAX_PASSWORD_BYTES:
+            raise ValueError(f"PDF encryption passwords are limited to {_MAX_PASSWORD_BYTES} UTF-8 bytes")
+    if owner is None:
+        owner = user
+    if not user and not owner:
+        raise ValueError("PDF encryption requires a user or owner password")
+    if not owner and user:
+        raise ValueError("PDF encryption owner_password must not be empty when user_password is set")
+    permissions = encryption.get("permissions", {})
+    if not isinstance(permissions, dict):
+        raise ValueError("PDF encryption permissions must be an object")
+    unknown_permissions = set(permissions) - set(_PERMISSION_NAMES)
+    if unknown_permissions:
+        raise ValueError(f"Unsupported PDF permission names: {', '.join(sorted(unknown_permissions))}")
+    for value in permissions.values():
+        if not isinstance(value, bool):
+            raise ValueError("PDF permissions must be booleans")
+    return {"user_password": user, "owner_password": owner, "permissions": permissions}
+
+
+def _permission_flags(permissions: dict[str, bool]) -> Any:
+    from pypdf.constants import UserAccessPermissions
+
+    flags = UserAccessPermissions(0xFFFFFFFC)
+    for name, allowed in permissions.items():
+        flag = getattr(UserAccessPermissions, _PERMISSION_NAMES[name])
+        if not allowed:
+            flags &= ~flag
+    if not permissions.get("print", True):
+        flags &= ~UserAccessPermissions.PRINT_TO_REPRESENTATION
+    return flags
+
+
 def _add_output_intent(writer: Any) -> None:
     from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject, NumberObject, TextStringObject
 
@@ -140,15 +199,18 @@ def apply_pdf_metadata(
     pdf_ua: bool = False,
     pdf_a: str | None = None,
     attachments: list[dict[str, Any]] | None = None,
+    encryption: dict[str, Any] | None = None,
 ) -> bytes:
-    """Return ``pdf_bytes`` with Info metadata, PDF/UA and/or PDF/A markers.
+    """Return ``pdf_bytes`` with Info metadata, PDF/UA, PDF/A and/or encryption.
 
     ``metadata`` keys: ``title``, ``author``, ``subject``, ``keywords``,
     ``language`` and ``creator``. With ``pdf_ua=True`` the catalog gets
     ``/Lang``, ``/MarkInfo``, ``/ViewerPreferences`` and an XMP packet with the
     ``pdfuaid`` marker. ``pdf_a`` accepts ``"2b"`` or ``"3b"`` and adds the ICC
     output intent plus ``pdfaid`` XMP. Attachments are embedded files; PDF/A-2b
-    rejects them, PDF/A-3b accepts them.
+    rejects them, PDF/A-3b accepts them. ``encryption`` accepts
+    ``user_password``, ``owner_password`` and a ``permissions`` mapping; it uses
+    AES-256 and cannot be combined with PDF/A or PDF/UA.
     """
     if not isinstance(pdf_ua, bool):
         raise ValueError("PDF/UA flag must be a boolean")
@@ -156,9 +218,12 @@ def apply_pdf_metadata(
         raise ValueError("Unsupported PDF/A conformance (expected '2b' or '3b')")
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
+    encryption_spec = _normalize_encryption(encryption)
     if pdf_a == "2b" and attachment_specs:
         raise ValueError("PDF/A-2b does not allow embedded files; use PDF/A-3b")
-    if not values and not pdf_ua and not pdf_a and not attachment_specs:
+    if encryption_spec and (pdf_a or pdf_ua):
+        raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
+    if not values and not pdf_ua and not pdf_a and not attachment_specs and not encryption_spec:
         return pdf_bytes
     pypdf = _pypdf()
     from pypdf.generic import BooleanObject, DictionaryObject, NameObject, TextStringObject
@@ -200,18 +265,33 @@ def apply_pdf_metadata(
         ua_metadata = dict(values)
         ua_metadata.setdefault("title", str(reader.metadata.title) if reader.metadata and reader.metadata.title else "Report")
         writer.xmp_metadata = _xmp(ua_metadata, pdf_ua, pdf_a)
+        metadata_stream = root["/Metadata"].get_object()
+        metadata_stream[NameObject("/Type")] = NameObject("/Metadata")
+        metadata_stream[NameObject("/Subtype")] = NameObject("/XML")
+    if pdf_a:
+        writer.generate_file_identifiers()
     for spec in attachment_specs:
         embedded = writer.add_attachment(spec["name"], spec["data"])
         embedded.subtype = NameObject("/" + spec["mime_type"])
-        if spec["description"]:
-            embedded.description = TextStringObject(spec["description"])
+        embedded.pdf_object[NameObject("/UF")] = TextStringObject(spec["name"])
+        embedded.associated_file_relationship = NameObject("/Data")
+        embedded.description = TextStringObject(spec["description"] or "Source data")
         associated = root.get("/AF")
         if associated is None:
             from pypdf.generic import ArrayObject
 
             associated = ArrayObject()
             root[NameObject("/AF")] = associated
-        associated.append(writer._add_object(embedded.pdf_object))
+        associated.append(embedded.pdf_object.indirect_reference)
+
+    if encryption_spec:
+        writer.pdf_header = "%PDF-1.7"
+        writer.encrypt(
+            encryption_spec["user_password"],
+            encryption_spec["owner_password"],
+            permissions_flag=_permission_flags(encryption_spec["permissions"]),
+            algorithm="AES-256",
+        )
 
     out = io.BytesIO()
     writer.write(out)
