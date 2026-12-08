@@ -302,7 +302,12 @@ jobs:
           & "$msys\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-pango"
           $gtk = "$msys\ucrt64\bin"
           if (-not (Test-Path "$gtk\libpango-1.0-0.dll")) { throw "Pango runtime not found at $gtk" }
-          $gtk | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          # Copy only the DLLs: adding the MSYS2 bin directory itself would
+          # shadow the setup-python interpreter with MSYS2's python.exe.
+          $dlls = Join-Path $env:RUNNER_TEMP "pango-dlls"
+          New-Item -ItemType Directory -Force -Path $dlls | Out-Null
+          Copy-Item -Path "$gtk\*.dll" -Destination $dlls -Force
+          $dlls | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Install Pango (macOS)
         if: runner.os == 'macOS'
