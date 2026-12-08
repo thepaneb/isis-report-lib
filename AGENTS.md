@@ -29,6 +29,7 @@ src/isis_report_lib/
 ├── media.py       # data-URI image/watermark validation (no paths/URLs)
 ├── rendering.py   # arender_report_html / render_report_html
 ├── pdf.py         # Playwright pool (ensure_browser, get_pdf_from_html, close_browser)
+├── pdf_metadata.py # PDF Info/XMP, PDF/UA markers and font audit (pypdf)
 ├── service.py     # BaseReportService + TabularReportService (+prepare_report, sections)
 ├── charts.py      # dependency-free inline SVG bar/line charts
 ├── export.py      # collect_tables + XLSX/CSV builders (no browser needed, sections-aware)

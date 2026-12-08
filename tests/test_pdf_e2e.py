@@ -72,6 +72,29 @@ async def test_pdf_options_accepted_by_chromium():
 
 
 @needs_chromium
+async def test_pdf_ua_metadata_and_font_audit():
+    import io
+
+    from pypdf import PdfReader
+
+    from isis_report_lib import audit_pdf_fonts
+
+    payload = {**PAYLOAD, "meta": {**PAYLOAD["meta"], "company": "ACME", "locale": "en-US"}}
+    pdf = await agenerate_pdf(payload, pdf_options={"pdf_ua": True})
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-1.7")
+    assert root["/Lang"] == "en-US"
+    assert bool(root["/MarkInfo"]["/Marked"]) is True
+    assert bool(root["/ViewerPreferences"]["/DisplayDocTitle"]) is True
+    assert reader.metadata.title == "Order"
+    assert reader.metadata.author == "ACME"
+    assert "pdfuaid:part" in root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert audit_pdf_fonts(pdf)
+    assert all(font.embedded for font in audit_pdf_fonts(pdf))
+
+
+@needs_chromium
 async def test_agenerate_pdf_from_toon():
     pdf = await agenerate_pdf_from_toon("meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen")
     assert pdf.startswith(b"%PDF")

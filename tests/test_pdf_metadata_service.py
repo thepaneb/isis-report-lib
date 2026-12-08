@@ -1,0 +1,101 @@
+"""PDF/UA and metadata wiring tests."""
+
+import pytest
+
+from isis_report_lib.pdf import _normalize_pdf_options
+
+
+def test_pdf_ua_forces_tagged_and_disables_header_footer():
+    options, _ = _normalize_pdf_options({"pdf_ua": True, "format": "A4"})
+    assert options["tagged"] is True
+    assert options["display_header_footer"] is False
+
+
+def test_pdf_ua_rejects_conflicts():
+    with pytest.raises(ValueError, match="tagged=True"):
+        _normalize_pdf_options({"pdf_ua": True, "tagged": False})
+    with pytest.raises(ValueError, match="header/footer"):
+        _normalize_pdf_options({"pdf_ua": True, "footer_template": "<div/>"})
+    with pytest.raises(ValueError, match="boolean"):
+        _normalize_pdf_options({"pdf_ua": "yes"})
+
+
+async def test_service_adds_metadata_and_pdf_ua(monkeypatch):
+    from isis_report_lib import pdf
+    from isis_report_lib.service import TabularReportService
+
+    seen = {}
+
+    async def fake_pdf(html, allowed_hosts=None, debug_dir=None, **options):
+        seen.update(options)
+        return b"%PDF-fake"
+
+    monkeypatch.setattr(pdf, "get_pdf_from_html", fake_pdf)
+    service = TabularReportService(pdf_options={"pdf_ua": True})
+    result = await service.execute(
+        {
+            "meta": {"title": "Board Pack", "company": "ACME", "sub_title": "Q1", "locale": "pt-BR"},
+            "layout": {"value": {"label": "Value"}},
+            "data": [{"value": "ok"}],
+        }
+    )
+    assert result == b"%PDF-fake"
+    assert seen["pdf_ua"] is True
+    assert seen["metadata"] == {
+        "title": "Board Pack",
+        "author": "ACME",
+        "subject": "Q1",
+        "language": "pt-BR",
+        "creator": "isis-report-lib",
+    }
+    assert "footer_template" not in seen
+
+
+async def test_service_merges_explicit_metadata(monkeypatch):
+    from isis_report_lib import pdf
+    from isis_report_lib.service import TabularReportService
+
+    seen = {}
+
+    async def fake_pdf(html, allowed_hosts=None, debug_dir=None, **options):
+        seen.update(options)
+        return b"%PDF-fake"
+
+    monkeypatch.setattr(pdf, "get_pdf_from_html", fake_pdf)
+    service = TabularReportService(pdf_options={"metadata": {"title": "Custom", "keywords": "a,b"}})
+    await service.execute(
+        {
+            "meta": {"title": "Board Pack", "company": "ACME", "locale": "en-US"},
+            "layout": {"value": {"label": "Value"}},
+            "data": [{"value": "ok"}],
+        }
+    )
+    assert seen["metadata"]["title"] == "Custom"
+    assert seen["metadata"]["author"] == "ACME"
+    assert seen["metadata"]["keywords"] == "a,b"
+
+
+def test_render_html_title_and_table_scope():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {"title": "Board Pack"},
+            "layout": {
+                "company": {"label": "Company"},
+                "orders": {"total": {"label": "Total", "format_mask": "float"}},
+            },
+            "data": [{"company": "ACME", "orders": [{"total": 1.5}]}],
+        }
+    )
+    assert "<title>Board Pack</title>" in html
+    assert 'scope="col"' in html
+
+
+def test_weasyprint_rejects_pdf_ua_and_metadata():
+    from isis_report_lib.pdf_backends import render_weasyprint
+
+    with pytest.raises(ValueError, match="PDF/UA"):
+        render_weasyprint("<html/>", {"pdf_ua": True})
+    with pytest.raises(ValueError, match="metadata"):
+        render_weasyprint("<html/>", {"metadata": {"title": "T"}})
