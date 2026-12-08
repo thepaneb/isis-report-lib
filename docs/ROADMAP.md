@@ -60,7 +60,7 @@ All scoped 1.0 issues are complete. `v1.0.0` was tagged and published on
 Sigstore attestations and the optional `[pdf]` extra.
 
 - **1.1.0 (in preparation)** — RTL layouts, Polars/Arrow/DuckDB/DB-API input
-  builders, text export, PDF metadata/PDF/UA markers and font audit, bench
+  builders, text export, PDF metadata/PDF/UA/PDF-A-2b/3b and attachments, bench
   phase timings, property tests/docs drift and the experimental WeasyPrint
   backend; see `release-notes/1.1.0.md`.
 
