@@ -14,6 +14,7 @@ release last.
 - Experimental WeasyPrint PDF backend behind the optional `[weasyprint]` extra: `pdf_options={"backend": "weasyprint"}` or `ISIS_REPORT_PDF_BACKEND`; capability negotiation, `tagged`/`outline` support, data-URI-only egress and an explicit `ValueError` for right-to-left documents
 - PDF backend parity snapshot: `scripts/compare_pdf_backends.py` compares WeasyPrint with the committed Chromium gallery (pages/text similarity/size)
 - Visual parity report: `scripts/compare_pdf_visuals.py` rasterizes page images and writes side-by-side/diff artifacts; WeasyPrint now renders a CSS page footer (printed-at/page/powered-by with the brand logo) and light divider rules
+- PDF metadata and PDF/UA markers: `pdf_options={"pdf_ua": True}` writes Info/XMP, `/Lang`, `/MarkInfo`, `/ViewerPreferences` and `pdfuaid` (Chromium only, header/footer disabled); `metadata` overrides the Info fields and `audit_pdf_fonts` reports whether fonts are embedded
 - Advisory WeasyPrint CI job (Ubuntu Pango/HarfBuzz, Windows MSYS2 Pango, macOS Homebrew) runs the backend integration tests and text parity; visual parity stays local because PyMuPDF is AGPL-3.0; the job is not part of `gate`
 - Docs/wiki drift check: `scripts/check_wiki_drift.py` validates a curated fact list and a manual/weekly workflow reports gaps
 - Property-based tests (Hypothesis) for formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`; run in the normal CI suite

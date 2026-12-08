@@ -25,7 +25,7 @@
         <thead>
             <tr>
                 {% for field in layout %}
-                    <th style="text-align: {{ text_align(field.alignment) }}">{{field.label}}{% if field.footnote_mark %}<sup>{{field.footnote_mark}}</sup>{% endif %}</th>
+                    <th scope="col" style="text-align: {{ text_align(field.alignment) }}">{{field.label}}{% if field.footnote_mark %}<sup>{{field.footnote_mark}}</sup>{% endif %}</th>
                 {% endfor %}
             </tr>
         </thead>
@@ -102,12 +102,12 @@
     <table class="report">
         <thead>
             <tr>
-                <th style="text-align: start">{{ct.row_label}}{% if ct.row_field.footnote_mark %}<sup>{{ct.row_field.footnote_mark}}</sup>{% endif %}</th>
+                <th scope="col" style="text-align: start">{{ct.row_label}}{% if ct.row_field.footnote_mark %}<sup>{{ct.row_field.footnote_mark}}</sup>{% endif %}</th>
                 {% for header in ct.col_headers %}
-                    <th style="text-align: end">{{fmt(header, ct.col_field.get('format_mask', 'str'), field=ct.col_field)}}{% if ct.col_field.footnote_mark %}<sup>{{ct.col_field.footnote_mark}}</sup>{% endif %}</th>
+                    <th scope="col" style="text-align: end">{{fmt(header, ct.col_field.get('format_mask', 'str'), field=ct.col_field)}}{% if ct.col_field.footnote_mark %}<sup>{{ct.col_field.footnote_mark}}</sup>{% endif %}</th>
                 {% endfor %}
                 {% if ct.totals %}
-                    <th style="text-align: end">{{ct.total_label}}{% if ct.measure_field.footnote_mark %}<sup>{{ct.measure_field.footnote_mark}}</sup>{% endif %}</th>
+                    <th scope="col" style="text-align: end">{{ct.total_label}}{% if ct.measure_field.footnote_mark %}<sup>{{ct.measure_field.footnote_mark}}</sup>{% endif %}</th>
                 {% endif %}
             </tr>
         </thead>

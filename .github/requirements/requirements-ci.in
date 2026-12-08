@@ -16,3 +16,4 @@ openpyxl>=3.1
 pandas>=2.0
 css-inline>=0.20
 cryptography>=42
+pypdf>=5

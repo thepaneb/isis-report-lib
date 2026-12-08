@@ -560,6 +560,24 @@ keyring for rotation: a `{key_id: key}` mapping (the envelope's
 `key_id` selects first) or a key list (tried in order).
 Never raises for malformed input — check `.valid` and `.reason`.
 
+## PDF metadata
+
+### `FontAudit`
+
+```python
+class FontAudit(name: 'str', font_type: 'str', embedded: 'bool') -> None
+```
+
+One embedded font found in a PDF.
+
+### `audit_pdf_fonts`
+
+```python
+def audit_pdf_fonts(pdf_bytes: 'bytes') -> 'list[FontAudit]'
+```
+
+List the fonts used by `pdf_bytes` and whether each one is embedded.
+
 ## Service
 
 ### `BaseReportService`

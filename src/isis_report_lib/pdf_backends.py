@@ -44,6 +44,10 @@ def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
 
 
 def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
+    if options.get("pdf_ua"):
+        raise ValueError("WeasyPrint backend does not support PDF/UA")
+    if options.get("metadata"):
+        raise ValueError("WeasyPrint backend does not support PDF metadata overrides")
     for key in ("page_ranges", "scale", "timeout"):
         if key in options and options.get(key) is not None:
             raise ValueError(f"WeasyPrint backend does not support PDF option {key!r}")

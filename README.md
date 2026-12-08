@@ -281,10 +281,14 @@ generate_pdf(
 | `page_ranges` | all pages | e.g. `"1-3,5"` |
 | `width` / `height` | A4 | Both required; override `format`/`meta.page.size` |
 | `timeout` | Playwright default | Milliseconds; applies to the HTML load and PDF render |
+| `pdf_ua` | `false` | Tagged PDF + Info/XMP + PDF/UA catalog markers; Chromium only; disables header/footer |
+| `metadata` | from `meta` | PDF Info overrides: `title`, `author`, `subject`, `keywords`, `language`, `creator` |
 
 Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` (`pt` → "Impresso em / Página X de Y").
 
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.
+
+`pdf_ua=True` writes `/Lang`, `/MarkInfo`, `/ViewerPreferences`, an XMP packet with `pdfuaid:part=1` and forces `tagged=True`; it disables Chromium's page header/footer because that content is not tagged. It adds the PDF/UA markers, **not a certification**: validate with veraPDF before claiming conformance. When `pdf_ua` or `metadata` is used, metadata defaults come from `meta.title`, `meta.company` (author), `meta.sub_title` (subject) and `meta.locale` (language); the `metadata` option overrides them. `audit_pdf_fonts(pdf_bytes)` lists every font and whether it is embedded.
 
 ### PDF backends
 
