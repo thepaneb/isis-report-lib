@@ -474,7 +474,7 @@ async def get_pdf_from_html(
     ``format``), ``timeout`` (milliseconds, applied to the content load and PDF
     rendering), ``outline`` (clickable PDF outline; implies ``tagged``),
     ``tagged`` (accessible tagged PDF), ``pdf_ua`` (tagged PDF + Info/XMP and
-    PDF/UA catalog markers; Chromium only), ``pdf_a`` (``"2b"``/``"3b"`` ICC
+    PDF/UA catalog markers; Chromium only), ``pdf_a`` (``"2b"``/``"3b"``/``"4f"`` ICC
     output intent and ``pdfaid`` XMP; Chromium only), ``attachments`` (embedded
     files; PDF/A-2b rejects them), ``encryption`` (AES-256 with user/owner
     passwords and permissions; conflicts with PDF/A/UA), ``metadata`` (PDF Info
@@ -507,9 +507,13 @@ async def get_pdf_from_html(
     pdf_a = options.pop("pdf_a", None)
     attachments = options.pop("attachments", None)
     encryption = options.pop("encryption", None)
-    if pdf_a not in (None, "2b", "3b"):
-        raise ValueError("Unsupported PDF/A conformance (expected '2b' or '3b')")
+    if pdf_a not in (None, "2b", "3b", "4f"):
+        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b' or '4f')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
+    if pdf_a == "4f" and pdf_ua:
+        raise ValueError("PDF/A-4f cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+    if pdf_a == "4f" and not attachments:
+        raise ValueError("PDF/A-4f requires at least one embedded file")
     if encryption and (pdf_ua or pdf_a):
         raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
     if debug_dir is not None:

@@ -10,6 +10,8 @@ Chromium remains the default PDF engine (ADR-0001) and cannot emit PDF/A or
 PDF/UA. The Rust port already offers PDF/A-2b/3b, PDF/UA, embedded files and
 AES-256 encryption, and consumers ask for archival and protected exports.
 WeasyPrint is an experimental backend and cannot provide the same guarantees.
+PDF/A-4 is based on PDF 2.0; PDF/A-4f adds the embedded-files profile used by
+hybrid invoice formats.
 
 ## Decision
 
@@ -18,15 +20,18 @@ single ordered pass:
 
 1. Info/XMP metadata, `/Lang`, `/MarkInfo`, `/ViewerPreferences`.
 2. PDF/A output intent with the bundled unmodified `sRGB2014.icc` and
-   `pdfaid` XMP; PDF 1.7 header.
+   `pdfaid` XMP; PDF 1.7 header for 2b/3b, PDF 2.0 for 4f.
 3. Embedded files through `add_attachment`, also listed in `/AF`.
 4. AES-256 encryption with user/owner passwords and permission flags.
 
 Rules:
 
-- **PDF/A-2b rejects attachments**; PDF/A-3b accepts them. Regular PDFs accept
-  attachments too. Attachments are bytes from operator options, unique
-  non-empty names, explicit MIME type, 64 MiB aggregate cap; no paths or URLs.
+- **PDF/A-2b rejects attachments**; PDF/A-3b accepts them. **PDF/A-4f
+  requires at least one attachment**, uses PDF 2.0, writes `pdfaid:rev=2020`
+  and omits the deprecated Info dictionary. Regular PDFs accept attachments
+  too. Attachments are bytes from operator options, unique non-empty names,
+  explicit MIME type, 64 MiB aggregate cap; no paths or URLs.
+- **PDF/A-4f cannot be combined with PDF/UA-1** (PDF/UA-2 is not supported).
 - **Encryption conflicts with PDF/A and PDF/UA.** Fail closed instead of
   emitting a document that claims conformance it cannot keep.
 - **Encryption uses AES-256 (R6) only**, never RC4/AES-128. Passwords come from
@@ -37,7 +42,7 @@ Rules:
   applying metadata, attachments or encryption after signing invalidates it.
 - **WeasyPrint rejects** `pdf_ua`, `pdf_a`, `attachments`, `encryption` and
   `metadata`; these features remain Chromium-only.
-- PDF/A-4f, PDF/UA-2 and reading encrypted PDFs are out of scope.
+- PDF/A-4 base/4e, PDF/UA-2 and reading encrypted PDFs are out of scope.
 
 These are **markers, not certification**: validate with veraPDF before
 claiming conformance. AES-256 provides confidentiality only when the password
@@ -57,9 +62,11 @@ is handled out of band; it is not a digital signature.
 - Unit tests for Info/XMP, output intents, attachment round-trips, AES-256
   (`/V 5`, `/R 6`, `/CFM /AESV3`), permissions, owner override, every
   validation error and the conflict matrix.
-- Real Chromium e2e for PDF/UA, PDF/A-3b with an attachment, and AES-256.
+- Real Chromium e2e for PDF/UA, PDF/A-3b and PDF/A-4f with an attachment, and
+  AES-256.
 - An encrypted PDF can still be signed and verified; the reader decrypts it.
-- veraPDF remains the external conformance check.
+- veraPDF 1.30.4 passes the reference PDF/A-2b, PDF/A-3b, PDF/A-4f and PDF/UA-1
+  samples; it remains the external conformance check.
 
 ## Alternatives considered
 
