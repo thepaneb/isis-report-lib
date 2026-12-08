@@ -95,6 +95,18 @@ async def test_pdf_ua_metadata_and_font_audit():
 
 
 @needs_chromium
+async def test_pdf_metadata_without_pdf_ua():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(PAYLOAD, pdf_options={"metadata": {"keywords": "orders,q1"}})
+    metadata = PdfReader(io.BytesIO(pdf)).metadata
+    assert metadata.title == "Order"
+    assert metadata.keywords == "orders,q1"
+
+
+@needs_chromium
 async def test_agenerate_pdf_from_toon():
     pdf = await agenerate_pdf_from_toon("meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen")
     assert pdf.startswith(b"%PDF")
