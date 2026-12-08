@@ -128,6 +128,29 @@ async def test_pdf_a_3b_with_attachment():
 
 
 @needs_chromium
+async def test_pdf_a_4f_with_attachment():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={
+            "pdf_a": "4f",
+            "attachments": [{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}],
+        },
+    )
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-2.0")
+    assert root["/OutputIntents"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "pdfaid:part>4</pdfaid:part>" in xmp
+    assert "pdfaid:conformance>F</pdfaid:conformance>" in xmp
+    assert reader.attachments["data.xml"] == [b"<x/>"]
+
+
+@needs_chromium
 async def test_pdf_encryption_aes256():
     import io
 

@@ -202,7 +202,8 @@ keys: accepted from API/CLI arguments only, never from the payload.
 - PDF/A, PDF/UA and ICC output intents are **markers**, not certification:
   validate with veraPDF before claiming conformance. Attachments are bytes
   embedded from operator options (64 MiB aggregate cap); never read paths or
-  URLs.
+  URLs. PDF/A-2b rejects attachments, PDF/A-3b accepts them and PDF/A-4f
+  requires one, uses PDF 2.0 and cannot be combined with PDF/UA-1.
 - This is a tamper-evident **seal**, not Adobe PAdES: no CAs, no timestamps
   as trust anchors (`issued_at` is informational).
 
