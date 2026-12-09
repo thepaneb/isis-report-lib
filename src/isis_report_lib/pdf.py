@@ -507,11 +507,13 @@ async def get_pdf_from_html(
     pdf_a = options.pop("pdf_a", None)
     attachments = options.pop("attachments", None)
     encryption = options.pop("encryption", None)
-    if pdf_a not in (None, "2b", "3b", "4f"):
-        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b' or '4f')")
+    if pdf_a not in (None, "2b", "3b", "4", "4e", "4f"):
+        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b', '4', '4e' or '4f')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
-    if pdf_a == "4f" and pdf_ua:
-        raise ValueError("PDF/A-4f cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+    if pdf_a in ("4", "4e", "4f") and pdf_ua:
+        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+    if pdf_a == "4" and attachments:
+        raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
     if pdf_a == "4f" and not attachments:
         raise ValueError("PDF/A-4f requires at least one embedded file")
     if encryption and (pdf_ua or pdf_a):

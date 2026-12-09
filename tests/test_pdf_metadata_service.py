@@ -150,7 +150,7 @@ async def test_get_pdf_from_html_rejects_invalid_pdfa():
     from isis_report_lib.pdf import get_pdf_from_html
 
     with pytest.raises(ValueError, match="PDF/A conformance"):
-        await get_pdf_from_html("<html/>", pdf_a="4e")
+        await get_pdf_from_html("<html/>", pdf_a="4a")
 
 
 async def test_get_pdf_from_html_rejects_encryption_conflicts_before_rendering():
@@ -162,11 +162,13 @@ async def test_get_pdf_from_html_rejects_encryption_conflicts_before_rendering()
         await get_pdf_from_html("<html/>", pdf_ua=True, encryption={"user_password": "u"})
 
 
-async def test_get_pdf_from_html_rejects_pdfa4f_without_attachment_and_with_pdf_ua():
+async def test_get_pdf_from_html_rejects_pdfa4_conflicts():
     from isis_report_lib.pdf import get_pdf_from_html
 
     with pytest.raises(ValueError, match="requires at least one embedded file"):
         await get_pdf_from_html("<html/>", pdf_a="4f")
+    with pytest.raises(ValueError, match="PDF/A-compliant embedded files"):
+        await get_pdf_from_html("<html/>", pdf_a="4", attachments=[{"name": "a.txt", "data": b"x"}])
     with pytest.raises(ValueError, match="PDF/UA-1"):
         await get_pdf_from_html(
             "<html/>",

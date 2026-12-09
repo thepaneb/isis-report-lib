@@ -282,7 +282,7 @@ generate_pdf(
 | `width` / `height` | A4 | Both required; override `format`/`meta.page.size` |
 | `timeout` | Playwright default | Milliseconds; applies to the HTML load and PDF render |
 | `pdf_ua` | `false` | Tagged PDF + Info/XMP + PDF/UA catalog markers; Chromium only; disables header/footer |
-| `pdf_a` | none | `"2b"`, `"3b"` or `"4f"`: ICC output intent + `pdfaid` XMP; Chromium only; 2b rejects attachments, 4f requires one |
+| `pdf_a` | none | `"2b"`, `"3b"`, `"4"`, `"4e"` or `"4f"`: ICC output intent + `pdfaid` XMP; Chromium only; 2b rejects attachments, 4f requires one |
 | `attachments` | none | List of `{name, data, mime_type?, description?}`; PDF/A-3b/4f allow embedded files |
 | `encryption` | none | AES-256: `{user_password, owner_password?, permissions?}`; conflicts with PDF/A/PDF/UA |
 | `metadata` | from `meta` | PDF Info overrides: `title`, `author`, `subject`, `keywords`, `language`, `creator` |
@@ -293,7 +293,7 @@ PDF bookmarks are generated from the document headings by default (`outline=True
 
 `pdf_ua=True` writes `/Lang`, `/MarkInfo`, `/ViewerPreferences`, an XMP packet with `pdfuaid:part=1` and forces `tagged=True`; it disables Chromium's page header/footer because that content is not tagged. It adds the PDF/UA markers, **not a certification**: validate with veraPDF before claiming conformance. When `pdf_ua`, `pdf_a`, `encryption` or `metadata` is used, metadata defaults come from `meta.title`, `meta.company` (author), `meta.sub_title` (subject) and `meta.locale` (language); the `metadata` option overrides them. `audit_pdf_fonts(pdf_bytes)` lists every font and whether it is embedded.
 
-`pdf_a="2b"`, `"3b"` or `"4f"` adds the sRGB ICC output intent and `pdfaid` XMP. Attachments are embedded files passed as `{"name": "data.csv", "data": b"...", "mime_type": "text/csv"}`; **PDF/A-3b** accepts them, **PDF/A-2b** rejects them, and **PDF/A-4f** (PDF 2.0) requires at least one. PDF/A-4f omits the deprecated Info dictionary and cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported). These are markers, not certification: validate the output with veraPDF. Chromium only; WeasyPrint rejects these options.
+`pdf_a="2b"`, `"3b"`, `"4"`, `"4e"` or `"4f"` adds the sRGB ICC output intent and `pdfaid` XMP. Attachments are embedded files passed as `{"name": "data.csv", "data": b"...", "mime_type": "text/csv"}`; **PDF/A-3b** and **PDF/A-4e** accept them, **PDF/A-2b** rejects them, and **PDF/A-4f** (PDF 2.0) requires at least one. PDF/A-4 base only allows embedded files that are themselves PDF/A, so the library rejects arbitrary attachments there. Every PDF/A-4 variant is PDF 2.0, omits the deprecated Info dictionary and cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported). These are markers, not certification: validate the output with veraPDF. Chromium only; WeasyPrint rejects these options.
 
 `encryption={"user_password": "...", "owner_password": "...", "permissions": {"copy": False}}` encrypts the PDF with AES-256; permission names are `print`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble` and `print_high_quality`. Passwords come only from `pdf_options` (never the payload) and are never logged. Use a distinct `owner_password` when permissions matter; without one it defaults to the user password. Encryption cannot be combined with PDF/A or PDF/UA; sign after generating the encrypted bytes.
 
