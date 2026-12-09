@@ -11,10 +11,38 @@ from typing import Any
 
 from babel.core import Locale, UnknownLocaleError
 from babel.dates import format_date as _format_date
-from babel.numbers import NumberFormatError, format_decimal, format_percent, get_territory_currencies
-from babel.numbers import format_currency as _format_currency
+from babel.numbers import (
+    NumberFormatError,
+    format_currency,
+    format_decimal,
+    format_percent,
+    get_territory_currencies,
+    parse_pattern,
+)
 
 DEFAULT_LOCALE = "pt-BR"
+
+_INT_PATTERN = "#,##0"
+_FLOAT_PATTERN = "#,##0.00"
+_PERCENT_PATTERN = "#,##0.00%"
+
+
+@lru_cache(maxsize=32)
+def _locale(normalized_locale: str) -> Locale:
+    """Return the parsed Babel ``Locale`` (cached per normalized locale)."""
+    return Locale.parse(normalized_locale)
+
+
+@lru_cache(maxsize=8)
+def _number_pattern(pattern: str) -> Any:
+    """Parse a Babel number pattern once and reuse it for every cell."""
+    return parse_pattern(pattern)
+
+
+@lru_cache(maxsize=64)
+def _currency_pattern(normalized_locale: str) -> Any:
+    """Return the locale's standard currency pattern (parsed once)."""
+    return _locale(normalized_locale).currency_formats["standard"]
 
 
 @lru_cache(maxsize=32)
@@ -100,25 +128,26 @@ def format_value(
             color=options.get("spark_color", "#0A2F46"),
         )
     norm = normalize_locale(locale)
+    loc = _locale(norm)
     if format_mask == "int":
         try:
-            return format_decimal(int(value), format="#,##0", locale=norm)
+            return format_decimal(int(value), format=_number_pattern(_INT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "float":
         try:
-            return format_decimal(float(value), format="#,##0.00", locale=norm)
+            return format_decimal(float(value), format=_number_pattern(_FLOAT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "percent":
         try:
-            return format_percent(float(value), format="#,##0.00%", locale=norm)
+            return format_percent(float(value), format=_number_pattern(_PERCENT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "currency":
         code = currency or default_currency(norm)
         try:
-            return _format_currency(float(value), code, locale=norm)
+            return format_currency(float(value), code, format=_currency_pattern(norm), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "bool":
@@ -127,7 +156,7 @@ def format_value(
         return "Yes" if value else "No"
     if format_mask == "date":
         if isinstance(value, (datetime.date, datetime.datetime)):
-            return _format_date(value, locale=norm)
+            return _format_date(value, locale=loc)
         return str(value)
     return str(value)
 

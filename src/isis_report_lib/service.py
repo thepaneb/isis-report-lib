@@ -413,6 +413,7 @@ class TabularReportService(BaseReportService):
         self._printed_at: str | None = None
         self._meta_locale: str = "pt-BR"
         self._page: dict[str, Any] = {}
+        self._meta: dict[str, Any] = {}
         self._pdf_module = _pdf
 
     async def _fetch_data(self, payload: dict[str, Any]) -> Any:
@@ -423,6 +424,7 @@ class TabularReportService(BaseReportService):
         self._printed_at = meta.get("printed_at")
         self._meta_locale = meta.get("locale", "pt-BR")
         self._page = meta.get("page", {}) or {}
+        self._meta = meta
         return {"dataset": dataset, "layout": layout, "meta": meta}
 
     async def _render_html(self, data: dict[str, Any], payload: dict[str, Any]) -> str:
@@ -444,16 +446,38 @@ class TabularReportService(BaseReportService):
         from isis_report_lib.pdf_backends import resolve_backend
 
         options = dict(self._page_pdf_options())
+        backend = resolve_backend(self._pdf_options)
         # Print timestamp goes in the repeated page footer (right side); an
         # explicit footer_template always wins. WeasyPrint has no Playwright
-        # footer templates, so only set the Chromium default there.
-        if resolve_backend(self._pdf_options) != "weasyprint":
-            options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
+        # footer templates, so only set the Chromium default there. PDF/UA
+        # disables the Chromium header/footer because it is untagged content.
+        if backend != "weasyprint":
+            metadata = self._pdf_metadata()
+            if (
+                options.get("pdf_ua") or options.get("pdf_a") or options.get("encryption") or options.get("metadata") is not None
+            ) and metadata:
+                existing = options.get("metadata")
+                if existing is not None and not isinstance(existing, dict):
+                    raise ValueError("PDF metadata must be an object")
+                options["metadata"] = {**metadata, **(existing or {})}
+            if not options.get("pdf_ua"):
+                options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
         else:
             label = "Impresso em" if (self._meta_locale or "").lower().startswith("pt") else "Printed on"
             if self._printed_at:
                 options.setdefault("weasyprint_footer_left", f"{label} {self._printed_at}")
         return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, debug_dir=self._debug_dir, **options)
+
+    def _pdf_metadata(self) -> dict[str, str]:
+        """Default PDF Info metadata derived from the report's ``meta``."""
+        values = {
+            "title": self._meta.get("title"),
+            "author": self._meta.get("company"),
+            "subject": self._meta.get("sub_title"),
+            "language": self._meta.get("locale"),
+            "creator": "isis-report-lib",
+        }
+        return {key: value for key, value in values.items() if isinstance(value, str) and value}
 
     def _page_pdf_options(self) -> dict[str, Any]:
         """Translate ``meta.page`` to ``page.pdf`` kwargs; explicit ``pdf_options`` win."""

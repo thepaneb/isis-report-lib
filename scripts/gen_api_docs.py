@@ -30,6 +30,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Formatting", "isis_report_lib.formatting"),
     ("Exports (XLSX/CSV)", "isis_report_lib.export"),
     ("Signing", "isis_report_lib.signing"),
+    ("PDF metadata", "isis_report_lib.pdf_metadata"),
     ("Service", "isis_report_lib.service"),
     ("`.toon` parser", "isis_report_lib.toon"),
     ("Crosstab", "isis_report_lib.crosstab"),
