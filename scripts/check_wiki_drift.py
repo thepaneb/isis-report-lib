@@ -113,6 +113,7 @@ WIKI_REQUIRED: dict[str, tuple[str, ...]] = {
         "generate_many",
         "sign_pdf",
         "audit_pdf_fonts",
+        "decrypt_pdf",
     ),
     "FAQ.md": ("[pdf]", "jsonl", "debug"),
 }

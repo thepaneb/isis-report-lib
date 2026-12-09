@@ -199,6 +199,10 @@ keys: accepted from API/CLI arguments only, never from the payload.
   user password when omitted) and fails closed when combined with PDF/A or
   PDF/UA. Apply encryption **before** `sign_pdf`, so the seal covers the
   encrypted bytes.
+- Reading encrypted PDFs (`decrypt_pdf`, `audit_pdf_fonts(password=...)`)
+  follows the same password rule: a wrong or missing password raises a generic
+  `ValueError` that never echoes it, and decrypted bytes are unprotected output
+  the caller must handle.
 - PDF/A, PDF/UA and ICC output intents are **markers**, not certification:
   validate with veraPDF before claiming conformance. Attachments are bytes
   embedded from operator options (64 MiB aggregate cap); never read paths or
