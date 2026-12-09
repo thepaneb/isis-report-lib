@@ -107,14 +107,53 @@ def test_apply_pdf_metadata_pdfa4f_header_xmp_and_attachment():
     assert "/Info" not in reader.trailer
 
 
+@pytest.mark.parametrize(("pdf_a", "conformance"), [("4", None), ("4e", "E")])
+def test_apply_pdf_metadata_pdfa4_variants_header_and_xmp(pdf_a, conformance):
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a=pdf_a)
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-2.0")
+    assert root["/OutputIntents"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>4</pdfaid:part>" in xmp
+    assert "<pdfaid:rev>2020</pdfaid:rev>" in xmp
+    if conformance is None:
+        assert "pdfaid:conformance" not in xmp
+    else:
+        assert f"<pdfaid:conformance>{conformance}</pdfaid:conformance>" in xmp
+    assert "/Info" not in reader.trailer
+
+
+def test_apply_pdf_metadata_pdfa4e_allows_attachments():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Engineering", "language": "en-US"},
+        pdf_a="4e",
+        attachments=[{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}],
+    )
+    assert _reader(pdf).attachments["data.xml"] == [b"<x/>"]
+
+
+def test_apply_pdf_metadata_pdfa4_rejects_arbitrary_attachments():
+    with pytest.raises(ValueError, match="PDF/A-compliant embedded files"):
+        apply_pdf_metadata(
+            FIXTURE.read_bytes(),
+            {"title": "Archive"},
+            pdf_a="4",
+            attachments=[{"name": "data.xml", "data": b"<x/>"}],
+        )
+
+
 def test_apply_pdf_metadata_pdfa4f_requires_attachment():
     with pytest.raises(ValueError, match="requires at least one embedded file"):
         apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4f")
 
 
-def test_apply_pdf_metadata_pdfa4f_rejects_pdf_ua():
+@pytest.mark.parametrize("pdf_a", ["4", "4e", "4f"])
+def test_apply_pdf_metadata_pdfa4_rejects_pdf_ua(pdf_a):
+    attachments = [{"name": "a.xml", "data": b"<x/>"}] if pdf_a == "4f" else None
     with pytest.raises(ValueError, match="PDF/UA-1"):
-        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4f", pdf_ua=True)
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a=pdf_a, pdf_ua=True, attachments=attachments)
 
 
 def test_apply_pdf_metadata_pdfa3b_attachment_round_trip():
@@ -167,7 +206,7 @@ def test_apply_pdf_metadata_rejects_invalid_attachments(attachments, message):
 
 def test_apply_pdf_metadata_rejects_invalid_pdfa():
     with pytest.raises(ValueError, match="PDF/A conformance"):
-        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4e")
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4a")
 
 
 def test_apply_pdf_metadata_encrypts_aes256_and_permissions():

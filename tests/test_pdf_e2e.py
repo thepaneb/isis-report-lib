@@ -127,27 +127,33 @@ async def test_pdf_a_3b_with_attachment():
     assert reader.attachments["data.csv"] == [b"a,b\n1,2\n"]
 
 
+@pytest.mark.parametrize(
+    ("pdf_a", "conformance"),
+    [("4", None), ("4e", "E"), ("4f", "F")],
+)
 @needs_chromium
-async def test_pdf_a_4f_with_attachment():
+async def test_pdf_a_4_variants(pdf_a, conformance):
     import io
 
     from pypdf import PdfReader
 
-    pdf = await agenerate_pdf(
-        PAYLOAD,
-        pdf_options={
-            "pdf_a": "4f",
-            "attachments": [{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}],
-        },
-    )
+    options = {"pdf_a": pdf_a}
+    if pdf_a == "4f":
+        options["attachments"] = [{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}]
+    pdf = await agenerate_pdf(PAYLOAD, pdf_options=options)
     reader = PdfReader(io.BytesIO(pdf))
     root = reader.trailer["/Root"]
     assert pdf.startswith(b"%PDF-2.0")
     assert root["/OutputIntents"]
     xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
     assert "pdfaid:part>4</pdfaid:part>" in xmp
-    assert "pdfaid:conformance>F</pdfaid:conformance>" in xmp
-    assert reader.attachments["data.xml"] == [b"<x/>"]
+    assert "pdfaid:rev>2020</pdfaid:rev>" in xmp
+    if conformance is None:
+        assert "pdfaid:conformance" not in xmp
+    else:
+        assert f"pdfaid:conformance>{conformance}</pdfaid:conformance>" in xmp
+    if pdf_a == "4f":
+        assert reader.attachments["data.xml"] == [b"<x/>"]
 
 
 @needs_chromium

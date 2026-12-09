@@ -15,7 +15,8 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 _METADATA_KEYS = {"title", "author", "subject", "keywords", "language", "creator"}
-_PDF_A_VALUES = {"2b", "3b", "4f"}
+_PDF_A_VALUES = {"2b", "3b", "4", "4e", "4f"}
+_PDF_A4_VALUES = {"4", "4e", "4f"}
 _MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024
 _MAX_PASSWORD_BYTES = 127
 _PERMISSION_NAMES = {
@@ -74,10 +75,14 @@ def _xmp(metadata: dict[str, str], pdf_ua: bool, pdf_a: str | None) -> bytes:
         part, conformance = {
             "2b": ("2", "B"),
             "3b": ("3", "B"),
+            "4": ("4", None),
+            "4e": ("4", "E"),
             "4f": ("4", "F"),
         }[pdf_a]
-        pdfa = f"   <pdfaid:part>{part}</pdfaid:part>\n   <pdfaid:conformance>{conformance}</pdfaid:conformance>\n"
-        if pdf_a == "4f":
+        pdfa = f"   <pdfaid:part>{part}</pdfaid:part>\n"
+        if conformance:
+            pdfa += f"   <pdfaid:conformance>{conformance}</pdfaid:conformance>\n"
+        if part == "4":
             pdfa += "   <pdfaid:rev>2020</pdfaid:rev>\n"
     packet = f"""<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
@@ -212,24 +217,27 @@ def apply_pdf_metadata(
     ``metadata`` keys: ``title``, ``author``, ``subject``, ``keywords``,
     ``language`` and ``creator``. With ``pdf_ua=True`` the catalog gets
     ``/Lang``, ``/MarkInfo``, ``/ViewerPreferences`` and an XMP packet with the
-    ``pdfuaid`` marker. ``pdf_a`` accepts ``"2b"``, ``"3b"`` or ``"4f"`` and
-    adds the ICC output intent plus ``pdfaid`` XMP. Attachments are embedded
-    files; PDF/A-2b rejects them, PDF/A-3b and PDF/A-4f accept them.
-    ``encryption`` accepts ``user_password``, ``owner_password`` and a
-    ``permissions`` mapping; it uses AES-256 and cannot be combined with PDF/A
-    or PDF/UA. PDF/A-4f cannot be combined with PDF/UA-1.
+    ``pdfuaid`` marker. ``pdf_a`` accepts ``"2b"``, ``"3b"``, ``"4"``, ``"4e"``
+    or ``"4f"`` and adds the ICC output intent plus ``pdfaid`` XMP. Attachments
+    are embedded files; PDF/A-2b rejects them, PDF/A-3b and PDF/A-4 accept
+    them, PDF/A-4f requires one. ``encryption`` accepts ``user_password``,
+    ``owner_password`` and a ``permissions`` mapping; it uses AES-256 and
+    cannot be combined with PDF/A or PDF/UA. PDF/A-4 cannot be combined with
+    PDF/UA-1.
     """
     if not isinstance(pdf_ua, bool):
         raise ValueError("PDF/UA flag must be a boolean")
     if pdf_a is not None and pdf_a not in _PDF_A_VALUES:
-        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b' or '4f')")
-    if pdf_a == "4f" and pdf_ua:
-        raise ValueError("PDF/A-4f cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b', '4', '4e' or '4f')")
+    if pdf_a in _PDF_A4_VALUES and pdf_ua:
+        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
     encryption_spec = _normalize_encryption(encryption)
     if pdf_a == "2b" and attachment_specs:
         raise ValueError("PDF/A-2b does not allow embedded files; use PDF/A-3b")
+    if pdf_a == "4" and attachment_specs:
+        raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
     if pdf_a == "4f" and not attachment_specs:
         raise ValueError("PDF/A-4f requires at least one embedded file")
     if encryption_spec and (pdf_a or pdf_ua):
@@ -251,9 +259,9 @@ def apply_pdf_metadata(
     ):
         if key in values:
             info[name] = values[key]
-    if info and pdf_a != "4f":
+    if info and pdf_a not in _PDF_A4_VALUES:
         writer.add_metadata(info)
-    if pdf_a == "4f":
+    if pdf_a in _PDF_A4_VALUES:
         # PDF/A-4 forbids the Info dictionary without a catalog PieceInfo.
         writer.metadata = None
 
@@ -271,7 +279,7 @@ def apply_pdf_metadata(
         viewer[NameObject("/DisplayDocTitle")] = BooleanObject(True)
         root[NameObject("/ViewerPreferences")] = viewer
     if pdf_a:
-        writer.pdf_header = "%PDF-2.0" if pdf_a == "4f" else "%PDF-1.7"
+        writer.pdf_header = "%PDF-2.0" if pdf_a in _PDF_A4_VALUES else "%PDF-1.7"
         if "/Lang" not in root and "language" not in values:
             root[NameObject("/Lang")] = TextStringObject("en-US")
         _add_output_intent(writer)
