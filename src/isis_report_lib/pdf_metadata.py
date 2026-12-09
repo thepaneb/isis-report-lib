@@ -1,8 +1,9 @@
-"""Optional PDF metadata, PDF/UA markers and font audit (pypdf).
+"""Optional PDF metadata, compliance markers, encryption and font audit (pypdf).
 
 The Chromium backend writes the visual PDF; this module post-processes it with
-Info/XMP metadata and the PDF/UA catalog markers. It does not certify
-conformance: run veraPDF (or another validator) before claiming PDF/UA.
+Info/XMP metadata, PDF/UA catalog markers, PDF/A output intents, attachments and
+AES-256 encryption, and reads encrypted PDFs for auditing. It does not certify
+conformance: run veraPDF (or another validator) before claiming PDF/UA or PDF/A.
 """
 
 from __future__ import annotations
@@ -347,10 +348,50 @@ def _font_is_embedded(font: Any) -> bool:
     return False
 
 
-def audit_pdf_fonts(pdf_bytes: bytes) -> list[FontAudit]:
-    """List the fonts used by ``pdf_bytes`` and whether each one is embedded."""
+def _open_pdf_reader(pdf_bytes: bytes, password: str | None) -> tuple[Any, bool]:
+    """Return ``(reader, was_encrypted)`` for ``pdf_bytes``, decrypting when needed."""
+    if password is not None and not isinstance(password, str):
+        raise ValueError("PDF password must be a string")
     pypdf = _pypdf()
     reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    if not reader.is_encrypted:
+        return reader, False
+    if password is None:
+        # Permission-only PDFs open with the empty user password; anything else
+        # needs an explicit password.
+        if reader.decrypt(""):
+            return reader, True
+        raise ValueError("PDF is encrypted; pass password= to read it")
+    if not reader.decrypt(password):
+        raise ValueError("Incorrect PDF password")
+    return reader, True
+
+
+def decrypt_pdf(pdf_bytes: bytes, password: str = "") -> bytes:
+    """Return an unencrypted copy of ``pdf_bytes``.
+
+    ``password`` may be the user or owner password; the empty default works for
+    PDFs that only restrict permissions. Unencrypted input is returned
+    unchanged. The returned bytes are no longer protected, and the password is
+    never included in errors or logs.
+    """
+    reader, was_encrypted = _open_pdf_reader(pdf_bytes, password)
+    if not was_encrypted:
+        return pdf_bytes
+    pypdf = _pypdf()
+    writer = pypdf.PdfWriter(clone_from=reader)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def audit_pdf_fonts(pdf_bytes: bytes, *, password: str | None = None) -> list[FontAudit]:
+    """List the fonts used by ``pdf_bytes`` and whether each one is embedded.
+
+    Encrypted PDFs are decrypted in memory with ``password`` (user or owner);
+    permission-only PDFs open without one. The password is never logged.
+    """
+    reader, _ = _open_pdf_reader(pdf_bytes, password)
     seen: dict[tuple[str, str], FontAudit] = {}
     for page in reader.pages:
         resources = page.get("/Resources")

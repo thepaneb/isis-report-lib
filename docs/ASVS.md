@@ -47,7 +47,7 @@ intent with documented limits), **N/A** (no such surface in this project).
 
 | Req | Lvl | Verdict | Evidence |
 |---|---|---|---|
-| 6.2.1 | L1L2 | Pass | `verify_pdf` fails closed to `invalid` (no decryption in the verify path) |
+| 6.2.1 | L1L2 | Pass | `verify_pdf` fails closed to `invalid`; `decrypt_pdf`/`audit_pdf_fonts` raise a generic `ValueError` on a missing/wrong password and never echo it |
 | 6.2.2 | L2L3 | Pass | HMAC-SHA256, Ed25519 and AES-256 PDF encryption via `cryptography`/`pypdf`; no custom crypto (`signing.py`, `pdf_metadata.py`) |
 | 6.2.3/6.2.4/6.2.6 | L1L2 | Pass | AES-256 (R6) PDF encryption via `pypdf`/`cryptography`; per-object random IVs from `secrets.token_bytes`, no library-selectable cipher |
 | 6.2.5 | — | N/A | encryption algorithm/mode is fixed by ISO 32000 (AES-256 R6); the library offers no weak cipher or ECB option |

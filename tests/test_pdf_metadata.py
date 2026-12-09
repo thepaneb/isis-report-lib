@@ -389,3 +389,74 @@ def test_audit_pdf_fonts_reports_embedded_fonts():
     assert all(isinstance(font, FontAudit) for font in fonts)
     assert all(font.embedded for font in fonts)
     assert any("Arial" in font.name for font in fonts)
+
+
+def test_decrypt_pdf_round_trip_with_user_and_owner_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "secret", "owner_password": "owner"},
+    )
+    for password in ("secret", "owner"):
+        reader = _reader(decrypt_pdf(encrypted, password))
+        assert not reader.is_encrypted
+        assert reader.metadata.title == _reader(FIXTURE.read_bytes()).metadata.title
+        assert reader.pages
+
+
+def test_decrypt_pdf_rejects_missing_and_wrong_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="Incorrect PDF password"):
+        decrypt_pdf(encrypted)
+    with pytest.raises(ValueError, match="Incorrect PDF password") as excinfo:
+        decrypt_pdf(encrypted, "wrong-password")
+    assert "wrong-password" not in str(excinfo.value)
+
+
+def test_decrypt_pdf_opens_permission_only_documents_without_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"owner_password": "owner", "permissions": {"copy": False}},
+    )
+    assert not _reader(decrypt_pdf(encrypted)).is_encrypted
+
+
+def test_decrypt_pdf_returns_unencrypted_input_unchanged():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    pdf = FIXTURE.read_bytes()
+    assert decrypt_pdf(pdf) == pdf
+
+
+def test_decrypt_pdf_rejects_non_string_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="must be a string"):
+        decrypt_pdf(encrypted, b"secret")  # type: ignore[arg-type]
+
+
+def test_audit_pdf_fonts_reads_encrypted_pdfs_with_password():
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="encrypted; pass password"):
+        audit_pdf_fonts(encrypted)
+    assert audit_pdf_fonts(encrypted, password="secret") == audit_pdf_fonts(FIXTURE.read_bytes())  # noqa: S106
+
+
+def test_audit_pdf_fonts_opens_permission_only_documents_without_password():
+    encrypted = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"owner_password": "owner", "permissions": {"copy": False}},
+    )
+    assert audit_pdf_fonts(encrypted) == audit_pdf_fonts(FIXTURE.read_bytes())
+
+
+def test_audit_pdf_fonts_rejects_wrong_password():
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="Incorrect PDF password"):
+        audit_pdf_fonts(encrypted, password="wrong")  # noqa: S106

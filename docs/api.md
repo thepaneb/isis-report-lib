@@ -573,10 +573,26 @@ One embedded font found in a PDF.
 ### `audit_pdf_fonts`
 
 ```python
-def audit_pdf_fonts(pdf_bytes: 'bytes') -> 'list[FontAudit]'
+def audit_pdf_fonts(pdf_bytes: 'bytes', *, password: 'str | None' = None) -> 'list[FontAudit]'
 ```
 
 List the fonts used by `pdf_bytes` and whether each one is embedded.
+
+Encrypted PDFs are decrypted in memory with `password` (user or owner);
+permission-only PDFs open without one. The password is never logged.
+
+### `decrypt_pdf`
+
+```python
+def decrypt_pdf(pdf_bytes: 'bytes', password: 'str' = '') -> 'bytes'
+```
+
+Return an unencrypted copy of `pdf_bytes`.
+
+`password` may be the user or owner password; the empty default works for
+PDFs that only restrict permissions. Unencrypted input is returned
+unchanged. The returned bytes are no longer protected, and the password is
+never included in errors or logs.
 
 ## Service
 

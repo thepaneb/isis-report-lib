@@ -17,6 +17,7 @@ release last.
 - PDF metadata and PDF/UA markers: `pdf_options={"pdf_ua": True}` writes Info/XMP, `/Lang`, `/MarkInfo`, `/ViewerPreferences` and `pdfuaid` (Chromium only, header/footer disabled); `metadata` overrides the Info fields and `audit_pdf_fonts` reports whether fonts are embedded
 - PDF/A-2b/3b/4 output intents and attachments: `pdf_a="2b"|"3b"|"4"|"4e"|"4f"` adds the sRGB ICC profile and `pdfaid` XMP; `attachments=[{name,data,mime_type}]` embeds files (3b/4e allow, 2b rejects, 4f requires one; 4 base rejects arbitrary embedded files; all PDF/A-4 variants are PDF 2.0 without the Info dictionary)
 - AES-256 PDF encryption with user/owner passwords and permission flags via `pdf_options`; fail-closed with PDF/A/PDF/UA, passwords redacted from logs
+- Encrypted-PDF reading: `decrypt_pdf(pdf_bytes, password)` returns an unprotected copy and `audit_pdf_fonts(..., password=...)` decrypts in memory; wrong or missing passwords raise a generic `ValueError` that never echoes the password
 - Advisory WeasyPrint CI job (Ubuntu Pango/HarfBuzz, Windows MSYS2 Pango, macOS Homebrew) runs the backend integration tests and text parity; visual parity stays local because PyMuPDF is AGPL-3.0; the job is not part of `gate`
 - Docs/wiki drift check: `scripts/check_wiki_drift.py` validates a curated fact list and a manual/weekly workflow reports gaps
 - Property-based tests (Hypothesis) for formatting, layout totals/order, TOON parsing, HTML escaping and `verify_pdf`; run in the normal CI suite
