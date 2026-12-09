@@ -72,6 +72,107 @@ async def test_pdf_options_accepted_by_chromium():
 
 
 @needs_chromium
+async def test_pdf_ua_metadata_and_font_audit():
+    import io
+
+    from pypdf import PdfReader
+
+    from isis_report_lib import audit_pdf_fonts
+
+    payload = {**PAYLOAD, "meta": {**PAYLOAD["meta"], "company": "ACME", "locale": "en-US"}}
+    pdf = await agenerate_pdf(payload, pdf_options={"pdf_ua": True})
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-1.7")
+    assert root["/Lang"] == "en-US"
+    assert bool(root["/MarkInfo"]["/Marked"]) is True
+    assert bool(root["/ViewerPreferences"]["/DisplayDocTitle"]) is True
+    assert reader.metadata.title == "Order"
+    assert reader.metadata.author == "ACME"
+    assert "pdfuaid:part" in root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert audit_pdf_fonts(pdf)
+    assert all(font.embedded for font in audit_pdf_fonts(pdf))
+
+
+@needs_chromium
+async def test_pdf_metadata_without_pdf_ua():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(PAYLOAD, pdf_options={"metadata": {"keywords": "orders,q1"}})
+    metadata = PdfReader(io.BytesIO(pdf)).metadata
+    assert metadata.title == "Order"
+    assert metadata.keywords == "orders,q1"
+
+
+@needs_chromium
+async def test_pdf_a_3b_with_attachment():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={
+            "pdf_a": "3b",
+            "attachments": [{"name": "data.csv", "data": b"a,b\n1,2\n", "mime_type": "text/csv"}],
+        },
+    )
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-1.7")
+    assert root["/OutputIntents"]
+    assert "pdfaid:part>3</pdfaid:part>" in root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert reader.attachments["data.csv"] == [b"a,b\n1,2\n"]
+
+
+@pytest.mark.parametrize(
+    ("pdf_a", "conformance"),
+    [("4", None), ("4e", "E"), ("4f", "F")],
+)
+@needs_chromium
+async def test_pdf_a_4_variants(pdf_a, conformance):
+    import io
+
+    from pypdf import PdfReader
+
+    options = {"pdf_a": pdf_a}
+    if pdf_a == "4f":
+        options["attachments"] = [{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}]
+    pdf = await agenerate_pdf(PAYLOAD, pdf_options=options)
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-2.0")
+    assert root["/OutputIntents"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "pdfaid:part>4</pdfaid:part>" in xmp
+    assert "pdfaid:rev>2020</pdfaid:rev>" in xmp
+    if conformance is None:
+        assert "pdfaid:conformance" not in xmp
+    else:
+        assert f"pdfaid:conformance>{conformance}</pdfaid:conformance>" in xmp
+    if pdf_a == "4f":
+        assert reader.attachments["data.xml"] == [b"<x/>"]
+
+
+@needs_chromium
+async def test_pdf_encryption_aes256():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(
+        PAYLOAD,
+        pdf_options={"encryption": {"user_password": "user", "owner_password": "owner", "permissions": {"copy": False}}},
+    )
+    reader = PdfReader(io.BytesIO(pdf))
+    assert reader.is_encrypted
+    assert reader.decrypt("user") == 1
+    assert reader.metadata.title == "Order"
+
+
+@needs_chromium
 async def test_agenerate_pdf_from_toon():
     pdf = await agenerate_pdf_from_toon("meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen")
     assert pdf.startswith(b"%PDF")

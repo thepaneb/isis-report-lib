@@ -47,13 +47,16 @@ intent with documented limits), **N/A** (no such surface in this project).
 
 | Req | Lvl | Verdict | Evidence |
 |---|---|---|---|
-| 6.2.1 | L1L2 | Pass | Verification fails closed to `invalid` (no padding-oracle class: nothing is decrypted) |
-| 6.2.2 | L2L3 | Pass | Only stdlib HMAC-SHA256 and `cryptography` Ed25519; no custom crypto (`signing.py`) |
+| 6.2.1 | L1L2 | Pass | `verify_pdf` fails closed to `invalid`; `decrypt_pdf`/`audit_pdf_fonts` raise a generic `ValueError` on a missing/wrong password and never echo it |
+| 6.2.2 | L2L3 | Pass | HMAC-SHA256, Ed25519 and AES-256 PDF encryption via `cryptography`/`pypdf`; no custom crypto (`signing.py`, `pdf_metadata.py`) |
+| 6.2.3/6.2.4/6.2.6 | L1L2 | Pass | AES-256 (R6) PDF encryption via `pypdf`/`cryptography`; per-object random IVs from `secrets.token_bytes`, no library-selectable cipher |
+| 6.2.5 | — | N/A | encryption algorithm/mode is fixed by ISO 32000 (AES-256 R6); the library offers no weak cipher or ECB option |
 | 6.2.7 | L2 | Pass | Envelope (hash + metadata incl. `key_id`) is signed; tampering breaks verification |
 | 6.2.8 | L2 | Pass | `hmac.compare_digest` for HMAC; Ed25519 verify is constant-time in `cryptography` |
 | 6.3.1 | L1L2 | Pass | `secrets.token_bytes` for HMAC keys; keygen/sign enforce ≥32 bytes, while `verify_pdf` accepts legacy short keys with a rotation warning |
-| 6.4.1/6.4.2 | L2L3 | Partial | Library never persists keys and never logs them; rotation is supported in-library via `key_id`-selected keyrings (`verify_pdf` mapping/list, repeatable CLI `--key-file`); vault/HSM storage stays the deployer's duty |
-| V6.1.x/6.2.3–6.2.6 | — | N/A | no at-rest PII encryption, cipher modes, or nonces in scope (seal only, no confidentiality claim) |
+| 6.4.1/6.4.2 | L2L3 | Partial | Library never persists keys or PDF passwords and never logs them; rotation is supported in-library via `key_id`-selected keyrings (`verify_pdf` mapping/list, repeatable CLI `--key-file`); vault/HSM and password storage stay the deployer's duty |
+| V6.1.x | — | N/A | PDF encryption is opt-in output protection, not PII at-rest storage; key/password storage and rotation policy stay with the deployer |
+
 
 ## V7 — Error Handling and Logging
 

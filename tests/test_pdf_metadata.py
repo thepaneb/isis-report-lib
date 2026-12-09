@@ -1,0 +1,462 @@
+"""PDF metadata, PDF/UA markers and font audit tests."""
+
+import io
+from pathlib import Path
+
+import pytest
+
+from isis_report_lib.pdf_metadata import FontAudit, apply_pdf_metadata, audit_pdf_fonts
+
+FIXTURE = Path(__file__).resolve().parents[1] / "docs" / "assets" / "gallery" / "board-pack.pdf"
+
+
+def _reader(pdf: bytes):
+    from pypdf import PdfReader
+
+    return PdfReader(io.BytesIO(pdf))
+
+
+def test_apply_pdf_metadata_sets_info():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Board & Pack", "author": "ACME", "subject": "Quarterly", "keywords": "finance, q1", "language": "pt-BR"},
+    )
+    reader = _reader(pdf)
+    assert reader.metadata.title == "Board & Pack"
+    assert reader.metadata.author == "ACME"
+    assert reader.metadata.subject == "Quarterly"
+    assert reader.metadata.keywords == "finance, q1"
+
+
+def test_apply_pdf_metadata_sets_pdfua_markers():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Board Pack", "author": "ACME", "language": "pt-BR"},
+        pdf_ua=True,
+    )
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf[:8] == b"%PDF-1.7"
+    assert root["/Lang"] == "pt-BR"
+    assert bool(root["/MarkInfo"]["/Marked"]) is True
+    assert bool(root["/ViewerPreferences"]["/DisplayDocTitle"]) is True
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfuaid:part>1</pdfuaid:part>" in xmp
+    assert "<dc:title>" in xmp
+
+
+def test_apply_pdf_metadata_escapes_xmp():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "A & B <C>", "language": "en-US"}, pdf_ua=True)
+    xmp = _reader(pdf).trailer["/Root"]["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "A &amp; B &lt;C&gt;" in xmp
+
+
+def test_apply_pdf_metadata_noop_without_options():
+    pdf = FIXTURE.read_bytes()
+    assert apply_pdf_metadata(pdf) == pdf
+    assert apply_pdf_metadata(pdf, {"title": None}) == pdf
+
+
+def test_apply_pdf_metadata_pdfua_defaults_language():
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    out = io.BytesIO()
+    writer.write(out)
+    pdf = apply_pdf_metadata(out.getvalue(), {"title": "T"}, pdf_ua=True)
+    assert _reader(pdf).trailer["/Root"]["/Lang"] == "en-US"
+
+
+def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a="2b")
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf[:8] == b"%PDF-1.7"
+    intents = root["/OutputIntents"]
+    assert len(intents) == 1
+    intent = intents[0].get_object()
+    assert intent["/S"] == "/GTS_PDFA1"
+    assert intent["/DestOutputProfile"].get_object()["/N"] == 3
+    assert intent["/DestOutputProfile"].get_object().get_data().startswith(b"\x00\x00")
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert root["/Metadata"].get_object()["/Type"] == "/Metadata"
+    assert root["/Metadata"].get_object()["/Subtype"] == "/XML"
+    assert "<pdfaid:part>2</pdfaid:part>" in xmp
+    assert "<pdfaid:conformance>B</pdfaid:conformance>" in xmp
+    ids = reader.trailer["/ID"]
+    assert len(ids) == 2 and len(ids[0]) == 16 and ids[0] == ids[1]
+
+
+def test_apply_pdf_metadata_pdfa4f_header_xmp_and_attachment():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Archive", "language": "en-US"},
+        pdf_a="4f",
+        attachments=[{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}],
+    )
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-2.0")
+    assert root["/OutputIntents"]
+    assert reader.attachments["data.xml"] == [b"<x/>"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>4</pdfaid:part>" in xmp
+    assert "<pdfaid:conformance>F</pdfaid:conformance>" in xmp
+    assert "<pdfaid:rev>2020</pdfaid:rev>" in xmp
+    assert "/Info" not in reader.trailer
+
+
+@pytest.mark.parametrize(("pdf_a", "conformance"), [("4", None), ("4e", "E")])
+def test_apply_pdf_metadata_pdfa4_variants_header_and_xmp(pdf_a, conformance):
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a=pdf_a)
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-2.0")
+    assert root["/OutputIntents"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>4</pdfaid:part>" in xmp
+    assert "<pdfaid:rev>2020</pdfaid:rev>" in xmp
+    if conformance is None:
+        assert "pdfaid:conformance" not in xmp
+    else:
+        assert f"<pdfaid:conformance>{conformance}</pdfaid:conformance>" in xmp
+    assert "/Info" not in reader.trailer
+
+
+def test_apply_pdf_metadata_pdfa4e_allows_attachments():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Engineering", "language": "en-US"},
+        pdf_a="4e",
+        attachments=[{"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}],
+    )
+    assert _reader(pdf).attachments["data.xml"] == [b"<x/>"]
+
+
+def test_apply_pdf_metadata_pdfa4_rejects_arbitrary_attachments():
+    with pytest.raises(ValueError, match="PDF/A-compliant embedded files"):
+        apply_pdf_metadata(
+            FIXTURE.read_bytes(),
+            {"title": "Archive"},
+            pdf_a="4",
+            attachments=[{"name": "data.xml", "data": b"<x/>"}],
+        )
+
+
+def test_apply_pdf_metadata_pdfa4f_requires_attachment():
+    with pytest.raises(ValueError, match="requires at least one embedded file"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4f")
+
+
+@pytest.mark.parametrize("pdf_a", ["4", "4e", "4f"])
+def test_apply_pdf_metadata_pdfa4_rejects_pdf_ua(pdf_a):
+    attachments = [{"name": "a.xml", "data": b"<x/>"}] if pdf_a == "4f" else None
+    with pytest.raises(ValueError, match="PDF/UA-1"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a=pdf_a, pdf_ua=True, attachments=attachments)
+
+
+def test_apply_pdf_metadata_pdfa3b_attachment_round_trip():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Archive", "language": "en-US"},
+        pdf_a="3b",
+        attachments=[{"name": "data.csv", "data": b"a,b\n1,2\n", "mime_type": "text/csv", "description": "Source"}],
+    )
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert "/AF" in root
+    assert reader.attachments["data.csv"] == [b"a,b\n1,2\n"]
+    embedded = root["/Names"]["/EmbeddedFiles"]["/Names"][1].get_object()
+    assert embedded["/EF"]["/F"].get_object()["/Subtype"] == "/text/csv"
+    assert embedded["/F"] == "data.csv"
+    assert embedded["/UF"] == "data.csv"
+    assert embedded["/Desc"] == "Source"
+    assert embedded["/AFRelationship"] == "/Data"
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>3</pdfaid:part>" in xmp
+
+
+def test_apply_pdf_metadata_pdfa2b_rejects_attachments():
+    with pytest.raises(ValueError, match="PDF/A-2b"):
+        apply_pdf_metadata(
+            FIXTURE.read_bytes(),
+            {"title": "Archive"},
+            pdf_a="2b",
+            attachments=[{"name": "data.csv", "data": b"a,b\n"}],
+        )
+
+
+@pytest.mark.parametrize(
+    ("attachments", "message"),
+    [
+        ("not-a-list", "must be a list"),
+        ([{"name": "", "data": b"x"}], "name must be"),
+        ([{"name": "a.txt", "data": "x"}], "data must be bytes"),
+        ([{"name": "a.txt", "data": b"x", "mime_type": ""}], "mime_type"),
+        ([{"name": "a.txt", "data": b"x", "description": 1}], "description"),
+        ([{"name": "a.txt", "data": b"x"}, {"name": "a.txt", "data": b"y"}], "Duplicate"),
+        ([{"name": "a.txt", "data": b"x", "bad": 1}], "Unsupported"),
+    ],
+)
+def test_apply_pdf_metadata_rejects_invalid_attachments(attachments, message):
+    with pytest.raises(ValueError, match=message):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=attachments)
+
+
+def test_apply_pdf_metadata_rejects_invalid_pdfa():
+    with pytest.raises(ValueError, match="PDF/A conformance"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_a="4a")
+
+
+def test_apply_pdf_metadata_encrypts_aes256_and_permissions():
+    from pypdf.constants import UserAccessPermissions
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "user", "owner_password": "owner", "permissions": {"copy": False}},
+    )
+    reader = _reader(pdf)
+    assert pdf.startswith(b"%PDF-1.7")
+    assert reader.is_encrypted
+    encrypt = reader.trailer["/Encrypt"]
+    assert encrypt["/V"] == 5
+    assert encrypt["/R"] == 6
+    assert encrypt["/Length"] == 256
+    assert encrypt["/CF"]["/StdCF"]["/CFM"] == "/AESV3"
+    assert reader.decrypt("user") == 1
+    assert not (reader.user_access_permissions & UserAccessPermissions.EXTRACT)
+    assert reader.user_access_permissions & UserAccessPermissions.PRINT
+    assert _reader(pdf).decrypt("owner") == 2
+
+
+def test_apply_pdf_metadata_encryption_defaults_owner_to_user():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    assert _reader(pdf).decrypt("secret") == 2
+    assert not _reader(pdf).decrypt("")
+
+
+def test_apply_pdf_metadata_encryption_without_user_password():
+    from pypdf.constants import UserAccessPermissions
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"owner_password": "owner", "permissions": {"print": False}},
+    )
+    reader = _reader(pdf)
+    assert reader.decrypt("") == 1
+    assert not (reader.user_access_permissions & UserAccessPermissions.PRINT)
+
+
+def test_apply_pdf_metadata_encryption_disabling_print_disables_high_quality():
+    from pypdf.constants import UserAccessPermissions
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "u", "permissions": {"print": False, "print_high_quality": True}},
+    )
+    reader = _reader(pdf)
+    assert reader.decrypt("u")
+    assert not (reader.user_access_permissions & UserAccessPermissions.PRINT)
+    assert not (reader.user_access_permissions & UserAccessPermissions.PRINT_TO_REPRESENTATION)
+
+
+def test_encrypted_pdf_can_be_signed_and_verified():
+    from isis_report_lib.signing import generate_hmac_key, sign_pdf, verify_pdf
+
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    key = generate_hmac_key()
+    signed = sign_pdf(pdf, key)
+    assert verify_pdf(signed, key).valid
+    assert _reader(signed).decrypt("secret")
+
+
+def test_apply_pdf_metadata_rejects_encryption_conflicts():
+    with pytest.raises(ValueError, match="cannot be combined"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), pdf_a="2b", encryption={"user_password": "u"})
+    with pytest.raises(ValueError, match="cannot be combined"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), pdf_ua=True, encryption={"user_password": "u"})
+
+
+@pytest.mark.parametrize(
+    ("encryption", "message"),
+    [
+        ("nope", "must be an object"),
+        ({}, "requires a user or owner password"),
+        ({"user_password": 1}, "passwords must be strings"),
+        ({"user_password": "a\x00b"}, "NUL"),
+        ({"user_password": "x" * 129}, "limited to"),
+        ({"user_password": "é" * 64}, "limited to"),
+        ({"user_password": "u", "owner_password": ""}, "owner_password must not be empty"),
+        ({"user_password": "u", "bad": 1}, "Unsupported"),
+        ({"user_password": "u", "permissions": "print"}, "permissions must be an object"),
+        ({"user_password": "u", "permissions": {"copy": 1}}, "must be booleans"),
+        ({"user_password": "u", "permissions": {"bad": True}}, "Unsupported PDF permission"),
+    ],
+)
+def test_apply_pdf_metadata_rejects_invalid_encryption(encryption, message):
+    with pytest.raises(ValueError, match=message):
+        apply_pdf_metadata(FIXTURE.read_bytes(), encryption=encryption)
+
+
+def test_apply_pdf_metadata_pdfa_defaults_language():
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    out = io.BytesIO()
+    writer.write(out)
+    pdf = apply_pdf_metadata(out.getvalue(), {"title": "T"}, pdf_a="2b")
+    assert _reader(pdf).trailer["/Root"]["/Lang"] == "en-US"
+
+
+def test_apply_pdf_metadata_rejects_non_object_attachment():
+    with pytest.raises(ValueError, match="must be an object"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=["nope"])
+
+
+def test_apply_pdf_metadata_rejects_oversized_attachments(monkeypatch):
+    import isis_report_lib.pdf_metadata as metadata
+
+    monkeypatch.setattr(metadata, "_MAX_ATTACHMENT_BYTES", 1)
+    with pytest.raises(ValueError, match="exceed"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=[{"name": "a", "data": b"too large"}])
+
+
+def test_font_is_embedded_branches():
+    from pypdf.generic import DictionaryObject, NameObject
+
+    from isis_report_lib.pdf_metadata import _font_is_embedded
+
+    assert _font_is_embedded(DictionaryObject()) is False
+    assert _font_is_embedded(DictionaryObject({NameObject("/FontDescriptor"): DictionaryObject({})})) is False
+    assert (
+        _font_is_embedded(
+            DictionaryObject({NameObject("/FontDescriptor"): DictionaryObject({NameObject("/FontFile2"): DictionaryObject()})})
+        )
+        is True
+    )
+    descendants = DictionaryObject(
+        {
+            NameObject("/DescendantFonts"): [
+                DictionaryObject({NameObject("/FontDescriptor"): DictionaryObject({NameObject("/FontFile3"): DictionaryObject()})})
+            ]
+        }
+    )
+    assert _font_is_embedded(descendants) is True
+
+
+def test_audit_pdf_fonts_handles_missing_resources():
+    from pypdf import PdfWriter
+    from pypdf.generic import DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    writer.pages[0].pop("/Resources", None)
+    out = io.BytesIO()
+    writer.write(out)
+    assert audit_pdf_fonts(out.getvalue()) == []
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    writer.pages[0][NameObject("/Resources")] = DictionaryObject()
+    out = io.BytesIO()
+    writer.write(out)
+    assert audit_pdf_fonts(out.getvalue()) == []
+
+
+@pytest.mark.parametrize(
+    ("metadata", "message"),
+    [
+        ({"unknown": "x"}, "Unsupported PDF metadata"),
+        ({"title": 1}, "must be a string"),
+        ("title", "must be an object"),
+    ],
+)
+def test_apply_pdf_metadata_rejects_invalid(metadata, message):
+    with pytest.raises(ValueError, match=message):
+        apply_pdf_metadata(FIXTURE.read_bytes(), metadata)
+
+
+def test_apply_pdf_metadata_rejects_invalid_ua_flag():
+    with pytest.raises(ValueError, match="boolean"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, pdf_ua="yes")
+
+
+def test_audit_pdf_fonts_reports_embedded_fonts():
+    fonts = audit_pdf_fonts(FIXTURE.read_bytes())
+    assert fonts
+    assert all(isinstance(font, FontAudit) for font in fonts)
+    assert all(font.embedded for font in fonts)
+    assert any("Arial" in font.name for font in fonts)
+
+
+def test_decrypt_pdf_round_trip_with_user_and_owner_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "secret", "owner_password": "owner"},
+    )
+    for password in ("secret", "owner"):
+        reader = _reader(decrypt_pdf(encrypted, password))
+        assert not reader.is_encrypted
+        assert reader.metadata.title == _reader(FIXTURE.read_bytes()).metadata.title
+        assert reader.pages
+
+
+def test_decrypt_pdf_rejects_missing_and_wrong_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="Incorrect PDF password"):
+        decrypt_pdf(encrypted)
+    with pytest.raises(ValueError, match="Incorrect PDF password") as excinfo:
+        decrypt_pdf(encrypted, "wrong-password")
+    assert "wrong-password" not in str(excinfo.value)
+
+
+def test_decrypt_pdf_opens_permission_only_documents_without_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"owner_password": "owner", "permissions": {"copy": False}},
+    )
+    assert not _reader(decrypt_pdf(encrypted)).is_encrypted
+
+
+def test_decrypt_pdf_returns_unencrypted_input_unchanged():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    pdf = FIXTURE.read_bytes()
+    assert decrypt_pdf(pdf) == pdf
+
+
+def test_decrypt_pdf_rejects_non_string_password():
+    from isis_report_lib.pdf_metadata import decrypt_pdf
+
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="must be a string"):
+        decrypt_pdf(encrypted, b"secret")  # type: ignore[arg-type]
+
+
+def test_audit_pdf_fonts_reads_encrypted_pdfs_with_password():
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="encrypted; pass password"):
+        audit_pdf_fonts(encrypted)
+    assert audit_pdf_fonts(encrypted, password="secret") == audit_pdf_fonts(FIXTURE.read_bytes())  # noqa: S106
+
+
+def test_audit_pdf_fonts_opens_permission_only_documents_without_password():
+    encrypted = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"owner_password": "owner", "permissions": {"copy": False}},
+    )
+    assert audit_pdf_fonts(encrypted) == audit_pdf_fonts(FIXTURE.read_bytes())
+
+
+def test_audit_pdf_fonts_rejects_wrong_password():
+    encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
+    with pytest.raises(ValueError, match="Incorrect PDF password"):
+        audit_pdf_fonts(encrypted, password="wrong")  # noqa: S106

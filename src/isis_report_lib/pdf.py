@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 from isis_report_lib.logging_utils import get_logger, log_value
 from isis_report_lib.pdf_backends import render_weasyprint, resolve_backend
+from isis_report_lib.pdf_metadata import apply_pdf_metadata
 
 if TYPE_CHECKING:
     from playwright.async_api import Browser, BrowserContext, Playwright, Route
@@ -318,15 +319,28 @@ def _normalize_pdf_options(kwargs: dict[str, Any]) -> tuple[dict[str, Any], floa
         height = height.strip() if isinstance(height, str) else height
 
     outline = kwargs.get("outline", False)
+    pdf_ua = kwargs.get("pdf_ua", False)
+    if not isinstance(pdf_ua, bool):
+        raise ValueError("Invalid pdf_ua flag (expected a boolean)")
+    if pdf_ua:
+        if kwargs.get("footer_template") or kwargs.get("header_template"):
+            raise ValueError("PDF/UA does not support header/footer templates")
+        if kwargs.get("tagged") is False:
+            raise ValueError("PDF/UA requires tagged=True")
+        display_header_footer = False
+        tagged = True
+    else:
+        display_header_footer = kwargs.get("display_header_footer", True)
+        tagged = kwargs.get("tagged", outline)
     options: dict[str, Any] = {
-        "display_header_footer": kwargs.get("display_header_footer", True),
+        "display_header_footer": display_header_footer,
         "header_template": kwargs.get("header_template", ""),
         "footer_template": kwargs.get("footer_template", DEFAULT_FOOTER),
         "margin": kwargs.get("margin", DEFAULT_MARGIN),
         "landscape": kwargs.get("landscape", False),
         "outline": outline,
         # Chromium only emits the outline for a tagged document.
-        "tagged": kwargs.get("tagged", outline),
+        "tagged": tagged,
         "prefer_css_page_size": kwargs.get("prefer_css_page_size", False),
         "print_background": print_background,
     }
@@ -459,9 +473,15 @@ async def get_pdf_from_html(
     (e.g. ``"1-3,5"``), ``width``/``height`` (both required; they override
     ``format``), ``timeout`` (milliseconds, applied to the content load and PDF
     rendering), ``outline`` (clickable PDF outline; implies ``tagged``),
-    ``tagged`` (accessible tagged PDF), ``prefer_css_page_size`` (let CSS
-    ``@page`` win over ``format``) and ``backend`` (``chromium`` or
-    ``weasyprint``; default from ``ISIS_REPORT_PDF_BACKEND``, else Chromium).
+    ``tagged`` (accessible tagged PDF), ``pdf_ua`` (tagged PDF + Info/XMP and
+    PDF/UA catalog markers; Chromium only), ``pdf_a`` (``"2b"``/``"3b"``/``"4f"`` ICC
+    output intent and ``pdfaid`` XMP; Chromium only), ``attachments`` (embedded
+    files; PDF/A-2b rejects them), ``encryption`` (AES-256 with user/owner
+    passwords and permissions; conflicts with PDF/A/UA), ``metadata`` (PDF Info
+    overrides: ``title``, ``author``, ``subject``, ``keywords``, ``language``,
+    ``creator``), ``prefer_css_page_size`` (let CSS ``@page`` win over
+    ``format``) and ``backend`` (``chromium`` or ``weasyprint``; default from
+    ``ISIS_REPORT_PDF_BACKEND``, else Chromium).
 
     ``allowed_hosts`` allow-lists outbound http(s) hosts (bare hostnames);
     ``None`` (default) denies all network traffic at render time. The
@@ -482,16 +502,42 @@ async def get_pdf_from_html(
     options.pop("backend", None)
     if backend == "weasyprint":
         return await asyncio.to_thread(render_weasyprint, html, options, allowed_hosts, debug_dir)
+    metadata = options.pop("metadata", None)
+    pdf_ua = options.get("pdf_ua", False)
+    pdf_a = options.pop("pdf_a", None)
+    attachments = options.pop("attachments", None)
+    encryption = options.pop("encryption", None)
+    if pdf_a not in (None, "2b", "3b", "4", "4e", "4f"):
+        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b', '4', '4e' or '4f')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
+    if pdf_a in ("4", "4e", "4f") and pdf_ua:
+        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+    if pdf_a == "4" and attachments:
+        raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
+    if pdf_a == "4f" and not attachments:
+        raise ValueError("PDF/A-4f requires at least one embedded file")
+    if encryption and (pdf_ua or pdf_a):
+        raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
     if debug_dir is not None:
-        return await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
-    page = await new_page(allowed_hosts)
-    _attach_pdf_logs(page)
-    try:
-        await _load_html(page, html, timeout)
-        return await _render_pdf(page, pdf_kwargs, timeout)
-    finally:
-        await page.close()
+        pdf_bytes = await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
+    else:
+        page = await new_page(allowed_hosts)
+        _attach_pdf_logs(page)
+        try:
+            await _load_html(page, html, timeout)
+            pdf_bytes = await _render_pdf(page, pdf_kwargs, timeout)
+        finally:
+            await page.close()
+    if pdf_ua or metadata is not None or pdf_a or attachments or encryption:
+        return apply_pdf_metadata(
+            pdf_bytes,
+            metadata,
+            pdf_ua=bool(pdf_ua),
+            pdf_a=pdf_a,
+            attachments=attachments,
+            encryption=encryption,
+        )
+    return pdf_bytes
 
 
 async def close_browser() -> None:

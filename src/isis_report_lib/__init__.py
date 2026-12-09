@@ -57,6 +57,7 @@ from isis_report_lib.layout import (
     template_header_layout,
 )
 from isis_report_lib.models import MetaInfo, ReportPayload
+from isis_report_lib.pdf_metadata import FontAudit, audit_pdf_fonts, decrypt_pdf
 from isis_report_lib.service import DEFAULT_LIMITS, BaseReportService, TabularReportService
 from isis_report_lib.signing import (
     HMAC_MIN_KEY_BYTES,
@@ -100,6 +101,9 @@ __all__ = [
     "generate_ed25519_keypair",
     "sign_pdf",
     "verify_pdf",
+    "FontAudit",
+    "audit_pdf_fonts",
+    "decrypt_pdf",
     "convert_layout",
     "convert_data",
     "build_report",

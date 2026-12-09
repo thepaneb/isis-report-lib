@@ -61,11 +61,11 @@ The spike shipped behind the optional `[weasyprint]` extra:
   `debug_dir`, `allowed_hosts` and right-to-left documents (WeasyPrint has no
   RTL support; `meta.direction="rtl"` must use Chromium). The backend blocks
   external URLs and accepts data URIs only.
-- Windows needs a GTK/Pango runtime (the wheel does not bundle it; validated
-  with the GTK3 3.24 runtime); Linux needs Pango/HarfBuzz from the system
-  packages. The advisory `weasyprint` CI job covers Ubuntu, Windows and macOS
-  (Homebrew Pango/HarfBuzz) and runs the integration tests plus the text parity
-  report; visual parity stays local because PyMuPDF is AGPL-3.0.
+- Windows needs a GTK/Pango runtime (the wheel does not bundle it; GTK3 3.24
+  remains a manual option); Linux needs Pango/HarfBuzz from the system
+  packages. The advisory `weasyprint` CI job covers Ubuntu, Windows (MSYS2
+  Pango) and macOS (Homebrew), and runs the integration tests plus the text
+  parity report; visual parity stays local because PyMuPDF is AGPL-3.0.
 
 ### Parity snapshot (2026-12-02)
 
