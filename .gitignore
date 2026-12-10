@@ -39,3 +39,9 @@ coverage.json
 calibration/*.diff
 calibration/jev-cases.json
 .mutmut/
+
+# Locally built native extension (see native/xlsx_core); never shipped from a
+# source checkout.
+_xlsx_core*.pyd
+_xlsx_core*.so
+_xlsx_core*.dylib

@@ -63,11 +63,12 @@ struct SheetSpec {
     rows: Vec<Vec<Cell>>,
     total_rows: Vec<bool>,
     number_formats: Vec<Option<String>>,
+    cell_formats: Vec<(usize, usize, String)>,
     repeat_header: bool,
     freeze_header: bool,
     auto_filter: bool,
-    width_min: u32,
-    width_max: u32,
+    width_mins: Vec<u32>,
+    width_maxes: Vec<u32>,
 }
 
 fn opt_string(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Option<String>> {
@@ -131,6 +132,32 @@ fn number_formats_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<Option<String>>
     Ok(formats)
 }
 
+fn u32_list(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Vec<u32>> {
+    match dict.get_item(key)? {
+        Some(value) if !value.is_none() => value.extract(),
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn cell_formats_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<(usize, usize, String)>> {
+    let Some(value) = dict.get_item("cell_formats")? else {
+        return Ok(Vec::new());
+    };
+    if value.is_none() {
+        return Ok(Vec::new());
+    }
+    let list = value.cast::<PyList>()?;
+    let mut formats = Vec::with_capacity(list.len());
+    for item in list.iter() {
+        let entry = item.cast::<PyList>()?;
+        if entry.len() != 3 {
+            return Err(PyValueError::new_err("XLSX cell_formats entries must be [row, column, format]"));
+        }
+        formats.push((entry.get_item(0)?.extract()?, entry.get_item(1)?.extract()?, entry.get_item(2)?.extract()?));
+    }
+    Ok(formats)
+}
+
 fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
     let mut specs = Vec::with_capacity(sheets.len());
     for sheet in sheets.iter() {
@@ -146,17 +173,12 @@ fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
                 _ => Vec::new(),
             },
             number_formats: number_formats_from(dict)?,
+            cell_formats: cell_formats_from(dict)?,
             repeat_header: flag(dict, "repeat_header")?,
             freeze_header: flag(dict, "freeze_header")?,
             auto_filter: flag(dict, "auto_filter")?,
-            width_min: dict
-                .get_item("width_min")?
-                .and_then(|value| value.extract().ok())
-                .unwrap_or(10),
-            width_max: dict
-                .get_item("width_max")?
-                .and_then(|value| value.extract().ok())
-                .unwrap_or(50),
+            width_mins: u32_list(dict, "width_mins")?,
+            width_maxes: u32_list(dict, "width_maxes")?,
         });
     }
     Ok(specs)
@@ -217,10 +239,30 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
         if !spec.header.is_empty() {
             row += 1;
         }
+        let overrides: Vec<((usize, usize), Format)> = spec
+            .cell_formats
+            .iter()
+            .map(|(row, col, number_format)| {
+                let base = if spec.total_rows.get(*row).copied().unwrap_or(false) {
+                    &total_format
+                } else {
+                    &base_format
+                };
+                ((*row, *col), column_format(base, Some(number_format)))
+            })
+            .collect();
         for (index, values) in spec.rows.iter().enumerate() {
             let is_total = spec.total_rows.get(index).copied().unwrap_or(false);
             for (col, cell) in values.iter().enumerate() {
-                let format = if is_total { &totals[col] } else { &normal[col] };
+                let overridden = overrides
+                    .iter()
+                    .find(|((row_index, column_index), _)| *row_index == index && *column_index == col)
+                    .map(|(_, format)| format);
+                let format = match (overridden, is_total) {
+                    (Some(format), _) => format,
+                    (None, true) => &totals[col],
+                    (None, false) => &normal[col],
+                };
                 let column = col as u16;
                 match cell {
                     Cell::Empty => {}
@@ -242,7 +284,9 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
             row += 1;
         }
         for (col, width) in widths.iter().enumerate() {
-            let width = (*width as u32 + 2).clamp(spec.width_min, spec.width_max);
+            let min = spec.width_mins.get(col).copied().unwrap_or(10);
+            let max = spec.width_maxes.get(col).copied().unwrap_or(50);
+            let width = (*width as u32 + 2).clamp(min, max);
             worksheet.set_column_width(col as u16, width)?;
         }
         if !spec.header.is_empty() {

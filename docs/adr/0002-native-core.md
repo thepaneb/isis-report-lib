@@ -28,20 +28,22 @@ evidence does not justify it:
 
 The project's current constraint is adoption, not CPU throughput.
 
-## Spike measured (2026-12-09)
+## Spike measured and integrated (2026-12-09/10)
 
-A throwaway PyO3 crate (`native/xlsx_core`, not shipped) wrote the simple table
-path with `rust_xlsxwriter`: with 100k detail rows, openpyxl took **10.08 s**,
-while Python spec preparation (0.29 s) plus the native write (0.66 s) took
-**0.94 s** - a **10.7x** speedup, with cell values validated against the
-openpyxl workbook. The end-to-end `generate_xlsx` path would drop from ~10.3 s
-to ~1.1 s, close to the Rust port's 1.60 s.
+A PyO3 crate (`native/xlsx_core`, built locally, not shipped) writes the simple
+table path with `rust_xlsxwriter`. With 100k detail rows, openpyxl took
+**10.08 s**, while Python spec preparation (0.29 s) plus the native write
+(0.66 s) took **0.94 s** - a **10.7x** speedup on the writer, with cell values
+validated against the openpyxl workbook. `build_workbook` now uses the
+extension when it is importable, and the full `generate_xlsx` path dropped from
+**10.13 s to 1.29 s** (**7.9x** end-to-end), close to the Rust port's 1.60 s.
 
 The fast path only covers the simple case: it falls back to openpyxl for
-`cell_rules`, `color_scale`, `data_bar`, native charts and date/datetime cells.
-Shipping it still needs a wheel matrix (Linux/macOS/Windows, Python 3.11-3.15),
-the supply-chain gate and parity tests. **The measured gain is real, but the
-integration is deferred until after 1.1.0** to keep the release focused.
+`cell_rules`, `color_scale`, `data_bar`, native charts, date/datetime cells,
+empty-table notes and oversized integers. Shipping it still needs a wheel
+matrix (Linux/macOS/Windows, Python 3.11-3.15 through abi3), the supply-chain
+gate and parity tests in CI. **The gain is real and the code path is in place,
+but distribution is deferred until after 1.1.0** to keep the release focused.
 
 ## Decision
 
