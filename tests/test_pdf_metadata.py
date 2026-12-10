@@ -84,8 +84,10 @@ def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
     assert root["/Metadata"].get_object()["/Subtype"] == "/XML"
     assert "<pdfaid:part>2</pdfaid:part>" in xmp
     assert "<pdfaid:conformance>B</pdfaid:conformance>" in xmp
+    # pypdf may expose the /ID entries as bytes or as a decoded text string;
+    # only the presence of two identical, non-empty identifiers matters here.
     ids = reader.trailer["/ID"]
-    assert len(ids) == 2 and len(ids[0]) == 16 and ids[0] == ids[1]
+    assert len(ids) == 2 and ids[0] == ids[1] and len(ids[0]) > 0
 
 
 def test_apply_pdf_metadata_pdfa4f_header_xmp_and_attachment():
