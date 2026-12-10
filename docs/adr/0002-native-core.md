@@ -45,6 +45,23 @@ matrix (Linux/macOS/Windows, Python 3.11-3.15 through abi3), the supply-chain
 gate and parity tests in CI. **The gain is real and the code path is in place,
 but distribution is deferred until after 1.1.0** to keep the release focused.
 
+### 1M-row benchmark (2026-12-10, 999k detail rows)
+
+The default 1M-record quota rejects a payload with 1M detail rows plus group
+records (1,000,011), so the run uses 999k detail rows (999,011 records). Single
+run, Windows, Python 3.14:
+
+| Phase | Python (shipped) | + native XLSX |
+| --- | ---: | ---: |
+| shaping | 1.53 s | 1.51 s |
+| HTML render | 58.6 s | 57.5 s |
+| CSV export | 38.9 s | 39.4 s |
+| XLSX export | 118.8 s | 12.3 s |
+
+XLSX drops 9.6x with the native writer; HTML and CSV are now the CPU hotspots
+(Babel formatting plus Python row loops), which is where a future native core
+would matter. Memory was not measured.
+
 ## Decision
 
 - **Do not add a Rust core now.** Keep `layout.py`, `crosstab.py` and the XLSX
