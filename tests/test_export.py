@@ -692,3 +692,49 @@ def test_native_xlsx_absent(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "isis_report_lib._xlsx_core", None)
     assert export._native_xlsx() is None
+
+
+def test_native_xlsx_imports_the_extension(monkeypatch):
+    import sys
+    import types
+
+    import isis_report_lib.export as export
+
+    fake = types.SimpleNamespace(write_workbook=lambda sheets: b"x")
+    monkeypatch.setitem(sys.modules, "isis_report_lib._xlsx_core", fake)
+    assert export._native_xlsx() is fake
+
+
+def test_native_xlsx_writes_notes_sheet():
+    import isis_report_lib.export as export
+    from isis_report_lib.export import Column, Table
+
+    stub = _NativeStub()
+    table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": 1}], notes=[("1", "see")])
+    assert export._native_workbook(stub, [table], [], {"source_note": "src"}) == b"native"
+    notes = stub.calls[0][-1]
+    assert notes["name"] == "Notes"
+    assert notes["rows"] == [["", "source", "src"], ["t", "1", "see"]]
+
+
+def test_native_xlsx_falls_back_on_writer_error():
+    import isis_report_lib.export as export
+    from isis_report_lib.export import Column, Table
+
+    class Failing:
+        def write_workbook(self, sheets):
+            raise ValueError("unsupported")
+
+    table = Table(key="t", columns=[Column(key="v", label="V", mask="int")], rows=[{"v": 1}])
+    assert export._native_workbook(Failing(), [table], [], {}) is None
+
+
+def test_build_workbook_returns_native_bytes(monkeypatch):
+    import isis_report_lib.export as export
+    from isis_report_lib.export import Column, Table
+
+    stub = _NativeStub()
+    monkeypatch.setattr(export, "_native_xlsx", lambda: stub)
+    table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": "x"}])
+    assert export.build_workbook([table], [], {}) == b"native"
+    assert len(stub.calls) == 1
