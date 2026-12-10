@@ -618,3 +618,77 @@ def test_chart_section_with_non_dict_spec_raises():
 
     with pytest.raises(ValueError, match="non-empty"):
         render_html({"meta": {"title": "T"}, "sections": [{"type": "chart", "chart": "nope"}]})
+
+
+def _workbook_cells(pdf_bytes: bytes) -> dict:
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(io.BytesIO(pdf_bytes))
+    return {sheet.title: [[(cell.value, cell.number_format) for cell in row] for row in sheet.iter_rows()] for sheet in workbook.worksheets}
+
+
+def test_native_xlsx_matches_openpyxl(monkeypatch):
+    import isis_report_lib.export as export
+
+    if export._native_xlsx() is None:
+        pytest.skip("native XLSX core is not built")
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout)
+    native = _workbook_cells(export.build_workbook(tables, summaries, meta))
+    monkeypatch.setattr(export, "_native_xlsx", lambda: None)
+    reference = _workbook_cells(export.build_workbook(tables, summaries, meta))
+    assert native.keys() == reference.keys()
+    for name in reference:
+        assert len(native[name]) == len(reference[name]), name
+        for row, (left, right) in enumerate(zip(native[name], reference[name], strict=False)):
+            assert left == right, (name, row + 1)
+
+
+class _NativeStub:
+    def __init__(self):
+        self.calls = []
+
+    def write_workbook(self, sheets):
+        self.calls.append(sheets)
+        return b"native"
+
+
+def test_native_xlsx_used_for_simple_tables():
+    import isis_report_lib.export as export
+    from isis_report_lib.export import Column, Table
+
+    stub = _NativeStub()
+    table = Table(key="t", columns=[Column(key="v", label="Value", mask="int")], rows=[{"v": 1}, {"v": 2}])
+    assert export._native_workbook(stub, [table], [("Total", 3, "int")], {"title": "T"}) == b"native"
+    assert len(stub.calls) == 1
+    sheets = stub.calls[0]
+    assert [sheet["name"] for sheet in sheets] == ["t", "Summary"]
+    assert sheets[0]["rows"] == [[1], [2]]
+    assert sheets[1]["cell_formats"] == [[0, 1, "#,##0"]]
+
+
+def test_native_xlsx_falls_back_for_unsupported_features():
+    import datetime
+
+    import isis_report_lib.export as export
+    from isis_report_lib.export import Column, Table
+
+    stub = _NativeStub()
+    plain = Column(key="v", label="Value", mask="int")
+    assert export._native_workbook(stub, [Table(key="t", columns=[plain], rows=[{"v": 1}], chart={"kind": "bar"})], [], {}) is None
+    assert (
+        export._native_workbook(stub, [Table(key="t", columns=[Column(key="v", label="V", rules=[{"gte": 1}])], rows=[{"v": 1}])], [], {})
+        is None
+    )
+    assert export._native_workbook(stub, [Table(key="t", columns=[plain], rows=[{"v": datetime.date(2026, 1, 1)}])], [], {}) is None
+    assert export._native_workbook(stub, [], [], {}) is None
+    assert stub.calls == []
+
+
+def test_native_xlsx_absent(monkeypatch):
+    import sys
+
+    import isis_report_lib.export as export
+
+    monkeypatch.setitem(sys.modules, "isis_report_lib._xlsx_core", None)
+    assert export._native_xlsx() is None

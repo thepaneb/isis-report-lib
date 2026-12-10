@@ -1,43 +1,51 @@
-# xlsx_core - XLSX writer spike (PyO3 + rust_xlsxwriter)
+# xlsx_core - native XLSX fast path (PyO3 + rust_xlsxwriter)
 
-Experimental native fast path for the simple table case of
-`isis_report_lib.export.build_workbook`. **It is not shipped**: the crate is
-not part of the Python package build and stays out of the release artifacts
-until the integration decision (see ADR-0002).
+Optional native writer for the simple table case of
+`isis_report_lib.export.build_workbook`. When the extension is importable,
+`generate_xlsx` uses it automatically and falls back to openpyxl for anything
+it does not cover (charts, data bars, cell rules, color scales, date values,
+empty-table notes or oversized integers).
 
-## Measured result (2026-12-09, 100k detail rows)
+**It is not shipped yet**: there are no wheels on PyPI and the crate is not part
+of the Python package build. Build it locally to enable the fast path.
+
+## Measured result (100k detail rows, full `generate_xlsx` path)
 
 | Path | Median |
 | --- | ---: |
-| openpyxl `build_workbook` | 10.08 s |
-| Python spec preparation | 0.29 s |
-| Native write (`_xlsx_core.write_workbook`) | 0.66 s |
-| **Native total** | **0.94 s** |
+| openpyxl (extension absent) | 10.13 s |
+| Native fast path | **1.29 s** |
 
-That is a **10.7x** speedup for the XLSX builder; the end-to-end
-`generate_xlsx` path would go from ~10.3 s to ~1.1 s (the pure Rust port
-measures 1.60 s). Cell-by-cell validation against the openpyxl workbook passed
-for every sheet.
+That is a **7.9x** speedup end-to-end, close to the pure Rust port (1.60 s).
+The writer alone (spec preparation + native write) measured 0.94 s vs 10.08 s
+for openpyxl in the isolated spike.
+
+## Build and enable
+
+Requires Rust (MSVC toolchain on Windows) and Python 3.11+:
+
+```bash
+cd native/xlsx_core
+cargo build --release
+# Windows
+cp target/release/_xlsx_core.dll ../../src/isis_report_lib/_xlsx_core.pyd
+# Linux/macOS
+# cp target/release/lib_xlsx_core.so ../../src/isis_report_lib/_xlsx_core.so
+```
+
+The extension is `abi3-py311`, so one build serves Python 3.11-3.15. The built
+file is gitignored; `python -c "from isis_report_lib.export import _native_xlsx;
+print(_native_xlsx())"` should print the module.
+
+To validate: `python -m pytest tests/test_export.py -q` and
+`python bench/bench.py --rows 100000 --orders 10 --no-pdf --repeats 1`.
 
 ## Scope of the fast path
 
 Python still prepares the cell values (masks, `_native_value`,
 `_guard_formula`) and passes plain values to Rust. The native writer handles
-titles, headers, totals, per-column number formats, widths, freeze panes,
-auto-filter and print titles.
+titles, subtitles, headers, totals, per-column number formats, sparse per-cell
+number formats, widths, freeze panes, auto-filter and print titles.
 
-It falls back to openpyxl when the report uses `cell_rules`, `color_scale`,
-`data_bar`, native Excel charts or date/datetime cell values.
-
-## Build and run
-
-```bash
-python -m pip install maturin
-cd native/xlsx_core
-python -m maturin build --release
-python -m pip install target/wheels/xlsx_core-*.whl
-cd ../..
-python native/xlsx_core/spike_bench.py --rows 100000 --orders 10 --repeats 3
-```
-
-The module is `abi3-py311`, so one wheel serves Python 3.11-3.15.
+Shipping it needs a wheel matrix (Linux/macOS/Windows), the supply-chain gate
+and parity tests in CI; see ADR-0002.

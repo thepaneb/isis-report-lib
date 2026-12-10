@@ -60,6 +60,15 @@ build-backend = "hatchling.build"
 [tool.hatch.version]
 source = "vcs"
 
+[tool.hatch.build.targets.wheel]
+# The native fast path is built locally (native/xlsx_core) and must never leak
+# into a release wheel from a developer checkout.
+exclude = [
+    "src/isis_report_lib/_xlsx_core*.pyd",
+    "src/isis_report_lib/_xlsx_core*.so",
+    "src/isis_report_lib/_xlsx_core*.dylib",
+]
+
 [tool.coverage.run]
 source = ["isis_report_lib"]
 

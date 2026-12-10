@@ -78,10 +78,10 @@ Sigstore attestations and the optional `[pdf]` extra.
   encryption with permissions. They are markers, not certification (validate
   with veraPDF); encryption conflicts with PDF/A/PDF/UA and is applied before
   signing. See [ADR-0004](adr/0004-pdf-compliance-encryption.md).
-- **Native core** — a PyO3 + `rust_xlsxwriter` spike measured **10.7x** on the
-  100k-row XLSX builder (10.08 s → 0.94 s, validated cell by cell); integration
-  is deferred until after 1.1.0 because it needs a wheel matrix and the
-  supply-chain gate. Triggers and alternatives in
+- **Native core** — a PyO3 + `rust_xlsxwriter` fast path is wired into the XLSX
+  export when the extension is built: **7.9x** end-to-end on 100k rows
+  (10.13 s → 1.29 s), with openpyxl fallback. Wheels and the supply-chain gate
+  are still pending, so it is not shipped in 1.1.0. Triggers and alternatives in
   [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
