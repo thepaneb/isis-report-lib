@@ -60,7 +60,21 @@ run, Windows, Python 3.14:
 
 XLSX drops 9.6x with the native writer; HTML and CSV are now the CPU hotspots
 (Babel formatting plus Python row loops), which is where a future native core
-would matter. Memory was not measured.
+would matter.
+
+Peak memory for the same run (`bench/bench.py --memory`, tracemalloc for the
+Python heap plus a 20 ms RSS sampler; native allocations only appear in RSS):
+
+| Phase | Python peak | RSS peak | + native XLSX (Python/RSS) |
+| --- | ---: | ---: | ---: |
+| shaping | 121 MiB | 139 MiB | 121 / 137 MiB |
+| HTML render | 1041 MiB | 705 MiB | 1041 / 704 MiB |
+| CSV export | 383 MiB | 494 MiB | 383 / 494 MiB |
+| XLSX export | 2818 MiB | 6481 MiB | **432 / 594 MiB** |
+
+The openpyxl workbook holds 6.5 GiB of RSS at 1M rows; the native writer needs
+0.6 GiB (10.9x less), on top of the 9.6x speedup. Memory is now a stronger
+argument for shipping the native core than latency.
 
 ## Decision
 
