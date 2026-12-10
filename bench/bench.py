@@ -4,6 +4,9 @@ Usage:
 
 - ``python bench/bench.py --rows 100000 --orders 10 --no-pdf`` prints a compact
   median/min/max table for shaping, HTML rendering and CSV/XLSX export.
+- ``python bench/bench.py --rows 100000 --orders 10 --no-pdf --memory`` prints
+  the peak Python heap and RSS per phase instead of timings (tracemalloc adds
+  overhead; the numbers are for memory, not latency).
 - ``python bench/bench.py --check`` runs the fixed ``bench_budgets.json``
   workload and fails when a median exceeds its smoke-level budget (CI perf gate).
 
@@ -14,7 +17,10 @@ import argparse
 import json
 import statistics
 import sys
+import threading
 import time
+import tracemalloc
+from collections.abc import Callable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -72,6 +78,27 @@ def timed(fn, *args, repeats: int = 3):
     return statistics.median(samples(fn, *args, repeats=repeats))
 
 
+def phase_functions(payload: dict) -> dict[str, Callable[[], object]]:
+    """Return one callable per phase, sharing the shaped dataset across them."""
+    dataset, layout, meta = prepare_report(payload)
+
+    def shaping():
+        return prepare_report(payload)
+
+    def html():
+        return render_report_html(dataset, layout, meta)
+
+    def csv():
+        tables, summaries = collect_tables(dataset, layout, meta)
+        return render_csv(tables, summaries, meta)
+
+    def xlsx():
+        tables, summaries = collect_tables(dataset, layout, meta)
+        return build_workbook(tables, summaries, meta)
+
+    return {"shaping": shaping, "html render": html, "csv export": csv, "xlsx export": xlsx}
+
+
 def phase_samples(payload: dict, repeats: int) -> dict[str, list[float]]:
     """Measure shaping, HTML rendering and CSV/XLSX export on the same payload."""
     shaping: list[float] = []
@@ -99,6 +126,41 @@ def phase_samples(payload: dict, repeats: int) -> dict[str, list[float]]:
     return {"shaping": shaping, "html render": html, "csv export": csv, "xlsx export": xlsx}
 
 
+def measure_memory(fn) -> tuple[float, float | None]:
+    """Run ``fn`` once and return (peak Python heap MiB, peak RSS MiB)."""
+    process = None
+    try:
+        import psutil
+
+        process = psutil.Process()
+    except ImportError:
+        pass
+    rss_start = process.memory_info().rss if process is not None else 0
+    rss_peak = [rss_start]
+    stop = threading.Event()
+
+    def sample():
+        while not stop.is_set():
+            rss_peak[0] = max(rss_peak[0], process.memory_info().rss)
+            stop.wait(0.02)
+
+    thread = threading.Thread(target=sample, daemon=True) if process is not None else None
+    tracemalloc.start()
+    baseline = tracemalloc.get_traced_memory()[0]
+    if thread is not None:
+        thread.start()
+    try:
+        fn()
+    finally:
+        if thread is not None:
+            stop.set()
+            thread.join()
+        _current, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+    rss = (rss_peak[0] - rss_start) / (1024 * 1024) if process is not None else None
+    return (peak - baseline) / (1024 * 1024), rss
+
+
 def print_phase_row(name: str, values: list[float]) -> None:
     print(f"{name:<12} {statistics.median(values):8.3f}s {min(values):8.3f}s {max(values):8.3f}s")
 
@@ -108,6 +170,7 @@ def main() -> int:
     parser.add_argument("--rows", type=int, default=1000, help="detail rows per order group")
     parser.add_argument("--orders", type=int, default=10, help="number of orders")
     parser.add_argument("--no-pdf", action="store_true", help="skip PDF (needs Chromium)")
+    parser.add_argument("--memory", action="store_true", help="print peak heap/RSS per phase instead of timings")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--check", action="store_true", help="fail when a median exceeds bench_budgets.json")
     args = parser.parse_args()
@@ -118,6 +181,13 @@ def main() -> int:
     payload = make_payload(args.orders, args.rows // max(args.orders, 1))
     detail_rows = sum(len(o["items"]) for o in payload["data"][0]["orders"])
     print(f"detail rows: {detail_rows}")
+    if args.memory:
+        print(f"{'phase':<12} {'py peak':>10} {'rss peak':>10}")
+        for name, fn in phase_functions(payload).items():
+            heap, rss = measure_memory(fn)
+            rss_text = f"{rss:9.1f}M" if rss is not None else f"{'n/a':>10}"
+            print(f"{name:<12} {heap:9.1f}M {rss_text}")
+        return 0
     print(f"{'phase':<12} {'median':>9} {'min':>8} {'max':>8}")
     for name, values in phase_samples(payload, args.repeats).items():
         print_phase_row(name, values)
