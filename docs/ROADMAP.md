@@ -78,8 +78,11 @@ Sigstore attestations and the optional `[pdf]` extra.
   encryption with permissions. They are markers, not certification (validate
   with veraPDF); encryption conflicts with PDF/A/PDF/UA and is applied before
   signing. See [ADR-0004](adr/0004-pdf-compliance-encryption.md).
-- **Native core** — evaluated and deferred; no Rust crate now. Triggers and
-  alternatives in [ADR-0002](adr/0002-native-core.md).
+- **Native core** — a PyO3 + `rust_xlsxwriter` spike measured **10.7x** on the
+  100k-row XLSX builder (10.08 s → 0.94 s, validated cell by cell); integration
+  is deferred until after 1.1.0 because it needs a wheel matrix and the
+  supply-chain gate. Triggers and alternatives in
+  [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
 Adapters: Polars, Arrow, DuckDB and DB-API builders shipped. PDF/A, PDF/UA,
