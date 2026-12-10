@@ -34,6 +34,7 @@ release last.
 ### Fixed
 - XLSX column widths are sized per column instead of per cell, avoiding overly wide sheets
 - WeasyPrint divider rules use the light border color instead of the default black `hr`
+- WeasyPrint footer now matches Chromium: 10px text, top alignment in the bottom margin and the same page-edge padding for the printed-at, page count and brand logo
 
 ## [1.0.0] - 2026-12-01
 ### Added

@@ -87,20 +87,21 @@ side-by-side/diff report under `.jev/weasyprint-visuals/`:
 
 | Payload | Page | Visual similarity |
 | --- | ---: | ---: |
-| board-pack | 1 | 0.9700 |
-| board-pack | 2 | 0.9978 |
-| statement | 1 | 0.9918 |
+| board-pack | 1 | 0.9701 |
+| board-pack | 2 | 0.9979 |
+| statement | 1 | 0.9920 |
 
-The CSS `@page` footer now prints the generated date, page number and
-`powered by` plus the same brand logo as Chromium; the content matches, while
-the render timestamp and text rasterization still differ. The divider rules now
-use the same light border color instead of WeasyPrint's black `hr` default.
-Header, body text, page breaks and page count align. `outline=True` produces
-bookmarks from the headings and `tagged=True` a tagged PDF (WeasyPrint 66+);
+The CSS `@page` footer prints the generated date, page number and `powered by`
+plus the same brand logo as Chromium, at the same 10px size, top alignment and
+page-edge padding; text rasterization still differs. The divider rules use the
+same light border color instead of WeasyPrint's black `hr` default. Header,
+body text, page breaks and page count align. `outline=True` produces bookmarks
+from the headings and `tagged=True` a tagged PDF (WeasyPrint 66+);
 `outline=False` suppresses bookmarks. Remaining gaps: a small cumulative
-vertical offset (1–7 pt) between text blocks, the footer timestamp, and
-right-to-left documents are rejected rather than rendered. Chart bars, axis and
-labels match; only that vertical flow offset moves them.
+vertical offset (1–7 pt) between text blocks, the footer page-number block is
+centered on the page (Chromium's flex layout places it ~17 pt right of center),
+and right-to-left documents are rejected rather than rendered. Chart bars, axis
+and labels match; only that vertical flow offset moves them.
 
 ## Alternatives considered
 

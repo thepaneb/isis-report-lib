@@ -173,10 +173,17 @@ def test_weasyprint_tagged_requires_support(monkeypatch):
 
 
 def test_weasyprint_page_css_width_height():
-    css = _page_css({"width": "8in", "height": "11in", "margin": "1in"})
+    css = _page_css({"width": "8in", "height": "11in", "margin": "1in", "weasyprint_footer_left": "Printed on X"})
     assert "size: 8in 11in" in css
     assert "margin: 1in" in css
     assert 'content: "Page " counter(page) " of " counter(pages)' in css
+    # Footer parity with Chromium: 10px text aligned to the top of the bottom
+    # margin, with the brand logo and page-edge padding at the same offsets.
+    assert "font-size: 10px" in css
+    assert "vertical-align: top" in css
+    assert "padding-left: 0.25in" in css
+    assert "padding-right: 52px" in css
+    assert "background-position: right 24px top" in css
 
 
 def test_weasyprint_missing_dependency(monkeypatch):
