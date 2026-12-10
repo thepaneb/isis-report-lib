@@ -73,11 +73,13 @@ Sigstore attestations and the optional `[pdf]` extra.
   outline supported, RTL rejected; remaining footer-timestamp and vertical-flow
   gaps); an advisory Linux/Windows/macOS CI job covers the backend. See
   [ADR-0001](adr/0001-pdf-backends.md).
-- **Compliance and protection** — post-processing adds PDF/UA markers,
+- **Compliance and protection** - post-processing adds PDF/UA markers,
   PDF/A-2b/3b/4/4e/4f output intents and attachments, plus opt-in AES-256
   encryption with permissions. They are markers, not certification (validate
   with veraPDF); encryption conflicts with PDF/A/PDF/UA and is applied before
-  signing. See [ADR-0004](adr/0004-pdf-compliance-encryption.md).
+  signing. PDF/UA-2 is evaluated and blocked by Chromium's tagging (structure
+  namespace, structure destinations, content directly under `Document`); see
+  [ADR-0004](adr/0004-pdf-compliance-encryption.md).
 - **Native core** — a PyO3 + `rust_xlsxwriter` fast path is wired into the XLSX
   export when the extension is built: **7.9x** end-to-end on 100k rows
   (10.13 s → 1.29 s), with openpyxl fallback. Wheels and the supply-chain gate

@@ -47,7 +47,11 @@ Rules:
   applying metadata, attachments or encryption after signing invalidates it.
 - **WeasyPrint rejects** `pdf_ua`, `pdf_a`, `attachments`, `encryption` and
   `metadata`; these features remain Chromium-only.
-- PDF/A-4 base/4e, PDF/UA-2 and reading encrypted PDFs are out of scope.
+- PDF/UA-2 is not supported: Chromium's tagged output fails three structural
+  PDF/UA-2 rules under veraPDF - the `Document` element is not in the PDF 2.0
+  namespace (8.2.5.2-2), outline/link destinations are not structure
+  destinations (8.8-1), and `Document` contains content items directly
+  (Table 5). PDF/UA-1 remains the accessible profile.
 
 These are **markers, not certification**: validate with veraPDF before
 claiming conformance. AES-256 provides confidentiality only when the password
