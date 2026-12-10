@@ -2,4 +2,4 @@
 # Regenerate: bash scripts/lock-requirements.sh
 build
 twine
-cyclonedx-bom==9.0.0
+cyclonedx-bom==9.0.1

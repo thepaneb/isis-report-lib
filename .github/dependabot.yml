@@ -17,15 +17,11 @@ updates:
     cooldown:
       default-days: 7
   # Hash-pinned CI locks: Dependabot bumps the .in files; regenerate the
-  # matching .txt with scripts/lock-requirements.sh in the same PR.
+  # matching .txt with scripts/lock-requirements.sh in the same PR. The root
+  # pip entry already discovers docs/requirements-docs.in, so listing /docs
+  # here as well opened duplicate PRs for the same file.
   - package-ecosystem: "pip"
     directory: "/.github/requirements"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-  - package-ecosystem: "pip"
-    directory: "/docs"
     schedule:
       interval: "weekly"
     cooldown:
