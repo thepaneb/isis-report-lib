@@ -327,9 +327,9 @@ pip-audit==2.10.1 \
     --hash=sha256:1eb4565d19ebe5d48996f4b770b4d2b32887e12cb12cfa637f1a064011b55ffc \
     --hash=sha256:99ef3f600a317c1945f1e89e227ef26e1c2d618429b8bd3fa6f4f7c440c4611a
     # via -r .github/requirements/requirements-audit.in
-pip-licenses==5.5.5 \
-    --hash=sha256:60750c006adf7a0910347b726e8ee9fee3bc8d2e7c8307a5c4ec0776c8e2a276 \
-    --hash=sha256:f4c4c6d9e6a03612cf59f29f19dc8ab54904d82e055b8e191498f2279a224e14
+pip-licenses==6.0.1 \
+    --hash=sha256:331a6e09e5e35317aad327c80d095009082e8a5e870a263d8f3e8034ac198237 \
+    --hash=sha256:d769b03706f935f6c7ef69ceb0d5abade77df37f6c85b198827aeb58a0e69fac
     # via -r .github/requirements/requirements-audit.in
 pip-requirements-parser==32.0.1 \
     --hash=sha256:4659bc2a667783e7a15d190f6fccf8b2486685b6dba4c19c3876314769c57526 \
