@@ -28,6 +28,21 @@ evidence does not justify it:
 
 The project's current constraint is adoption, not CPU throughput.
 
+## Spike measured (2026-12-09)
+
+A throwaway PyO3 crate (`native/xlsx_core`, not shipped) wrote the simple table
+path with `rust_xlsxwriter`: with 100k detail rows, openpyxl took **10.08 s**,
+while Python spec preparation (0.29 s) plus the native write (0.66 s) took
+**0.94 s** - a **10.7x** speedup, with cell values validated against the
+openpyxl workbook. The end-to-end `generate_xlsx` path would drop from ~10.3 s
+to ~1.1 s, close to the Rust port's 1.60 s.
+
+The fast path only covers the simple case: it falls back to openpyxl for
+`cell_rules`, `color_scale`, `data_bar`, native charts and date/datetime cells.
+Shipping it still needs a wheel matrix (Linux/macOS/Windows, Python 3.11-3.15),
+the supply-chain gate and parity tests. **The measured gain is real, but the
+integration is deferred until after 1.1.0** to keep the release focused.
+
 ## Decision
 
 - **Do not add a Rust core now.** Keep `layout.py`, `crosstab.py` and the XLSX
