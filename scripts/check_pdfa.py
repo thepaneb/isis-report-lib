@@ -13,7 +13,7 @@ Usage::
 
     python scripts/check_pdfa.py                 # skip when veraPDF is absent
     python scripts/check_pdfa.py --require       # fail when veraPDF is absent (CI)
-    python scripts/check_pdfa.py --out build/pdfa   # keep the generated PDFs
+    python scripts/check_pdfa.py --out build/pdfa   # choose the output directory
 
 veraPDF is used from ``PATH`` when installed, otherwise through the
 ``verapdf/cli`` Docker image.
@@ -26,7 +26,6 @@ import asyncio
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -85,7 +84,12 @@ def _command(out: Path, name: str, flavour: str, use_docker: bool) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate PDF/A and PDF/UA output with veraPDF.")
-    parser.add_argument("--out", type=Path, default=None, help="keep the generated PDFs in this directory")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path(__file__).parent.parent / "build" / "pdfa-check",
+        help="directory for the generated PDFs (default: build/pdfa-check)",
+    )
     parser.add_argument("--require", action="store_true", help="fail when veraPDF is not available")
     args = parser.parse_args()
 
@@ -98,33 +102,24 @@ def main() -> int:
         print(f"skipped: {message}")
         return 0
 
-    temporary = None
-    if args.out is None:
-        temporary = tempfile.TemporaryDirectory()
-        out = Path(temporary.name)
-    else:
-        out = args.out
-        out.mkdir(parents=True, exist_ok=True)
-    try:
-        asyncio.run(_generate(out))
-        failures = []
-        for name, _options, flavour in CASES:
-            result = subprocess.run(  # noqa: S603 - argv from fixed profiles and a local path
-                _command(out, name, flavour, use_docker), capture_output=True, text=True
-            )
-            output = (result.stdout + result.stderr).strip()
-            status = "PASS" if result.returncode == 0 else "FAIL"
-            print(f"[{status}] {name} ({flavour})" + (f": {output}" if status == "FAIL" else ""))
-            if result.returncode != 0:
-                failures.append(f"{name} ({flavour})")
-        if failures:
-            print("veraPDF failures: " + ", ".join(failures))
-            return 1
-        print("all PDF/A and PDF/UA reference files are compliant")
-        return 0
-    finally:
-        if temporary is not None:
-            temporary.cleanup()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    asyncio.run(_generate(out))
+    failures = []
+    for name, _options, flavour in CASES:
+        result = subprocess.run(  # noqa: S603 - argv from fixed profiles and a local path
+            _command(out, name, flavour, use_docker), capture_output=True, text=True
+        )
+        output = (result.stdout + result.stderr).strip()
+        status = "PASS" if result.returncode == 0 else "FAIL"
+        print(f"[{status}] {name} ({flavour})" + (f": {output}" if status == "FAIL" else ""))
+        if result.returncode != 0:
+            failures.append(f"{name} ({flavour})")
+    if failures:
+        print("veraPDF failures: " + ", ".join(failures))
+        return 1
+    print(f"all PDF/A and PDF/UA reference files are compliant (outputs in {out})")
+    return 0
 
 
 if __name__ == "__main__":
