@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Added
+- CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-2b/3b/4/4e/4f and PDF/UA-1 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job
 
 ## [1.1.0] - 2026-12-10
 ### Added
