@@ -9,7 +9,7 @@ release last.
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-04
+## [1.1.0] - 2026-12-10
 ### Added
 - Experimental WeasyPrint PDF backend behind the optional `[weasyprint]` extra: `pdf_options={"backend": "weasyprint"}` or `ISIS_REPORT_PDF_BACKEND`; capability negotiation, `tagged`/`outline` support, data-URI-only egress and an explicit `ValueError` for right-to-left documents
 - PDF backend parity snapshot: `scripts/compare_pdf_backends.py` compares WeasyPrint with the committed Chromium gallery (pages/text similarity/size)
