@@ -70,13 +70,13 @@ jobs:
           pip install --no-deps -e .
 
       - name: Lint tooling scripts
-        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py
+        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py
 
       - name: Type check tooling scripts
-        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py
+        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py
 
       - name: Format tooling scripts
-        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py
+        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py
 
       - name: Check generated logo assets
         run: python scripts/gen_logo_assets.py --check
@@ -192,6 +192,11 @@ jobs:
 
       - name: Perf budgets
         run: timeout 300 python bench/bench.py --check
+
+      - name: PDF/A and PDF/UA conformance (veraPDF)
+        # Docker is available on ubuntu runners and Chromium is already
+        # installed here; the script fails closed (--require).
+        run: timeout 300 python scripts/check_pdfa.py --require
 
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
