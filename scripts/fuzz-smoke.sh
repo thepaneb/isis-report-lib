@@ -12,10 +12,11 @@ scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
 failed=0
-for target in toon payload layout; do
+for target in toon payload layout pdf_metadata; do
   echo "=== fuzz_${target} (${seconds}s) ==="
   out="${scratch}/${target}"
   mkdir -p "$out"
+  mkdir -p "fuzz/corpus/${target}"
   if ! python "fuzz/fuzz_${target}.py" "$out" "fuzz/corpus/${target}" \
       -max_total_time="$seconds" -print_final_stats=1 -rss_limit_mb=2048; then
     echo "FAILED: fuzz_${target}"
