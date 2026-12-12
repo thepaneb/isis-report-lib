@@ -642,6 +642,14 @@ def _apply_structure_destinations(writer: Any) -> None:
             converted = convert(destination)
             if converted is not None:
                 element[NameObject("/Dest")] = converted
+        action = element.get("/A")
+        action_dict = _resolve(writer, action) if action is not None else None
+        if isinstance(action_dict, DictionaryObject) and action_dict.get("/S") == "/GoTo":
+            target = action_dict.get("/D")
+            if target is not None:
+                converted = convert(target)
+                if converted is not None:
+                    action_dict[NameObject("/D")] = converted
 
     for page in writer.pages:
         annots = page.get("/Annots")

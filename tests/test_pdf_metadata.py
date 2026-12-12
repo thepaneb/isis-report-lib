@@ -189,12 +189,194 @@ def test_destination_array_resolves_named_destinations():
     assert _destination_array(writer, 42) is None
 
 
+def _rich_structure_fixture() -> bytes:
+    """A tagged PDF exercising every PDF/UA-2 repair branch."""
+    from pypdf import PdfWriter
+    from pypdf.generic import ArrayObject, BooleanObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=200, height=200)
+    page_ref = page.indirect_reference
+    root = writer.root_object
+    root[NameObject("/Lang")] = TextStringObject("en-US")
+    root[NameObject("/MarkInfo")] = DictionaryObject({NameObject("/Marked"): BooleanObject(True)})
+    struct_root_ref = writer._add_object(DictionaryObject({NameObject("/Type"): NameObject("/StructTreeRoot")}))
+
+    def element(kind: str, parent, kids):
+        return writer._add_object(
+            DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/StructElem"),
+                    NameObject("/S"): NameObject(kind),
+                    NameObject("/P"): parent,
+                    NameObject("/K"): ArrayObject(kids),
+                }
+            )
+        )
+
+    document = element("/Document", struct_root_ref, [])
+    writer.get_object(document).update({NameObject("/Pg"): page_ref})
+    mcr = DictionaryObject({NameObject("/Type"): NameObject("/MCR"), NameObject("/MCID"): NumberObject(1), NameObject("/Pg"): page_ref})
+    document_kids = [NumberObject(0), mcr]
+
+    table = element("/Table", document, [])
+    thead = element("/THead", table, [])
+    row_wide = element("/TR", thead, [element("/TD", thead, []), element("/TD", thead, [])])
+    row_narrow = element("/TR", thead, [element("/TD", thead, [])])
+    writer.get_object(thead)[NameObject("/K")] = ArrayObject([row_wide, row_narrow])
+    document_kids.append(table)
+
+    table_content = element("/Table", document, [NumberObject(2)])
+    row_content = element("/TR", document, [NumberObject(3)])
+    list_ref = element("/L", document, [])
+    list_item = element("/LI", list_ref, [NumberObject(4)])
+    writer.get_object(list_ref)[NameObject("/K")] = ArrayObject([list_item])
+    figure = element("/Figure", document, [])
+    span = element("/Span", figure, [NumberObject(5)])
+    writer.get_object(figure)[NameObject("/K")] = ArrayObject([span])
+    writer.get_object(span)[NameObject("/Alt")] = TextStringObject("Inherited")
+    document_kids.extend([table_content, row_content, list_ref, figure])
+    writer.get_object(document)[NameObject("/K")] = ArrayObject(document_kids)
+    writer.get_object(struct_root_ref)[NameObject("/K")] = ArrayObject([document])
+    root[NameObject("/StructTreeRoot")] = struct_root_ref
+
+    # Named destinations, outline and a link annotation.
+    named = ArrayObject([page_ref, NameObject("/XYZ"), NumberObject(0), NumberObject(50), NumberObject(0)])
+    root[NameObject("/Dests")] = DictionaryObject({NameObject("/deep"): named})
+    outline_item_2 = writer._add_object(
+        DictionaryObject(
+            {
+                NameObject("/Title"): TextStringObject("Second"),
+                NameObject("/A"): DictionaryObject({NameObject("/S"): NameObject("/GoTo"), NameObject("/D"): TextStringObject("deep")}),
+            }
+        )
+    )
+    outline_item_1 = writer._add_object(
+        DictionaryObject(
+            {
+                NameObject("/Title"): TextStringObject("First"),
+                NameObject("/Dest"): ArrayObject([page_ref, NameObject("/XYZ"), NumberObject(0), NumberObject(100), NumberObject(0)]),
+                NameObject("/Next"): outline_item_2,
+            }
+        )
+    )
+    outlines = writer._add_object(DictionaryObject({NameObject("/First"): outline_item_1, NameObject("/Last"): outline_item_2}))
+    root[NameObject("/Outlines")] = outlines
+    link = writer._add_object(
+        DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Annot"),
+                NameObject("/Subtype"): NameObject("/Link"),
+                NameObject("/Rect"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(10), NumberObject(10)]),
+                NameObject("/Dest"): ArrayObject([page_ref, NameObject("/Fit")]),
+                NameObject("/A"): DictionaryObject(
+                    {
+                        NameObject("/S"): NameObject("/GoTo"),
+                        NameObject("/D"): ArrayObject([page_ref, NameObject("/FitH"), NumberObject(150)]),
+                    }
+                ),
+            }
+        )
+    )
+    page[NameObject("/Annots")] = ArrayObject([link])
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_pdfua2_repairs_all_structure_branches():
+    pdf = apply_pdf_metadata(_rich_structure_fixture(), {"title": "T", "language": "en-US"}, pdf_ua2=True)
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    struct_root = root["/StructTreeRoot"].get_object()
+    document = _kids(struct_root)[0].get_object()
+    page = reader.pages[0].indirect_reference
+    kinds = [kid.get_object().get("/S") for kid in _kids(document) if kid.get_object().get("/S")]
+    assert "/Table" in kinds and "/L" in kinds
+
+    # Outline destinations become structure destinations, including a named one.
+    outline = root["/Outlines"].get_object()
+    first = outline["/First"].get_object()
+    assert first["/Dest"][0].idnum != page.idnum
+    second = first["/Next"].get_object()
+    assert second["/A"]["/D"][0].idnum != page.idnum
+
+    # Link annotation destinations (direct and through a GoTo action).
+    annotation = reader.pages[0]["/Annots"][0].get_object()
+    assert annotation["/Dest"][0].idnum != page.idnum
+    assert annotation["/A"]["/D"][0].idnum != page.idnum
+
+    # Content items under Table/TR/LI are wrapped in TD/TR/LBody.
+    tables = [kid.get_object() for kid in _kids(document) if kid.get_object().get("/S") == "/Table"]
+    assert any(_kids(table) and _kids(table)[0].get_object().get("/S") == "/TR" for table in tables)
+    rows = [kid.get_object() for kid in _kids(document) if kid.get_object().get("/S") == "/TR"]
+    assert rows and all(kid.get_object().get("/S") == "/TD" for kid in _kids(rows[0]))
+    lists = [kid.get_object() for kid in _kids(document) if kid.get_object().get("/S") == "/L"]
+    assert lists and all(kid.get_object().get("/S") == "/LBody" for kid in _kids(_kids(lists[0])[0].get_object()))
+
+    # Figure /Alt is inherited from its child.
+    figures = [kid.get_object() for kid in _kids(document) if kid.get_object().get("/S") == "/Figure"]
+    assert figures and figures[0]["/Alt"] == "Inherited"
+
+
 def _writer_with_page():
     from pypdf import PdfWriter
 
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)
     return writer
+
+
+def test_structure_destination_picks_mcid_then_page_then_fallback():
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
+
+    from isis_report_lib.pdf_metadata import _structure_destination
+
+    writer = _writer_with_page()
+    page = writer.pages[0].indirect_reference
+    element = writer._add_object(DictionaryObject({NameObject("/S"): NameObject("/P")}))
+    fallback = writer._add_object(DictionaryObject({NameObject("/S"): NameObject("/Document")}))
+    destination = ArrayObject([page, NameObject("/XYZ"), NumberObject(0), NumberObject(50), NumberObject(0)])
+
+    converted = _structure_destination(writer, destination, {page.idnum: element}, {}, {}, fallback)
+    assert converted[0].idnum == element.idnum
+    assert converted[1] == "/XYZ"
+
+    other = writer._add_object(DictionaryObject({NameObject("/S"): NameObject("/Span")}))
+    converted = _structure_destination(
+        writer, destination, {page.idnum: element}, {(page.idnum, 7): other}, {(page.idnum, 7): 48.0}, fallback
+    )
+    assert converted[0].idnum == other.idnum
+
+    converted = _structure_destination(writer, destination, {}, {}, {}, fallback)
+    assert converted[0].idnum == fallback.idnum
+    assert _structure_destination(writer, ArrayObject([NameObject("/X")]), {}, {}, {}, fallback) is None
+
+
+def test_page_text_positions_reads_marked_content():
+    from pypdf.generic import DecodedStreamObject, NameObject
+
+    from isis_report_lib.pdf_metadata import _page_text_positions
+
+    writer = _writer_with_page()
+    page = writer.pages[0]
+    stream = DecodedStreamObject()
+    stream.set_data(
+        b"/OC << /MCID 3 >> BDC BT 1 0 0 1 0 100 Tm (hi) Tj ET EMC "
+        b"q BMC (artifact) Tj EMC Q "
+        b"/OC << /MCID 4 >> BDC BT 1 0 0 1 0 60 Tm (a) Tj 0 -20 Td (b) Tj ET EMC"
+    )
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    assert _page_text_positions(writer, page) == {3: 100.0, 4: 40.0}
+
+
+def test_mark_and_struct_items_edge_cases():
+    from pypdf.generic import DictionaryObject
+
+    from isis_report_lib.pdf_metadata import _mark, _struct_items
+
+    assert _mark(set(), 5) is True
+    assert _struct_items(None, DictionaryObject()) == []
 
 
 def test_apply_pdf_metadata_escapes_xmp():
