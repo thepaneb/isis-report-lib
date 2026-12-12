@@ -1,0 +1,13 @@
+# Codecov statuses: the project gate keeps the automatic target (coverage must
+# not drop), while the patch target leaves room for defensive branches that are
+# hard to cover (malformed PDF structures, rare error paths). The hard gate is
+# still the 85% pytest bar in CI.
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+    patch:
+      default:
+        target: 90%
