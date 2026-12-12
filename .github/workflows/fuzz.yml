@@ -1,9 +1,10 @@
 name: Fuzz
 
 # Time-boxed fuzzing of the untrusted-input parsers (.toon, JSON payload
-# envelope, layout specs). Each target asserts the fail-closed contract: data
-# out or ValueError, never an internal exception. A crash fails the job and the
-# minimized reproducer is attached as an artifact for a regression test.
+# envelope, layout specs, PDF post-processing options). Each target asserts the
+# fail-closed contract: data out or ValueError, never an internal exception. A
+# crash fails the job and the minimized reproducer is attached as an artifact
+# for a regression test.
 on:
   pull_request:
     branches: [main]
