@@ -46,7 +46,7 @@ PERMISSIONS = [
 
 
 def _string(provider: atheris.FuzzedDataProvider, max_len: int = 24) -> str:
-    return provider.ConsumeRandomLengthString(max_len)
+    return provider.ConsumeString(max_len)
 
 
 def _metadata(provider: atheris.FuzzedDataProvider) -> dict | None:
