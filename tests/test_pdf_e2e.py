@@ -157,6 +157,22 @@ async def test_pdf_a_4_variants(pdf_a, conformance):
 
 
 @needs_chromium
+async def test_pdf_ua2_markers_and_structure():
+    import io
+
+    from pypdf import PdfReader
+
+    pdf = await agenerate_pdf(PAYLOAD, pdf_options={"pdf_ua2": True})
+    reader = PdfReader(io.BytesIO(pdf))
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-2.0")
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfuaid:part>2</pdfuaid:part>" in xmp
+    assert "<pdfuaid:rev>2024</pdfuaid:rev>" in xmp
+    assert "/Namespaces" in root["/StructTreeRoot"].get_object()
+
+
+@needs_chromium
 async def test_pdf_encryption_aes256():
     import io
 

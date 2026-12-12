@@ -454,13 +454,17 @@ class TabularReportService(BaseReportService):
         if backend != "weasyprint":
             metadata = self._pdf_metadata()
             if (
-                options.get("pdf_ua") or options.get("pdf_a") or options.get("encryption") or options.get("metadata") is not None
+                options.get("pdf_ua")
+                or options.get("pdf_ua2")
+                or options.get("pdf_a")
+                or options.get("encryption")
+                or options.get("metadata") is not None
             ) and metadata:
                 existing = options.get("metadata")
                 if existing is not None and not isinstance(existing, dict):
                     raise ValueError("PDF metadata must be an object")
                 options["metadata"] = {**metadata, **(existing or {})}
-            if not options.get("pdf_ua"):
+            if not options.get("pdf_ua") and not options.get("pdf_ua2"):
                 options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
         else:
             label = "Impresso em" if (self._meta_locale or "").lower().startswith("pt") else "Printed on"

@@ -77,8 +77,8 @@ Sigstore attestations and the optional `[pdf]` extra.
   PDF/A-2b/3b/4/4e/4f output intents and attachments, plus opt-in AES-256
   encryption with permissions. They are markers, not certification (validate
   with veraPDF); encryption conflicts with PDF/A/PDF/UA and is applied before
-  signing. PDF/UA-2 is evaluated and blocked by Chromium's tagging (structure
-  namespace, structure destinations, content directly under `Document`); see
+  signing. PDF/UA-2 (PDF 2.0) is supported through structure-tree repairs and
+  combines with PDF/A-4; see
   [ADR-0004](adr/0004-pdf-compliance-encryption.md).
 - **Native core** — a PyO3 + `rust_xlsxwriter` fast path is wired into the XLSX
   export when the extension is built: **7.9x** end-to-end on 100k rows

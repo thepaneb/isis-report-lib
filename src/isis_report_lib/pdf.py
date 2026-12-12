@@ -320,9 +320,12 @@ def _normalize_pdf_options(kwargs: dict[str, Any]) -> tuple[dict[str, Any], floa
 
     outline = kwargs.get("outline", False)
     pdf_ua = kwargs.get("pdf_ua", False)
-    if not isinstance(pdf_ua, bool):
-        raise ValueError("Invalid pdf_ua flag (expected a boolean)")
-    if pdf_ua:
+    pdf_ua2 = kwargs.get("pdf_ua2", False)
+    if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool):
+        raise ValueError("Invalid pdf_ua/pdf_ua2 flag (expected booleans)")
+    if pdf_ua and pdf_ua2:
+        raise ValueError("pdf_ua (PDF/UA-1) and pdf_ua2 (PDF/UA-2) cannot be combined")
+    if pdf_ua or pdf_ua2:
         if kwargs.get("footer_template") or kwargs.get("header_template"):
             raise ValueError("PDF/UA does not support header/footer templates")
         if kwargs.get("tagged") is False:
@@ -474,8 +477,10 @@ async def get_pdf_from_html(
     ``format``), ``timeout`` (milliseconds, applied to the content load and PDF
     rendering), ``outline`` (clickable PDF outline; implies ``tagged``),
     ``tagged`` (accessible tagged PDF), ``pdf_ua`` (tagged PDF + Info/XMP and
-    PDF/UA catalog markers; Chromium only), ``pdf_a`` (``"2b"``/``"3b"``/``"4f"`` ICC
-    output intent and ``pdfaid`` XMP; Chromium only), ``attachments`` (embedded
+    PDF/UA catalog markers; Chromium only), ``pdf_ua2`` (PDF/UA-2 marker and
+    structure-tree repairs on PDF 2.0; Chromium only), ``pdf_a`` (``"2b"``/
+    ``"3b"``/``"4"``/``"4e"``/``"4f"`` ICC output intent and ``pdfaid`` XMP;
+    Chromium only), ``attachments`` (embedded
     files; PDF/A-2b rejects them), ``encryption`` (AES-256 with user/owner
     passwords and permissions; conflicts with PDF/A/UA), ``metadata`` (PDF Info
     overrides: ``title``, ``author``, ``subject``, ``keywords``, ``language``,
@@ -504,6 +509,7 @@ async def get_pdf_from_html(
         return await asyncio.to_thread(render_weasyprint, html, options, allowed_hosts, debug_dir)
     metadata = options.pop("metadata", None)
     pdf_ua = options.get("pdf_ua", False)
+    pdf_ua2 = options.get("pdf_ua2", False)
     pdf_a = options.pop("pdf_a", None)
     attachments = options.pop("attachments", None)
     encryption = options.pop("encryption", None)
@@ -511,12 +517,14 @@ async def get_pdf_from_html(
         raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b', '4', '4e' or '4f')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
     if pdf_a in ("4", "4e", "4f") and pdf_ua:
-        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
+    if pdf_a and pdf_a not in ("4", "4e", "4f") and pdf_ua2:
+        raise ValueError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
     if pdf_a == "4" and attachments:
         raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
     if pdf_a == "4f" and not attachments:
         raise ValueError("PDF/A-4f requires at least one embedded file")
-    if encryption and (pdf_ua or pdf_a):
+    if encryption and (pdf_ua or pdf_ua2 or pdf_a):
         raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
     if debug_dir is not None:
         pdf_bytes = await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
@@ -528,7 +536,7 @@ async def get_pdf_from_html(
             pdf_bytes = await _render_pdf(page, pdf_kwargs, timeout)
         finally:
             await page.close()
-    if pdf_ua or metadata is not None or pdf_a or attachments or encryption:
+    if pdf_ua or pdf_ua2 or metadata is not None or pdf_a or attachments or encryption:
         return apply_pdf_metadata(
             pdf_bytes,
             metadata,
@@ -536,6 +544,7 @@ async def get_pdf_from_html(
             pdf_a=pdf_a,
             attachments=attachments,
             encryption=encryption,
+            pdf_ua2=bool(pdf_ua2),
         )
     return pdf_bytes
 

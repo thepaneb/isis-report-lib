@@ -44,7 +44,7 @@ def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
 
 
 def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
-    if options.get("pdf_ua"):
+    if options.get("pdf_ua") or options.get("pdf_ua2"):
         raise ValueError("WeasyPrint backend does not support PDF/UA")
     if options.get("pdf_a"):
         raise ValueError("WeasyPrint backend does not support PDF/A")

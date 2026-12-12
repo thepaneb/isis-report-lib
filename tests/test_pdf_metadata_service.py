@@ -11,6 +11,19 @@ def test_pdf_ua_forces_tagged_and_disables_header_footer():
     assert options["display_header_footer"] is False
 
 
+def test_pdf_ua2_forces_tagged_and_disables_header_footer():
+    options, _ = _normalize_pdf_options({"pdf_ua2": True, "format": "A4"})
+    assert options["tagged"] is True
+    assert options["display_header_footer"] is False
+
+
+def test_pdf_ua2_rejects_conflicts():
+    with pytest.raises(ValueError, match="cannot be combined"):
+        _normalize_pdf_options({"pdf_ua": True, "pdf_ua2": True})
+    with pytest.raises(ValueError, match="boolean"):
+        _normalize_pdf_options({"pdf_ua2": "yes"})
+
+
 def test_pdf_ua_rejects_conflicts():
     with pytest.raises(ValueError, match="tagged=True"):
         _normalize_pdf_options({"pdf_ua": True, "tagged": False})
@@ -136,6 +149,8 @@ def test_weasyprint_rejects_pdf_ua_and_metadata():
 
     with pytest.raises(ValueError, match="PDF/UA"):
         render_weasyprint("<html/>", {"pdf_ua": True})
+    with pytest.raises(ValueError, match="PDF/UA"):
+        render_weasyprint("<html/>", {"pdf_ua2": True})
     with pytest.raises(ValueError, match="PDF/A"):
         render_weasyprint("<html/>", {"pdf_a": "2b"})
     with pytest.raises(ValueError, match="attachments"):
