@@ -64,13 +64,18 @@ def _normalize_metadata(metadata: dict[str, Any] | None) -> dict[str, str]:
     return values
 
 
-def _xmp(metadata: dict[str, str], pdf_ua: bool, pdf_a: str | None) -> bytes:
+def _xmp(metadata: dict[str, str], pdf_ua: bool, pdf_a: str | None, pdf_ua2: bool = False) -> bytes:
     title = escape(metadata.get("title", "Report"))
     author = escape(metadata.get("author", ""))
     subject = escape(metadata.get("subject", ""))
     keywords = escape(metadata.get("keywords", ""))
     language = escape(metadata.get("language", "en-US"))
-    ua = "   <pdfuaid:part>1</pdfuaid:part>\n" if pdf_ua else ""
+    if pdf_ua2:
+        ua = "   <pdfuaid:part>2</pdfuaid:part>\n   <pdfuaid:rev>2024</pdfuaid:rev>\n"
+    elif pdf_ua:
+        ua = "   <pdfuaid:part>1</pdfuaid:part>\n"
+    else:
+        ua = ""
     pdfa = ""
     if pdf_a:
         part, conformance = {
@@ -85,16 +90,31 @@ def _xmp(metadata: dict[str, str], pdf_ua: bool, pdf_a: str | None) -> bytes:
             pdfa += f"   <pdfaid:conformance>{conformance}</pdfaid:conformance>\n"
         if part == "4":
             pdfa += "   <pdfaid:rev>2020</pdfaid:rev>\n"
+    ua_extension = ""
+    if (pdf_ua or pdf_ua2) and pdf_a:
+        ua_extension = (
+            '\n   <pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">'
+            "<pdfaSchema:schema>PDF/UA Universal Accessibility Schema</pdfaSchema:schema>"
+            "<pdfaSchema:namespaceURI>http://www.aiim.org/pdfua/ns/id/</pdfaSchema:namespaceURI>"
+            "<pdfaSchema:prefix>pdfuaid</pdfaSchema:prefix>"
+            '<pdfaSchema:property><rdf:Seq><rdf:li rdf:parseType="Resource">'
+            "<pdfaProperty:name>part</pdfaProperty:name>"
+            "<pdfaProperty:valueType>Integer</pdfaProperty:valueType>"
+            "<pdfaProperty:category>internal</pdfaProperty:category>"
+            "<pdfaProperty:description>Part of ISO 14289 standard</pdfaProperty:description>"
+            "</rdf:li></rdf:Seq></pdfaSchema:property>"
+            "</rdf:li></rdf:Bag></pdfaExtension:schemas>"
+        )
     packet = f"""<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:pdfuaid="http://www.aiim.org/pdfua/ns/id/" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
    <dc:title><rdf:Alt><rdf:li xml:lang="x-default">{title}</rdf:li></rdf:Alt></dc:title>
    <dc:creator><rdf:Seq><rdf:li>{author}</rdf:li></rdf:Seq></dc:creator>
    <dc:description><rdf:Alt><rdf:li xml:lang="x-default">{subject}</rdf:li></rdf:Alt></dc:description>
    <pdf:Keywords>{keywords}</pdf:Keywords>
    <dc:language><rdf:Bag><rdf:li>{language}</rdf:li></rdf:Bag></dc:language>
-{ua}{pdfa}  </rdf:Description>
+{ua}{pdfa}{ua_extension}  </rdf:Description>
  </rdf:RDF>
 </x:xmpmeta>
 <?xpacket end="w"?>"""
@@ -205,6 +225,481 @@ def _add_output_intent(writer: Any) -> None:
     writer.root_object[NameObject("/OutputIntents")] = ArrayObject([writer._add_object(intent)])
 
 
+_UA2_NAMESPACE = "http://iso.org/pdf2/ssn"
+_MAX_STRUCTURE_DEPTH = 256
+
+
+def _resolve(writer: Any, obj: Any) -> Any:
+    """Dereference an indirect object (writers keep the same object identity)."""
+    from pypdf.generic import IndirectObject
+
+    return obj.get_object() if isinstance(obj, IndirectObject) else obj
+
+
+def _mark(seen: set, ref: Any) -> bool:
+    """Record ``ref`` and return False when it was already visited."""
+    from pypdf.generic import IndirectObject
+
+    if not isinstance(ref, IndirectObject):
+        return True
+    key = (ref.idnum, ref.generation)
+    if key in seen:
+        return False
+    seen.add(key)
+    return True
+
+
+def _struct_items(writer: Any, ref: Any) -> list:
+    """Return the /K children of a structure element (always a list)."""
+    from pypdf.generic import ArrayObject
+
+    kids = _resolve(writer, ref).get("/K")
+    if kids is None:
+        return []
+    if isinstance(kids, ArrayObject):
+        return list(kids)
+    return [kids]
+
+
+def _set_struct_items(writer: Any, ref: Any, items: list) -> None:
+    from pypdf.generic import ArrayObject, NameObject
+
+    element = _resolve(writer, ref)
+    element[NameObject("/K")] = items[0] if len(items) == 1 else ArrayObject(items)
+
+
+def _struct_kind(writer: Any, ref: Any) -> str | None:
+    kind = _resolve(writer, ref).get("/S")
+    return str(kind) if kind is not None else None
+
+
+def _is_content_item(item: Any) -> bool:
+    from pypdf.generic import DictionaryObject
+
+    if isinstance(item, bool):
+        return False
+    if isinstance(item, int):
+        return True
+    return isinstance(item, DictionaryObject) and ("/MCID" in item or item.get("/Type") == "/MCR")
+
+
+def _new_struct(writer: Any, kind: str, parent: Any, kid: Any) -> Any:
+    from pypdf.generic import DictionaryObject, NameObject
+
+    element = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/StructElem"),
+            NameObject("/S"): NameObject(kind),
+            NameObject("/P"): parent,
+            NameObject("/K"): kid,
+        }
+    )
+    return writer._add_object(element)
+
+
+def _flatten_non_struct(writer: Any, ref: Any, seen: set, depth: int) -> None:
+    """Replace NonStruct elements by their children (PDF/UA-2 forbids them)."""
+    from pypdf.generic import IndirectObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
+        return
+    flattened = []
+    for item in _struct_items(writer, ref):
+        if isinstance(item, IndirectObject) and _struct_kind(writer, item) == "/NonStruct":
+            _flatten_non_struct(writer, item, seen, depth + 1)
+            flattened.extend(_struct_items(writer, item))
+        else:
+            if isinstance(item, IndirectObject):
+                _flatten_non_struct(writer, item, seen, depth + 1)
+            flattened.append(item)
+    _set_struct_items(writer, ref, flattened)
+
+
+def _repair_content_items(writer: Any, ref: Any, seen: set, depth: int) -> None:
+    """Wrap content items that sit directly under a structure element."""
+    from pypdf.generic import IndirectObject, NameObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
+        return
+    kind = _struct_kind(writer, ref)
+    repaired = []
+    for item in _struct_items(writer, ref):
+        if _is_content_item(item):
+            if kind == "/Document":
+                wrapper = _new_struct(writer, "/P", ref, item)
+            elif kind == "/Table":
+                cell = _new_struct(writer, "/TD", ref, item)
+                row = _new_struct(writer, "/TR", ref, cell)
+                _resolve(writer, cell)[NameObject("/P")] = row
+                wrapper = row
+            elif kind == "/TR":
+                wrapper = _new_struct(writer, "/TD", ref, item)
+            elif kind == "/LI":
+                wrapper = _new_struct(writer, "/LBody", ref, item)
+            else:
+                wrapper = _new_struct(writer, "/Span", ref, item)
+            repaired.append(wrapper)
+        else:
+            if isinstance(item, IndirectObject):
+                _repair_content_items(writer, item, seen, depth + 1)
+            repaired.append(item)
+    _set_struct_items(writer, ref, repaired)
+
+
+def _collect_table_rows(writer: Any, ref: Any, rows: list, depth: int) -> None:
+    from pypdf.generic import IndirectObject
+
+    if depth > 4:
+        return
+    for item in _struct_items(writer, ref):
+        if not isinstance(item, IndirectObject):
+            continue
+        kind = _struct_kind(writer, item)
+        if kind == "/TR":
+            rows.append(item)
+        elif kind in ("/THead", "/TBody", "/TFoot"):
+            _collect_table_rows(writer, item, rows, depth + 1)
+
+
+def _table_cells(writer: Any, row: Any) -> list:
+    from pypdf.generic import IndirectObject
+
+    return [
+        item for item in _struct_items(writer, row) if isinstance(item, IndirectObject) and _struct_kind(writer, item) in ("/TD", "/TH")
+    ]
+
+
+def _pad_table_rows(writer: Any, ref: Any, seen: set, depth: int) -> None:
+    """Give every row the same number of cells (PDF/UA-2 table rule)."""
+    from pypdf.generic import ArrayObject, IndirectObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
+        return
+    if _struct_kind(writer, ref) == "/Table":
+        rows: list = []
+        _collect_table_rows(writer, ref, rows, 0)
+        widest = max((len(_table_cells(writer, row)) for row in rows), default=0)
+        for row in rows:
+            cells = _table_cells(writer, row)
+            if len(cells) >= widest:
+                continue
+            items = _struct_items(writer, row)
+            for _ in range(len(cells), widest):
+                items.append(_new_struct(writer, "/TD", row, ArrayObject([])))
+            _set_struct_items(writer, row, items)
+    for item in _struct_items(writer, ref):
+        if isinstance(item, IndirectObject):
+            _pad_table_rows(writer, item, seen, depth + 1)
+
+
+def _fix_parent_entries(writer: Any, ref: Any, seen: set, depth: int) -> None:
+    from pypdf.generic import IndirectObject, NameObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
+        return
+    for item in _struct_items(writer, ref):
+        if not isinstance(item, IndirectObject):
+            continue
+        _resolve(writer, item)[NameObject("/P")] = ref
+        _fix_parent_entries(writer, item, seen, depth + 1)
+
+
+def _ensure_figure_alt(writer: Any, ref: Any, seen: set, depth: int) -> None:
+    from pypdf.generic import IndirectObject, NameObject, TextStringObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
+        return
+    children = [item for item in _struct_items(writer, ref) if isinstance(item, IndirectObject)]
+    for child in children:
+        _ensure_figure_alt(writer, child, seen, depth + 1)
+    if _struct_kind(writer, ref) != "/Figure":
+        return
+    element = _resolve(writer, ref)
+    if element.get("/Alt") is not None or element.get("/ActualText") is not None:
+        return
+    inherited = None
+    for child in children:
+        alt = _resolve(writer, child).get("/Alt")
+        if alt is not None:
+            inherited = str(alt)
+            break
+    element[NameObject("/Alt")] = TextStringObject(inherited or "Figure")
+
+
+def _object_number(obj: Any) -> float | None:
+    if isinstance(obj, bool):
+        return None
+    if isinstance(obj, (int, float)):
+        return float(obj)
+    return None
+
+
+def _lookup_name_tree(writer: Any, node: Any, name: str, depth: int) -> Any:
+    from pypdf.generic import ArrayObject, DictionaryObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not isinstance(node, DictionaryObject):
+        return None
+    names = node.get("/Names")
+    if isinstance(names, ArrayObject):
+        for index in range(0, len(names) - 1, 2):
+            if str(names[index]).lstrip("/") == name.lstrip("/"):
+                return names[index + 1]
+    kids = node.get("/Kids")
+    if isinstance(kids, ArrayObject):
+        for kid in kids:
+            found = _lookup_name_tree(writer, _resolve(writer, kid), name, depth + 1)
+            if found is not None:
+                return found
+    return None
+
+
+def _named_destination(writer: Any, name: str) -> Any:
+    from pypdf.generic import DictionaryObject
+
+    catalog = writer.root_object
+    dests = catalog.get("/Dests")
+    if dests is not None:
+        dests = _resolve(writer, dests)
+        if isinstance(dests, DictionaryObject):
+            for key in (name, f"/{name}"):
+                if key in dests:
+                    return _destination_array(writer, dests[key])
+    names = catalog.get("/Names")
+    if names is None:
+        return None
+    names = _resolve(writer, names)
+    tree = names.get("/Dests") if isinstance(names, DictionaryObject) else None
+    if tree is None:
+        return None
+    found = _lookup_name_tree(writer, _resolve(writer, tree), name, 0)
+    return _destination_array(writer, found) if found is not None else None
+
+
+def _destination_array(writer: Any, destination: Any) -> list | None:
+    from pypdf.generic import ArrayObject, DictionaryObject
+
+    if isinstance(destination, str):
+        return _named_destination(writer, str(destination))
+    destination = _resolve(writer, destination)
+    if isinstance(destination, ArrayObject):
+        return list(destination)
+    if isinstance(destination, DictionaryObject):
+        inner = destination.get("/D")
+        return _destination_array(writer, inner) if inner is not None else None
+    return None
+
+
+def _destination_y(array: list) -> float | None:
+    if len(array) < 2:
+        return None
+    kind = str(array[1])
+    if kind == "/XYZ" and len(array) > 3:
+        return _object_number(array[3])
+    if kind in ("/FitH", "/FitBH") and len(array) > 2:
+        return _object_number(array[2])
+    return None
+
+
+def _structure_destination(
+    writer: Any, destination: Any, page_first: dict, mcid_elements: dict, mcid_positions: dict, fallback: Any
+) -> Any:
+    from pypdf.generic import ArrayObject, IndirectObject
+
+    array = _destination_array(writer, destination)
+    if not array or not isinstance(array[0], IndirectObject):
+        return None
+    page = array[0].idnum
+    element = None
+    y = _destination_y(array)
+    if y is not None:
+        candidates = [(mcid, position) for (candidate_page, mcid), position in mcid_positions.items() if candidate_page == page]
+        if candidates:
+            mcid, _position = min(candidates, key=lambda candidate: abs(candidate[1] - y))
+            element = mcid_elements.get((page, mcid))
+    if element is None:
+        element = page_first.get(page)
+    if element is None:
+        element = fallback
+    return ArrayObject([element, *array[1:]])
+
+
+def _collect_destination_map(writer: Any, ref: Any, page_first: dict, mcid_elements: dict, page: Any, seen: set, depth: int) -> None:
+    from pypdf.generic import IndirectObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
+        return
+    element = _resolve(writer, ref)
+    own_page = element.get("/Pg")
+    if isinstance(own_page, IndirectObject):
+        page = own_page
+    if page is not None:
+        page_first.setdefault(page.idnum, ref)
+    for item in _struct_items(writer, ref):
+        if isinstance(item, IndirectObject):
+            _collect_destination_map(writer, item, page_first, mcid_elements, page, seen, depth + 1)
+        elif _is_content_item(item) and page is not None:
+            mcid = None
+            if isinstance(item, int) and not isinstance(item, bool):
+                mcid = int(item)
+            elif item.get("/MCID") is not None:
+                mcid = int(item["/MCID"])
+            if mcid is not None:
+                mcid_elements[(page.idnum, mcid)] = ref
+
+
+def _page_text_positions(writer: Any, page: Any) -> dict:
+    from pypdf.generic import ContentStream, DictionaryObject
+
+    contents = page.get_contents()
+    if contents is None:
+        return {}
+    try:
+        stream = ContentStream(contents, writer)
+    except Exception:  # malformed content stream: no positions to offer
+        return {}
+    positions: dict = {}
+    stack: list = []
+    text_y = 0.0
+    for operands, operator in stream.operations:
+        if operator == b"BDC":
+            mcid = None
+            if operands and isinstance(operands[-1], DictionaryObject):
+                value = operands[-1].get("/MCID")
+                if value is not None:
+                    mcid = int(value)
+            stack.append(mcid)
+        elif operator == b"BMC":
+            stack.append(None)
+        elif operator == b"EMC":
+            if stack:
+                stack.pop()
+        elif operator == b"Tm" and len(operands) >= 6:
+            y = _object_number(operands[5])
+            if y is not None:
+                text_y = y
+        elif operator in (b"Td", b"TD") and len(operands) >= 2:
+            y = _object_number(operands[1])
+            if y is not None:
+                text_y += y
+        elif operator in (b"Tj", b"TJ", b"'", b'"') and stack and stack[-1] is not None:
+            mcid = stack[-1]
+            positions[mcid] = min(positions.get(mcid, text_y), text_y)
+    return positions
+
+
+def _collect_outline_items(writer: Any, node: Any, items: list, seen: set, depth: int) -> None:
+    from pypdf.generic import IndirectObject
+
+    if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, node):
+        return
+    first = _resolve(writer, node).get("/First")
+    current = first if isinstance(first, IndirectObject) else None
+    while current is not None:
+        items.append(current)
+        _collect_outline_items(writer, current, items, seen, depth + 1)
+        next_item = _resolve(writer, current).get("/Next")
+        current = next_item if isinstance(next_item, IndirectObject) else None
+        if current is not None and (current.idnum, current.generation) in seen:
+            break
+
+
+def _apply_structure_destinations(writer: Any) -> None:
+    """Point outline and link destinations at structure elements (PDF/UA-2)."""
+    from pypdf.generic import DictionaryObject, IndirectObject, NameObject
+
+    root = writer.root_object
+    struct_root = root.get("/StructTreeRoot")
+    if struct_root is None:
+        return
+    document_element = next(
+        (item for item in _struct_items(writer, struct_root) if isinstance(item, IndirectObject)),
+        None,
+    )
+    if document_element is None:
+        return
+    page_first: dict = {}
+    mcid_elements: dict = {}
+    _collect_destination_map(writer, document_element, page_first, mcid_elements, None, set(), 0)
+    mcid_positions: dict = {}
+    for page in writer.pages:
+        page_ref = page.indirect_reference
+        if page_ref is None:
+            continue
+        for mcid, position in _page_text_positions(writer, page).items():
+            mcid_positions[(page_ref.idnum, mcid)] = position
+
+    def convert(destination: Any) -> Any:
+        return _structure_destination(writer, destination, page_first, mcid_elements, mcid_positions, document_element)
+
+    outline_items: list = []
+    outlines = root.get("/Outlines")
+    if isinstance(outlines, IndirectObject):
+        _collect_outline_items(writer, outlines, outline_items, set(), 0)
+    for item in outline_items:
+        element = _resolve(writer, item)
+        destination = element.get("/Dest")
+        if destination is not None:
+            converted = convert(destination)
+            if converted is not None:
+                element[NameObject("/Dest")] = converted
+
+    for page in writer.pages:
+        annots = page.get("/Annots")
+        if annots is None:
+            continue
+        for annot in _resolve(writer, annots):
+            if not isinstance(annot, IndirectObject):
+                continue
+            annotation = _resolve(writer, annot)
+            if annotation.get("/Subtype") != "/Link":
+                continue
+            destination = annotation.get("/Dest")
+            converted = convert(destination) if destination is not None else None
+            action = annotation.get("/A")
+            action_dict = _resolve(writer, action) if action is not None else None
+            action_converted = None
+            if isinstance(action_dict, DictionaryObject) and action_dict.get("/S") == "/GoTo":
+                target = action_dict.get("/D")
+                if target is not None:
+                    action_converted = convert(target)
+            if converted is not None:
+                annotation[NameObject("/Dest")] = converted
+            if action_converted is not None and isinstance(action_dict, DictionaryObject):
+                action_dict[NameObject("/D")] = action_converted
+
+
+def _prepare_pdf_ua2(writer: Any) -> None:
+    """Apply the PDF/UA-2 structure repairs on top of Chromium's tagging."""
+    from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, TextStringObject
+
+    root = writer.root_object
+    struct_root = root.get("/StructTreeRoot")
+    if struct_root is None:
+        raise ValueError("PDF/UA-2 requires a tagged PDF with a structure tree")
+    struct_root_dict = _resolve(writer, struct_root)
+    document_element = next(
+        (item for item in _struct_items(writer, struct_root_dict) if isinstance(item, IndirectObject)),
+        None,
+    )
+    if document_element is None:
+        raise ValueError("PDF/UA-2 requires a Document structure element")
+    namespace = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Namespace"),
+            NameObject("/NS"): TextStringObject(_UA2_NAMESPACE),
+        }
+    )
+    namespace_ref = writer._add_object(namespace)
+    _resolve(writer, document_element)[NameObject("/NS")] = namespace_ref
+    struct_root_dict[NameObject("/Namespaces")] = ArrayObject([namespace_ref])
+    _flatten_non_struct(writer, document_element, set(), 0)
+    _repair_content_items(writer, document_element, set(), 0)
+    _pad_table_rows(writer, document_element, set(), 0)
+    _fix_parent_entries(writer, document_element, set(), 0)
+    _ensure_figure_alt(writer, document_element, set(), 0)
+    _apply_structure_destinations(writer)
+
+
 def apply_pdf_metadata(
     pdf_bytes: bytes,
     metadata: dict[str, Any] | None = None,
@@ -212,26 +707,33 @@ def apply_pdf_metadata(
     pdf_a: str | None = None,
     attachments: list[dict[str, Any]] | None = None,
     encryption: dict[str, Any] | None = None,
+    pdf_ua2: bool = False,
 ) -> bytes:
     """Return ``pdf_bytes`` with Info metadata, PDF/UA, PDF/A and/or encryption.
 
     ``metadata`` keys: ``title``, ``author``, ``subject``, ``keywords``,
     ``language`` and ``creator``. With ``pdf_ua=True`` the catalog gets
     ``/Lang``, ``/MarkInfo``, ``/ViewerPreferences`` and an XMP packet with the
-    ``pdfuaid`` marker. ``pdf_a`` accepts ``"2b"``, ``"3b"``, ``"4"``, ``"4e"``
-    or ``"4f"`` and adds the ICC output intent plus ``pdfaid`` XMP. Attachments
-    are embedded files; PDF/A-2b rejects them, PDF/A-3b and PDF/A-4 accept
-    them, PDF/A-4f requires one. ``encryption`` accepts ``user_password``,
-    ``owner_password`` and a ``permissions`` mapping; it uses AES-256 and
-    cannot be combined with PDF/A or PDF/UA. PDF/A-4 cannot be combined with
-    PDF/UA-1.
+    ``pdfuaid`` marker; ``pdf_ua2=True`` writes the PDF/UA-2 marker (PDF 2.0)
+    and repairs the structure tree. ``pdf_a`` accepts ``"2b"``, ``"3b"``,
+    ``"4"``, ``"4e"`` or ``"4f"`` and adds the ICC output intent plus
+    ``pdfaid`` XMP. Attachments are embedded files; PDF/A-2b rejects them,
+    PDF/A-3b and PDF/A-4 accept them, PDF/A-4f requires one. ``encryption``
+    accepts ``user_password``, ``owner_password`` and a ``permissions``
+    mapping; it uses AES-256 and cannot be combined with PDF/A or PDF/UA.
+    PDF/A-4 cannot be combined with PDF/UA-1, and PDF/UA-2 requires PDF 2.0
+    (PDF/A-4 or no PDF/A profile).
     """
-    if not isinstance(pdf_ua, bool):
-        raise ValueError("PDF/UA flag must be a boolean")
+    if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool):
+        raise ValueError("PDF/UA flags must be booleans")
+    if pdf_ua and pdf_ua2:
+        raise ValueError("PDF/UA-1 and PDF/UA-2 cannot be combined")
     if pdf_a is not None and pdf_a not in _PDF_A_VALUES:
         raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b', '4', '4e' or '4f')")
     if pdf_a in _PDF_A4_VALUES and pdf_ua:
-        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1 (PDF/UA-2 is not supported)")
+        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
+    if pdf_a is not None and pdf_a not in _PDF_A4_VALUES and pdf_ua2:
+        raise ValueError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
     encryption_spec = _normalize_encryption(encryption)
@@ -241,9 +743,9 @@ def apply_pdf_metadata(
         raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
     if pdf_a == "4f" and not attachment_specs:
         raise ValueError("PDF/A-4f requires at least one embedded file")
-    if encryption_spec and (pdf_a or pdf_ua):
+    if encryption_spec and (pdf_a or pdf_ua or pdf_ua2):
         raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
-    if not values and not pdf_ua and not pdf_a and not attachment_specs and not encryption_spec:
+    if not values and not pdf_ua and not pdf_ua2 and not pdf_a and not attachment_specs and not encryption_spec:
         return pdf_bytes
     pypdf = _pypdf()
     from pypdf.generic import BooleanObject, DictionaryObject, NameObject, TextStringObject
@@ -270,8 +772,8 @@ def apply_pdf_metadata(
     language = values.get("language")
     if language:
         root[NameObject("/Lang")] = TextStringObject(language)
-    if pdf_ua:
-        writer.pdf_header = "%PDF-1.7"
+    if pdf_ua or pdf_ua2:
+        writer.pdf_header = "%PDF-2.0" if pdf_ua2 else "%PDF-1.7"
         if "/Lang" not in root and "language" not in values:
             root[NameObject("/Lang")] = TextStringObject("en-US")
         root[NameObject("/MarkInfo")] = DictionaryObject({NameObject("/Marked"): BooleanObject(True)})
@@ -284,13 +786,15 @@ def apply_pdf_metadata(
         if "/Lang" not in root and "language" not in values:
             root[NameObject("/Lang")] = TextStringObject("en-US")
         _add_output_intent(writer)
-    if pdf_ua or pdf_a:
+    if pdf_ua or pdf_ua2 or pdf_a:
         ua_metadata = dict(values)
         ua_metadata.setdefault("title", str(reader.metadata.title) if reader.metadata and reader.metadata.title else "Report")
-        writer.xmp_metadata = _xmp(ua_metadata, pdf_ua, pdf_a)
+        writer.xmp_metadata = _xmp(ua_metadata, pdf_ua, pdf_a, pdf_ua2)
         metadata_stream = root["/Metadata"].get_object()
         metadata_stream[NameObject("/Type")] = NameObject("/Metadata")
         metadata_stream[NameObject("/Subtype")] = NameObject("/XML")
+    if pdf_ua2:
+        _prepare_pdf_ua2(writer)
     if pdf_a:
         writer.generate_file_identifiers()
     for spec in attachment_specs:

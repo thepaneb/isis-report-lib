@@ -45,6 +45,158 @@ def test_apply_pdf_metadata_sets_pdfua_markers():
     assert "<dc:title>" in xmp
 
 
+def _kids(element):
+    """Raw /K children of a structure element as a list (pypdf resolves values)."""
+    kids = element.raw_get("/K")
+    return list(kids) if isinstance(kids, list) else [kids]
+
+
+def test_apply_pdf_metadata_sets_pdfua2_markers_and_repairs():
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "Board Pack", "author": "ACME", "language": "pt-BR"},
+        pdf_ua2=True,
+    )
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf[:8] == b"%PDF-2.0"
+    assert root["/Lang"] == "pt-BR"
+    assert bool(root["/MarkInfo"]["/Marked"]) is True
+    assert bool(root["/ViewerPreferences"]["/DisplayDocTitle"]) is True
+    struct_root = root["/StructTreeRoot"].get_object()
+    assert len(struct_root["/Namespaces"]) == 1
+    document = _kids(struct_root)[0].get_object()
+    assert document["/NS"].get_object()["/NS"] == "http://iso.org/pdf2/ssn"
+    assert document["/NS"].get_object()["/Type"] == "/Namespace"
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfuaid:part>2</pdfuaid:part>" in xmp
+    assert "<pdfuaid:rev>2024</pdfuaid:rev>" in xmp
+
+
+def test_apply_pdf_metadata_pdfua2_with_pdfa4e():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T", "language": "en-US"}, pdf_a="4e", pdf_ua2=True)
+    root = _reader(pdf).trailer["/Root"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfuaid:part>2</pdfuaid:part>" in xmp
+    assert "<pdfaid:part>4</pdfaid:part>" in xmp
+    assert "<pdfaid:conformance>E</pdfaid:conformance>" in xmp
+    assert "pdfaExtension:schemas" in xmp
+    assert "<pdfaSchema:prefix>pdfuaid</pdfaSchema:prefix>" in xmp
+
+
+def test_apply_pdf_metadata_rejects_pdfua2_conflicts():
+    fixture = FIXTURE.read_bytes()
+    with pytest.raises(ValueError, match="cannot be combined"):
+        apply_pdf_metadata(fixture, pdf_ua=True, pdf_ua2=True)
+    with pytest.raises(ValueError, match="PDF 2.0"):
+        apply_pdf_metadata(fixture, pdf_a="2b", pdf_ua2=True)
+    with pytest.raises(ValueError, match="cannot be combined"):
+        apply_pdf_metadata(fixture, pdf_ua2=True, encryption={"user_password": "u"})
+
+
+def _structure_fixture() -> bytes:
+    """A minimal tagged PDF with the structure problems PDF/UA-2 repairs."""
+    from pypdf import PdfWriter
+    from pypdf.generic import ArrayObject, BooleanObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    root = writer.root_object
+    root[NameObject("/Lang")] = TextStringObject("en-US")
+    root[NameObject("/MarkInfo")] = DictionaryObject({NameObject("/Marked"): BooleanObject(True)})
+    struct_root_ref = writer._add_object(DictionaryObject({NameObject("/Type"): NameObject("/StructTreeRoot")}))
+
+    def element(kind: str, parent, kids):
+        return writer._add_object(
+            DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/StructElem"),
+                    NameObject("/S"): NameObject(kind),
+                    NameObject("/P"): parent,
+                    NameObject("/K"): ArrayObject(kids),
+                }
+            )
+        )
+
+    document_ref = element("/Document", struct_root_ref, [])
+    nonstruct_ref = element("/NonStruct", document_ref, [NumberObject(1)])
+    figure_ref = element("/Figure", document_ref, [NumberObject(2)])
+    table_ref = element("/Table", document_ref, [])
+    wide_row = element("/TR", table_ref, [element("/TD", table_ref, []), element("/TD", table_ref, [])])
+    narrow_row = element("/TR", table_ref, [element("/TD", table_ref, [])])
+    writer.get_object(table_ref)[NameObject("/K")] = ArrayObject([wide_row, narrow_row])
+    writer.get_object(document_ref)[NameObject("/K")] = ArrayObject([NumberObject(0), nonstruct_ref, figure_ref, table_ref])
+    writer.get_object(struct_root_ref)[NameObject("/K")] = ArrayObject([document_ref])
+    root[NameObject("/StructTreeRoot")] = struct_root_ref
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_pdfua2_repairs_content_items_nonstruct_figure_alt_and_tables():
+    pdf = apply_pdf_metadata(_structure_fixture(), {"title": "T", "language": "en-US"}, pdf_ua2=True)
+    struct_root = _reader(pdf).trailer["/Root"]["/StructTreeRoot"].get_object()
+    document = _kids(struct_root)[0].get_object()
+    kids = _kids(document)
+    # The bare MCID 0 is wrapped in a P element; the NonStruct is flattened to
+    # its content item (which is then wrapped); the Figure got an /Alt.
+    assert len(kids) == 4
+    assert kids[0].get_object()["/S"] == "/P"
+    assert int(kids[0].get_object()["/K"]) == 0
+    assert kids[1].get_object()["/S"] == "/P"
+    assert int(kids[1].get_object()["/K"]) == 1
+    figure = kids[2].get_object()
+    assert figure["/S"] == "/Figure"
+    assert figure["/Alt"] == "Figure"
+    for kid in kids:
+        assert kid.get_object()["/P"] is document
+    # The narrow table row was padded to the widest row.
+    table = kids[3].get_object()
+    rows = [_kids(row) for row in _kids(table)]
+    assert [len(row) for row in rows] == [2, 2]
+
+
+def test_destination_y_variants():
+    from pypdf.generic import ArrayObject, NameObject, NumberObject
+
+    from isis_report_lib.pdf_metadata import _destination_y
+
+    page = NumberObject(1)
+    assert _destination_y(ArrayObject([page, NameObject("/XYZ"), NumberObject(0), NumberObject(120), NumberObject(0)])) == 120.0
+    assert _destination_y(ArrayObject([page, NameObject("/FitH"), NumberObject(80)])) == 80.0
+    assert _destination_y(ArrayObject([page, NameObject("/FitBH"), NumberObject(70)])) == 70.0
+    assert _destination_y(ArrayObject([page, NameObject("/Fit")])) is None
+    assert _destination_y([page]) is None
+
+
+def test_destination_array_resolves_named_destinations():
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+
+    from isis_report_lib.pdf_metadata import _destination_array
+
+    writer = _writer_with_page()
+    page = writer.pages[0].indirect_reference
+    direct = ArrayObject([page, NameObject("/Fit")])
+    converted = _destination_array(writer, direct)
+    assert converted is not None and converted[0].idnum == page.idnum and converted[1] == "/Fit"
+    assert _destination_array(writer, DictionaryObject({NameObject("/D"): direct}))[1] == "/Fit"
+    writer.root_object[NameObject("/Dests")] = DictionaryObject({NameObject("/chapter"): direct})
+    assert _destination_array(writer, TextStringObject("chapter"))[1] == "/Fit"
+    names = DictionaryObject({NameObject("/Names"): ArrayObject([TextStringObject("deep"), direct])})
+    writer.root_object[NameObject("/Names")] = DictionaryObject({NameObject("/Dests"): names})
+    assert _destination_array(writer, NameObject("/deep"))[1] == "/Fit"
+    assert _destination_array(writer, NameObject("/missing")) is None
+    assert _destination_array(writer, 42) is None
+
+
+def _writer_with_page():
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    return writer
+
+
 def test_apply_pdf_metadata_escapes_xmp():
     pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "A & B <C>", "language": "en-US"}, pdf_ua=True)
     xmp = _reader(pdf).trailer["/Root"]["/Metadata"].get_object().get_data().decode("utf-8")

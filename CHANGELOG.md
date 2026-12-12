@@ -11,6 +11,7 @@ release last.
 ### Added
 - CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-2b/3b/4/4e/4f and PDF/UA-1 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job
 - Fuzz target for the PDF post-processing options (`fuzz/fuzz_pdf_metadata.py`): metadata, PDF/A, attachments and encryption must return PDF bytes or `ValueError`, never an internal exception
+- PDF/UA-2 markers and structure repairs: `pdf_options={"pdf_ua2": True}` writes `pdfuaid:part=2`/`rev=2024` on PDF 2.0 and repairs Chromium's structure tree (PDF 2.0 namespace, content-item wrapping, `NonStruct` flattening, table-row padding, `/P` entries, figure `/Alt`, structure destinations); it combines with PDF/A-4 and is validated with veraPDF `ua2`
 
 ## [1.1.0] - 2026-12-10
 ### Added

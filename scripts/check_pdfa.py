@@ -42,12 +42,19 @@ PAYLOAD = {
 ATTACHMENT = {"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}
 
 CASES = (
-    ("pdfa-2b.pdf", {"pdf_a": "2b"}, "2b"),
-    ("pdfa-3b.pdf", {"pdf_a": "3b"}, "3b"),
-    ("pdfa-4.pdf", {"pdf_a": "4"}, "4"),
-    ("pdfa-4e.pdf", {"pdf_a": "4e"}, "4e"),
-    ("pdfa-4f.pdf", {"pdf_a": "4f", "attachments": [ATTACHMENT]}, "4f"),
-    ("pdfua-1.pdf", {"pdf_ua": True}, "ua1"),
+    ("pdfa-2b.pdf", {"pdf_a": "2b"}, ("2b",)),
+    ("pdfa-3b.pdf", {"pdf_a": "3b"}, ("3b",)),
+    ("pdfa-4.pdf", {"pdf_a": "4"}, ("4",)),
+    ("pdfa-4e.pdf", {"pdf_a": "4e"}, ("4e",)),
+    ("pdfa-4f.pdf", {"pdf_a": "4f", "attachments": [ATTACHMENT]}, ("4f",)),
+    ("pdfua-1.pdf", {"pdf_ua": True}, ("ua1",)),
+    ("pdfua-2.pdf", {"pdf_ua2": True}, ("ua2",)),
+    ("pdfa-4e-ua2.pdf", {"pdf_a": "4e", "pdf_ua2": True}, ("4e", "ua2")),
+    (
+        "pdfa-4f-ua2.pdf",
+        {"pdf_a": "4f", "pdf_ua2": True, "attachments": [ATTACHMENT]},
+        ("4f", "ua2"),
+    ),
 )
 
 
@@ -56,7 +63,7 @@ async def _generate(out: Path) -> None:
     from isis_report_lib.pdf import close_browser
 
     try:
-        for name, options, _flavour in CASES:
+        for name, options, _flavours in CASES:
             pdf = await agenerate_pdf(PAYLOAD, pdf_options=options)
             (out / name).write_bytes(pdf)
             print(f"generated {name}")
@@ -106,15 +113,16 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     asyncio.run(_generate(out))
     failures = []
-    for name, _options, flavour in CASES:
-        result = subprocess.run(  # noqa: S603 - argv from fixed profiles and a local path
-            _command(out, name, flavour, use_docker), capture_output=True, text=True
-        )
-        output = (result.stdout + result.stderr).strip()
-        status = "PASS" if result.returncode == 0 else "FAIL"
-        print(f"[{status}] {name} ({flavour})" + (f": {output}" if status == "FAIL" else ""))
-        if result.returncode != 0:
-            failures.append(f"{name} ({flavour})")
+    for name, _options, flavours in CASES:
+        for flavour in flavours:
+            result = subprocess.run(  # noqa: S603 - argv from fixed profiles and a local path
+                _command(out, name, flavour, use_docker), capture_output=True, text=True
+            )
+            output = (result.stdout + result.stderr).strip()
+            status = "PASS" if result.returncode == 0 else "FAIL"
+            print(f"[{status}] {name} ({flavour})" + (f": {output}" if status == "FAIL" else ""))
+            if result.returncode != 0:
+                failures.append(f"{name} ({flavour})")
     if failures:
         print("veraPDF failures: " + ", ".join(failures))
         return 1

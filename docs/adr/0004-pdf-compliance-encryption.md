@@ -36,7 +36,15 @@ Rules:
   Regular PDFs accept attachments too. Attachments are bytes from operator
   options, unique non-empty names, explicit MIME type, 64 MiB aggregate cap;
   no paths or URLs.
-- **PDF/A-4 cannot be combined with PDF/UA-1** (PDF/UA-2 is not supported).
+- **PDF/A-4 cannot be combined with PDF/UA-1**; use PDF/UA-2 instead.
+- **PDF/UA-2 requires PDF 2.0**: it combines with PDF/A-4 (4/4e/4f) or with no
+  PDF/A profile, never with PDF/A-2b/3b. `pdf_ua` and `pdf_ua2` are mutually
+  exclusive. After writing the `pdfuaid:part=2`/`rev=2024` XMP, the library
+  repairs Chromium's structure tree: PDF 2.0 structure namespace, content items
+  wrapped in `P`/`TD`/`TR`/`LBody`/`Span`, `NonStruct` flattened, table rows
+  padded, `/P` entries fixed, figures given `/Alt`, and outline/link
+  destinations rewritten as structure destinations. This follows the Rust
+  port's approach and is validated with veraPDF `ua2`.
 - **Encryption conflicts with PDF/A and PDF/UA.** Fail closed instead of
   emitting a document that claims conformance it cannot keep.
 - **Encryption uses AES-256 (R6) only**, never RC4/AES-128. Passwords come from
@@ -45,8 +53,8 @@ Rules:
   password; an explicitly empty owner password with a user password is rejected.
 - **Sign after encryption.** `sign_pdf` appends its seal over the final bytes;
   applying metadata, attachments or encryption after signing invalidates it.
-- **WeasyPrint rejects** `pdf_ua`, `pdf_a`, `attachments`, `encryption` and
-  `metadata`; these features remain Chromium-only.
+- **WeasyPrint rejects** `pdf_ua`, `pdf_ua2`, `pdf_a`, `attachments`, `encryption`
+  and `metadata`; these features remain Chromium-only.
 - PDF/UA-2 is not supported: Chromium's tagged output fails three structural
   PDF/UA-2 rules under veraPDF - the `Document` element is not in the PDF 2.0
   namespace (8.2.5.2-2), outline/link destinations are not structure
