@@ -481,7 +481,8 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     if args.password_env:
         password = os.environ.get(args.password_env)
         if password is None:
-            print(f"isis-report: error: environment variable {args.password_env!r} is not set", file=sys.stderr)
+            # Do not echo the variable name: CodeQL treats it as password data.
+            print("isis-report: error: the --password-env variable is not set", file=sys.stderr)
             return 2
     try:
         if args.extract is not None:
