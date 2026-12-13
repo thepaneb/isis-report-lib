@@ -424,6 +424,55 @@ def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
     assert len(ids) == 2 and ids[0] == ids[1] and len(ids[0]) > 0
 
 
+def test_scan_stream_cids_walks_form_xobjects():
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    from isis_report_lib.pdf_metadata import _scan_stream_cids
+
+    writer = _writer_with_page()
+    font_ref = writer._add_object(
+        DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type0")})
+    )
+    form = DecodedStreamObject()
+    form.set_data(b"/F1 10 Tf (AB) Tj")
+    form.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form")})
+    form_ref = writer._add_object(form)
+    resources = DictionaryObject(
+        {
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref}),
+            NameObject("/XObject"): DictionaryObject({NameObject("/X1"): form_ref}),
+        }
+    )
+    content = DecodedStreamObject()
+    content.set_data(b"q /X1 Do Q")
+    used: dict = {}
+    _scan_stream_cids(writer, content, resources, used, 0)
+    assert used[font_ref.idnum] == {0x4142}
+
+
+def test_scan_stream_cids_ignores_malformed_input():
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    from isis_report_lib.pdf_metadata import _scan_stream_cids
+
+    writer = _writer_with_page()
+    used: dict = {}
+    _scan_stream_cids(writer, "not a stream", DictionaryObject(), used, 0)
+    assert used == {}
+    font_ref = writer._add_object(DictionaryObject())
+    image_ref = writer._add_object(DictionaryObject({NameObject("/Subtype"): NameObject("/Image")}))
+    resources = DictionaryObject(
+        {
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref}),
+            NameObject("/XObject"): DictionaryObject({NameObject("/Img"): image_ref}),
+        }
+    )
+    content = DecodedStreamObject()
+    content.set_data(b"/Missing 10 Tf (x) Tj /F1 10 Tf 42 Tj q /Img Do Q")
+    _scan_stream_cids(writer, content, resources, used, 0)
+    assert used == {font_ref.idnum: set()}
+
+
 def test_apply_pdf_metadata_pdfa1b_markers_and_cid_sets():
     pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a="1b")
     reader = _reader(pdf)
