@@ -513,3 +513,26 @@ def test_cli_inspect_errors(tmp_path, capsys):
     assert "requires -o" in capsys.readouterr().err
     assert main(["inspect", str(path), "--password-env", "UNSET_PDF_PASSWORD"]) == 2
     assert "is not set" in capsys.readouterr().err
+
+
+def test_human_size():
+    from isis_report_lib.cli import _human_size
+
+    assert _human_size(10) == "10 B"
+    assert _human_size(2048) == "2.0 KiB"
+    assert _human_size(3 * 1024 * 1024) == "3.0 MiB"
+
+
+def test_cli_inspect_handles_read_and_unexpected_errors(tmp_path, monkeypatch, capsys):
+    import isis_report_lib.pdf_metadata as metadata
+
+    assert main(["inspect", str(tmp_path)]) == 2
+    assert "Cannot read" in capsys.readouterr().err
+    path = _attached_pdf(tmp_path)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(metadata, "_open_pdf_reader", boom)
+    assert main(["inspect", str(path)]) == 1
+    assert "failed to inspect" in capsys.readouterr().err

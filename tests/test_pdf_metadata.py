@@ -772,6 +772,66 @@ def test_extract_pdf_attachment_missing_and_invalid_name():
         extract_pdf_attachment(pdf, "")
 
 
+def test_pdf_text_decodes_byte_strings():
+    from isis_report_lib.pdf_metadata import _pdf_text
+
+    assert _pdf_text(b"\xfe\xff\x00c\x00a") == "ca"
+    assert _pdf_text(b"\xff\xfe" + "café".encode("utf-16-le")) == "café"
+    assert _pdf_text(b"plain") == "plain"
+    assert _pdf_text("café") == "café"
+    assert _pdf_text(42) == "42"
+
+
+def test_attachment_limits_and_malformed_input(monkeypatch):
+    from pypdf import PdfWriter
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
+
+    import isis_report_lib.pdf_metadata as metadata
+    from isis_report_lib.pdf_metadata import list_pdf_attachments
+
+    def write(names):
+        writer = PdfWriter()
+        writer.add_blank_page(width=10, height=10)
+        writer.root_object[NameObject("/Names")] = DictionaryObject({NameObject("/EmbeddedFiles"): names})
+        out = io.BytesIO()
+        writer.write(out)
+        return out.getvalue()
+
+    with pytest.raises(ValueError, match="odd number"):
+        list_pdf_attachments(write(DictionaryObject({NameObject("/Names"): ArrayObject([DictionaryObject({})])})))
+
+    node = DictionaryObject({})
+    for _ in range(40):
+        node = DictionaryObject({NameObject("/Kids"): ArrayObject([node])})
+    with pytest.raises(ValueError, match="too deep"):
+        list_pdf_attachments(write(node))
+
+    monkeypatch.setattr(metadata, "_PDF_ATTACHMENT_MAX_COUNT", 1)
+    doubled = ArrayObject([NameObject("/a"), DictionaryObject({}), NameObject("/b"), DictionaryObject({})])
+    with pytest.raises(ValueError, match="more than"):
+        list_pdf_attachments(write(DictionaryObject({NameObject("/Names"): doubled})))
+    monkeypatch.undo()
+
+    with pytest.raises(ValueError, match="not a file specification"):
+        list_pdf_attachments(write(DictionaryObject({NameObject("/Names"): ArrayObject([NameObject("/a"), NumberObject(1)])})))
+
+    no_stream = DictionaryObject({NameObject("/Names"): ArrayObject([NameObject("/a"), DictionaryObject({})])})
+    with pytest.raises(ValueError, match="no embedded file stream"):
+        list_pdf_attachments(write(no_stream))
+
+
+def test_attachment_size_limit(monkeypatch):
+    import isis_report_lib.pdf_metadata as metadata
+    from isis_report_lib.pdf_metadata import extract_pdf_attachment, list_pdf_attachments
+
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=[{"name": "a.txt", "data": b"too large"}])
+    monkeypatch.setattr(metadata, "_MAX_ATTACHMENT_BYTES", 1)
+    with pytest.raises(ValueError, match="exceeds"):
+        list_pdf_attachments(pdf)
+    with pytest.raises(ValueError, match="exceeds"):
+        extract_pdf_attachment(pdf, "a.txt")
+
+
 def test_decrypt_pdf_round_trip_with_user_and_owner_password():
     from isis_report_lib.pdf_metadata import decrypt_pdf
 
