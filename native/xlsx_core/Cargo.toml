@@ -1,11 +1,15 @@
 [package]
-name = "xlsx_core"
+name = "isis-report-core"
 version = "0.1.0"
 edition = "2024"
 publish = false
+description = "Optional native core for isis-report-lib: a fast XLSX writer (PyO3 + rust_xlsxwriter)"
+readme = "README.md"
+license = "MIT"
+repository = "https://github.com/thepaneb/isis-report-lib"
 
 [lib]
-name = "_xlsx_core"
+name = "isis_report_core"
 crate-type = ["cdylib"]
 
 [dependencies]

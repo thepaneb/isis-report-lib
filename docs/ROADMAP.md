@@ -80,11 +80,12 @@ Sigstore attestations and the optional `[pdf]` extra.
   signing. PDF/UA-2 (PDF 2.0) is supported through structure-tree repairs and
   combines with PDF/A-4; see
   [ADR-0004](adr/0004-pdf-compliance-encryption.md).
-- **Native core** — a PyO3 + `rust_xlsxwriter` fast path is wired into the XLSX
+- **Native core** - a PyO3 + `rust_xlsxwriter` fast path is wired into the XLSX
   export when the extension is built: **7.9x** end-to-end on 100k rows
-  (10.13 s → 1.29 s), with openpyxl fallback. Wheels and the supply-chain gate
-  are still pending, so it is not shipped in 1.1.0. Triggers and alternatives in
-  [ADR-0002](adr/0002-native-core.md).
+  (10.13 s → 1.29 s), with openpyxl fallback. It ships as the separate
+  `isis-report-core` distribution behind the `[core]` extra; the wheels
+  workflow is in place and the PyPI project still needs to be configured.
+  Triggers and alternatives in [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
 Adapters: Polars, Arrow, DuckDB and DB-API builders shipped. PDF/A, PDF/UA,

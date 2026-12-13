@@ -42,6 +42,6 @@ calibration/jev-cases.json
 
 # Locally built native extension (see native/xlsx_core); never shipped from a
 # source checkout.
-_xlsx_core*.pyd
-_xlsx_core*.so
-_xlsx_core*.dylib
+isis_report_core*.pyd
+isis_report_core*.so
+isis_report_core*.dylib

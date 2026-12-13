@@ -690,7 +690,7 @@ def test_native_xlsx_absent(monkeypatch):
 
     import isis_report_lib.export as export
 
-    monkeypatch.setitem(sys.modules, "isis_report_lib._xlsx_core", None)
+    monkeypatch.setitem(sys.modules, "isis_report_core", None)
     assert export._native_xlsx() is None
 
 
@@ -701,7 +701,7 @@ def test_native_xlsx_imports_the_extension(monkeypatch):
     import isis_report_lib.export as export
 
     fake = types.SimpleNamespace(write_workbook=lambda sheets: b"x")
-    monkeypatch.setitem(sys.modules, "isis_report_lib._xlsx_core", fake)
+    monkeypatch.setitem(sys.modules, "isis_report_core", fake)
     assert export._native_xlsx() is fake
 
 
