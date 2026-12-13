@@ -80,6 +80,21 @@ The openpyxl workbook holds 6.5 GiB of RSS at 1M rows; the native writer needs
 0.6 GiB (10.9x less), on top of the 9.6x speedup. Memory is now a stronger
 argument for shipping the native core than latency.
 
+### Distribution model (2026-12-13)
+
+The native core ships as a **separate distribution**, `isis-report-core`,
+built from `native/xlsx_core` with maturin, behind the optional `[core]` extra
+(`pip install "isis-report-lib[xlsx,core]"`). This follows the "separate crate
+behind an extra" model above and keeps the main package pure Python: hatchling
+continues to build `isis_report_lib`, and a platform without a core wheel
+still installs and falls back to openpyxl. `isis_report_lib.export` imports
+`isis_report_core` when present.
+
+The `Core wheels` workflow builds abi3 wheels (Python 3.11+) for Linux
+x86_64/aarch64, macOS arm64/x86_64 and Windows x86_64. Publishing on `core-v*`
+tags uses PyPI Trusted Publishing with the `pypi-core` environment; the PyPI
+project must be created and configured once by the owner.
+
 ## Decision
 
 - **Do not add a Rust core now.** Keep `layout.py`, `crosstab.py` and the XLSX

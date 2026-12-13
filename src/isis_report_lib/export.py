@@ -326,7 +326,7 @@ def _native_xlsx() -> Any:
     try:
         import importlib
 
-        return importlib.import_module("isis_report_lib._xlsx_core")
+        return importlib.import_module("isis_report_core")
     except ImportError:
         return None
 

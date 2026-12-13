@@ -311,7 +311,7 @@ fn write_workbook(sheets: &Bound<'_, PyList>) -> PyResult<Vec<u8>> {
 }
 
 #[pymodule]
-fn _xlsx_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
+fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(write_workbook, module)?)?;
     Ok(())
 }
