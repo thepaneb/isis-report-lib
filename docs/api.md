@@ -594,6 +594,36 @@ PDFs that only restrict permissions. Unencrypted input is returned
 unchanged. The returned bytes are no longer protected, and the password is
 never included in errors or logs.
 
+### `PdfAttachmentInfo`
+
+```python
+class PdfAttachmentInfo(name: 'str', mime_type: 'str', size: 'int', description: 'str | None' = None, relationship: 'str | None' = None) -> None
+```
+
+Metadata for one embedded file, without its bytes.
+
+### `list_pdf_attachments`
+
+```python
+def list_pdf_attachments(pdf_bytes: 'bytes', *, password: 'str | None' = None) -> 'list[PdfAttachmentInfo]'
+```
+
+List the embedded files of `pdf_bytes` (name tree and catalog `/AF`).
+
+Encrypted PDFs are decrypted in memory with `password` (user or owner);
+permission-only PDFs open without one. The password is never logged.
+
+### `extract_pdf_attachment`
+
+```python
+def extract_pdf_attachment(pdf_bytes: 'bytes', name: 'str', *, password: 'str | None' = None) -> 'bytes'
+```
+
+Return the embedded file `name` (matches the name-tree key, `/UF` or `/F`).
+
+Raises `ValueError` when the attachment is missing or exceeds the 64 MiB
+extraction limit. The password is never included in errors or logs.
+
 ## Service
 
 ### `BaseReportService`

@@ -202,6 +202,13 @@ isis-report sign report.pdf --key-file secret.key --key-id portal-1 -o report.si
 isis-report verify report.signed.pdf --key-file secret.key       # exit 0 = VALID
 # rotation: repeat --key-file; the envelope key_id selects first, the rest are tried in order
 isis-report verify report.signed.pdf --key-file old.key --key-file new.key
+
+# Inspect a PDF (pages, encryption, embedded files) and extract an attachment
+isis-report inspect report.pdf
+isis-report inspect report.pdf --json
+isis-report inspect report.pdf --extract data.csv -o data.csv
+# Encrypted input: pass the password through an environment variable, never argv
+PDF_PASSWORD=... isis-report inspect secret.pdf --password-env PDF_PASSWORD
 ```
 
 ```python
@@ -525,6 +532,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
+| `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |
 | `TabularReportService(pdf_options?, limits?, debug_dir?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |
 
 ## Tests
