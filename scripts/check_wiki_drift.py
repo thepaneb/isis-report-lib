@@ -104,6 +104,7 @@ WIKI_REQUIRED: dict[str, tuple[str, ...]] = {
         "keygen",
         "sign",
         "verify",
+        "inspect",
     ),
     "Payload-format.md": ("direction", "limits", "watermark", "logo"),
     "Locales-and-formatting.md": ("direction", "rtl"),

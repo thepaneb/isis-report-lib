@@ -146,6 +146,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verify.set_defaults(func=_cmd_verify)
 
+    inspect = sub.add_parser("inspect", help="Inspect a PDF: pages, encryption and embedded files.")
+    inspect.add_argument("input", type=Path, help="Input PDF file.")
+    inspect.add_argument(
+        "--password-env",
+        default=None,
+        metavar="VAR",
+        help="Environment variable holding the PDF password (never passed in argv).",
+    )
+    inspect.add_argument("--extract", default=None, metavar="NAME", help="Extract this embedded file.")
+    inspect.add_argument("-o", "--output", type=Path, default=None, help="Output path for --extract.")
+    inspect.add_argument("--json", action="store_true", help="Print the report as JSON.")
+    inspect.set_defaults(func=_cmd_inspect)
+
     return parser
 
 
@@ -443,6 +456,87 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     if info.details.get("warning"):
         print(f"warning: {info.details['warning']}", file=sys.stderr)
     return 0 if info.valid else 1
+
+
+def _human_size(size: int) -> str:
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024 * 1024:
+        return f"{size / 1024:.1f} KiB"
+    return f"{size / (1024 * 1024):.1f} MiB"
+
+
+def _cmd_inspect(args: argparse.Namespace) -> int:
+    from isis_report_lib.pdf_metadata import _open_pdf_reader, extract_pdf_attachment, list_pdf_attachments
+
+    try:
+        pdf = args.input.read_bytes()
+    except FileNotFoundError:
+        print(f"isis-report: error: Input file not found: {args.input}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"isis-report: error: Cannot read {args.input}: {e}", file=sys.stderr)
+        return 2
+    password = None
+    if args.password_env:
+        password = os.environ.get(args.password_env)
+        if password is None:
+            print(f"isis-report: error: environment variable {args.password_env!r} is not set", file=sys.stderr)
+            return 2
+    try:
+        if args.extract is not None:
+            if args.output is None:
+                raise ValueError("--extract requires -o/--output")
+            args.output.write_bytes(extract_pdf_attachment(pdf, args.extract, password=password))
+            print(str(args.output))
+            return 0
+        reader, was_encrypted = _open_pdf_reader(pdf, password)
+        attachments = list_pdf_attachments(pdf, password=password)
+    except (ValueError, ImportError) as e:
+        print(f"isis-report: error: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # noqa: BLE001 - report any inspection failure as exit 1
+        print(f"isis-report: failed to inspect the PDF: {e}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "file": str(args.input),
+                    "version": reader.pdf_header,
+                    "pages": len(reader.pages),
+                    "encrypted": was_encrypted,
+                    "attachments": [
+                        {
+                            "name": info.name,
+                            "mime_type": info.mime_type,
+                            "size": info.size,
+                            "description": info.description,
+                            "relationship": info.relationship,
+                        }
+                        for info in attachments
+                    ],
+                },
+                indent=2,
+            )
+        )
+        return 0
+    print(f"File: {args.input}")
+    print(f"PDF version: {reader.pdf_header}")
+    print(f"Pages: {len(reader.pages)}")
+    print(f"Encrypted: {'yes (opened with the supplied password)' if was_encrypted else 'no'}")
+    if not attachments:
+        print("Attachments: none")
+        return 0
+    print(f"Attachments ({len(attachments)}):")
+    for info in attachments:
+        details = [info.mime_type, _human_size(info.size)]
+        if info.relationship:
+            details.append(info.relationship)
+        if info.description:
+            details.append(info.description)
+        print(f"  - {info.name} ({', '.join(details)})")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

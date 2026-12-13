@@ -727,6 +727,51 @@ def test_audit_pdf_fonts_reports_embedded_fonts():
     assert any("Arial" in font.name for font in fonts)
 
 
+def test_list_and_extract_pdf_attachments():
+    from isis_report_lib.pdf_metadata import extract_pdf_attachment, list_pdf_attachments
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "T"},
+        attachments=[
+            {"name": "data.csv", "data": b"a,b\n1,2\n", "mime_type": "text/csv", "description": "Source"},
+            {"name": "other.bin", "data": b"\x00\x01"},
+        ],
+    )
+    infos = list_pdf_attachments(pdf)
+    assert [info.name for info in infos] == ["data.csv", "other.bin"]
+    assert infos[0].mime_type == "text/csv"
+    assert infos[0].description == "Source"
+    assert infos[0].size == 8
+    assert infos[1].mime_type == "application/octet-stream"
+    assert extract_pdf_attachment(pdf, "data.csv") == b"a,b\n1,2\n"
+    assert extract_pdf_attachment(pdf, "other.bin") == b"\x00\x01"
+
+
+def test_list_and_extract_pdf_attachments_with_password():
+    from isis_report_lib.pdf_metadata import extract_pdf_attachment, list_pdf_attachments
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "secret", "owner_password": "owner"},
+        attachments=[{"name": "data.csv", "data": b"a,b\n"}],
+    )
+    with pytest.raises(ValueError, match="encrypted; pass password"):
+        list_pdf_attachments(pdf)
+    assert list_pdf_attachments(pdf, password="owner")[0].name == "data.csv"  # noqa: S106
+    assert extract_pdf_attachment(pdf, "data.csv", password="secret") == b"a,b\n"  # noqa: S106
+
+
+def test_extract_pdf_attachment_missing_and_invalid_name():
+    from isis_report_lib.pdf_metadata import extract_pdf_attachment
+
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=[{"name": "a.txt", "data": b"x"}])
+    with pytest.raises(ValueError, match="not found"):
+        extract_pdf_attachment(pdf, "missing.txt")
+    with pytest.raises(ValueError, match="non-empty"):
+        extract_pdf_attachment(pdf, "")
+
+
 def test_decrypt_pdf_round_trip_with_user_and_owner_password():
     from isis_report_lib.pdf_metadata import decrypt_pdf
 

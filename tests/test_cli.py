@@ -458,3 +458,58 @@ def test_generate_e2e_real_pdf(tmp_path):
         import asyncio
 
         asyncio.run(close_browser())
+
+
+def _attached_pdf(tmp_path, encryption=None):
+    from isis_report_lib.pdf_metadata import apply_pdf_metadata
+
+    fixture = Path(__file__).resolve().parents[1] / "docs" / "assets" / "gallery" / "board-pack.pdf"
+    pdf = apply_pdf_metadata(
+        fixture.read_bytes(),
+        {"title": "Attached"},
+        attachments=[{"name": "data.csv", "data": b"a,b\n", "mime_type": "text/csv", "description": "Source"}],
+        encryption=encryption,
+    )
+    path = tmp_path / "attached.pdf"
+    path.write_bytes(pdf)
+    return path
+
+
+def test_cli_inspect_lists_and_json(tmp_path, capsys):
+    path = _attached_pdf(tmp_path)
+    assert main(["inspect", str(path)]) == 0
+    out, _ = capsys.readouterr()
+    assert "Attachments (1)" in out
+    assert "data.csv" in out and "text/csv" in out
+
+    assert main(["inspect", str(path), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["encrypted"] is False
+    assert report["attachments"][0]["name"] == "data.csv"
+    assert report["attachments"][0]["size"] == 4
+
+
+def test_cli_inspect_extracts_attachment(tmp_path, capsys):
+    path = _attached_pdf(tmp_path)
+    output = tmp_path / "data.csv"
+    assert main(["inspect", str(path), "--extract", "data.csv", "-o", str(output)]) == 0
+    assert output.read_bytes() == b"a,b\n"
+    assert str(output) in capsys.readouterr().out
+
+
+def test_cli_inspect_password_from_env(tmp_path, monkeypatch, capsys):
+    path = _attached_pdf(tmp_path, encryption={"user_password": "secret"})
+    assert main(["inspect", str(path)]) == 2
+    assert "encrypted" in capsys.readouterr().err
+    monkeypatch.setenv("PDF_PASSWORD", "secret")
+    assert main(["inspect", str(path), "--password-env", "PDF_PASSWORD"]) == 0
+    assert "data.csv" in capsys.readouterr().out
+
+
+def test_cli_inspect_errors(tmp_path, capsys):
+    assert main(["inspect", str(tmp_path / "missing.pdf")]) == 2
+    path = _attached_pdf(tmp_path)
+    assert main(["inspect", str(path), "--extract", "data.csv"]) == 2
+    assert "requires -o" in capsys.readouterr().err
+    assert main(["inspect", str(path), "--password-env", "UNSET_PDF_PASSWORD"]) == 2
+    assert "is not set" in capsys.readouterr().err

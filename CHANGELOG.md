@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Attachment reading: `list_pdf_attachments(pdf, password=...)` and `extract_pdf_attachment(pdf, name, password=...)` read embedded files from the `EmbeddedFiles` name tree and catalog `/AF` (deduped, 1024-file / 64 MiB limits); the CLI gains `isis-report inspect [--json] [--extract NAME -o OUT] [--password-env VAR]`
 - CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-2b/3b/4/4e/4f and PDF/UA-1 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job
 - Fuzz target for the PDF post-processing options (`fuzz/fuzz_pdf_metadata.py`): metadata, PDF/A, attachments and encryption must return PDF bytes or `ValueError`, never an internal exception
 - PDF/UA-2 markers and structure repairs: `pdf_options={"pdf_ua2": True}` writes `pdfuaid:part=2`/`rev=2024` on PDF 2.0 and repairs Chromium's structure tree (PDF 2.0 namespace, content-item wrapping, `NonStruct` flattening, table-row padding, `/P` entries, figure `/Alt`, structure destinations); it combines with PDF/A-4 and is validated with veraPDF `ua2`
