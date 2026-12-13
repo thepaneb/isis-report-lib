@@ -424,6 +424,61 @@ def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
     assert len(ids) == 2 and ids[0] == ids[1] and len(ids[0]) > 0
 
 
+def test_apply_pdf_metadata_pdfa1b_markers_and_cid_sets():
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a="1b")
+    reader = _reader(pdf)
+    root = reader.trailer["/Root"]
+    assert pdf.startswith(b"%PDF-1.4")
+    assert root["/OutputIntents"]
+    xmp = root["/Metadata"].get_object().get_data().decode("utf-8")
+    assert "<pdfaid:part>1</pdfaid:part>" in xmp
+    assert "<pdfaid:conformance>B</pdfaid:conformance>" in xmp
+    assert "/Info" not in reader.trailer
+    descriptors = _font_descriptors(reader)
+    assert descriptors
+    for descriptor in descriptors:
+        assert descriptor["/CIDSet"].get_object().get_data()
+
+
+def _font_descriptors(reader):
+    descriptors = []
+    for page in reader.pages:
+        resources = page.get("/Resources")
+        resources = resources.get_object() if resources is not None else None
+        fonts = resources.get("/Font") if resources is not None else None
+        fonts = fonts.get_object() if fonts is not None else None
+        for font in (fonts or {}).values():
+            descendants = font.get_object().get("/DescendantFonts")
+            if not descendants:
+                continue
+            descriptor = descendants[0].get_object()["/FontDescriptor"]
+            descriptors.append(descriptor.get_object())
+    return descriptors
+
+
+def test_cid_set_bytes_and_width_cids():
+    from pypdf.generic import ArrayObject, NumberObject
+
+    from isis_report_lib.pdf_metadata import _cid_set_bytes, _width_cids
+
+    assert _cid_set_bytes(set()) == b"\x00"
+    assert _cid_set_bytes({0}) == b"\x80"
+    assert _cid_set_bytes({8}) == b"\x00\x80"
+    assert _cid_set_bytes({0, 9}) == b"\x80\x40"
+    widths = ArrayObject([NumberObject(1), ArrayObject([NumberObject(0), NumberObject(0)]), NumberObject(5), NumberObject(7)])
+    assert _width_cids(widths) == {1, 2, 5, 6, 7}
+    assert _width_cids(ArrayObject([NumberObject(1)])) == set()
+    assert _width_cids(ArrayObject([NumberObject(1), ArrayObject([NumberObject(0)]), "x"])) == {1}
+
+
+def test_apply_pdf_metadata_rejects_pdfa1b_conflicts():
+    fixture = FIXTURE.read_bytes()
+    with pytest.raises(ValueError, match="embedded files"):
+        apply_pdf_metadata(fixture, pdf_a="1b", attachments=[{"name": "a", "data": b"x"}])
+    with pytest.raises(ValueError, match="PDF/UA-1"):
+        apply_pdf_metadata(fixture, pdf_a="1b", pdf_ua=True)
+
+
 def test_apply_pdf_metadata_pdfa4f_header_xmp_and_attachment():
     pdf = apply_pdf_metadata(
         FIXTURE.read_bytes(),
