@@ -60,7 +60,11 @@ run, Windows, Python 3.14:
 
 XLSX drops 9.6x with the native writer; HTML and CSV are now the CPU hotspots
 (Babel formatting plus Python row loops), which is where a future native core
-would matter.
+would matter. Profiling those phases shows roughly **half of the time in
+`format_value`/Babel decimal formatting** and the rest in Jinja assembly and
+Python row loops; cell styling is negligible. The locale/pattern caches are
+already in place, so a further win would need a numerically equivalent fast
+formatter proven byte-identical to Babel, not a safe micro-optimization.
 
 Peak memory for the same run (`bench/bench.py --memory`, tracemalloc for the
 Python heap plus a 20 ms RSS sampler; native allocations only appear in RSS):
