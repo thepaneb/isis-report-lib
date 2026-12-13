@@ -16,7 +16,7 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 _METADATA_KEYS = {"title", "author", "subject", "keywords", "language", "creator"}
-_PDF_A_VALUES = {"2b", "3b", "4", "4e", "4f"}
+_PDF_A_VALUES = {"1b", "2b", "3b", "4", "4e", "4f"}
 _PDF_A4_VALUES = {"4", "4e", "4f"}
 _MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024
 _PDF_ATTACHMENT_MAX_COUNT = 1024
@@ -81,6 +81,7 @@ def _xmp(metadata: dict[str, str], pdf_ua: bool, pdf_a: str | None, pdf_ua2: boo
     pdfa = ""
     if pdf_a:
         part, conformance = {
+            "1b": ("1", "B"),
             "2b": ("2", "B"),
             "3b": ("3", "B"),
             "4": ("4", None),
@@ -225,6 +226,129 @@ def _add_output_intent(writer: Any) -> None:
         }
     )
     writer.root_object[NameObject("/OutputIntents")] = ArrayObject([writer._add_object(intent)])
+
+
+def _cid_set_bytes(cids: set[int]) -> bytes:
+    """Bit set for PDF/A-1 CIDSet (MSB first), one bit per CID."""
+    if not cids:
+        return b"\x00"
+    data = bytearray(max(cids) // 8 + 1)
+    for cid in cids:
+        data[cid // 8] |= 1 << (7 - cid % 8)
+    return bytes(data)
+
+
+def _width_cids(widths: Any) -> set[int]:
+    """CIDs covered by a Type0 font /W array (they may render without text ops)."""
+    from pypdf.generic import ArrayObject
+
+    cids: set[int] = set()
+    if not isinstance(widths, ArrayObject):
+        return cids
+    index = 0
+    while index < len(widths):
+        first = widths[index]
+        if not isinstance(first, int) or isinstance(first, bool):
+            break
+        index += 1
+        if index >= len(widths):
+            break
+        entry = widths[index]
+        if isinstance(entry, ArrayObject):
+            for offset in range(len(entry)):
+                cid = first + offset
+                if 0 <= cid <= 0xFFFF:
+                    cids.add(cid)
+            index += 1
+        else:
+            if not isinstance(entry, int) or isinstance(entry, bool):
+                break
+            for cid in range(max(first, 0), min(entry, 0xFFFF) + 1):
+                cids.add(cid)
+            index += 2
+    return cids
+
+
+def _add_cid_sets(writer: Any) -> None:
+    """Attach a CIDSet stream to every Type0 font descriptor (PDF/A-1b)."""
+    from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, IndirectObject, NameObject
+
+    used: dict[int, set[int]] = {}
+    for page in writer.pages:
+        _scan_stream_cids(writer, page.get_contents(), page.get("/Resources"), used, 0)
+
+    pending: dict[int, set[int]] = {}
+    descriptors: dict[int, Any] = {}
+    for index, obj in enumerate(writer._objects, start=1):
+        if not isinstance(obj, DictionaryObject):
+            continue
+        if obj.get("/Type") != "/Font" or obj.get("/Subtype") != "/Type0":
+            continue
+        descendants = obj.get("/DescendantFonts")
+        descendants = _resolve(writer, descendants) if descendants is not None else None
+        if not isinstance(descendants, ArrayObject) or not descendants:
+            continue
+        descendant = _resolve(writer, descendants[0])
+        if not isinstance(descendant, DictionaryObject):
+            continue
+        descriptor = descendant.get("/FontDescriptor")
+        if not isinstance(descriptor, IndirectObject):
+            continue
+        cids = pending.setdefault(descriptor.idnum, set())
+        cids.update(used.get(index, set()))
+        cids.update(_width_cids(descendant.get("/W")))
+        descriptors[descriptor.idnum] = descriptor
+    for descriptor_id, cids in pending.items():
+        stream = DecodedStreamObject()
+        stream.set_data(_cid_set_bytes(cids))
+        descriptor = _resolve(writer, descriptors[descriptor_id])
+        descriptor[NameObject("/CIDSet")] = writer._add_object(stream)
+
+
+def _scan_stream_cids(writer: Any, contents: Any, resources: Any, used: dict[int, set[int]], depth: int) -> None:
+    """Collect 2-byte CIDs shown by text operators (pages and form XObjects)."""
+    from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, IndirectObject
+
+    if contents is None or depth > 8:
+        return
+    font_map: dict[str, Any] = {}
+    xobject_map: dict[str, Any] = {}
+    resources = _resolve(writer, resources) if resources is not None else None
+    if isinstance(resources, DictionaryObject):
+        fonts = resources.get("/Font")
+        fonts = _resolve(writer, fonts) if fonts is not None else None
+        if isinstance(fonts, DictionaryObject):
+            font_map = {str(name): ref for name, ref in fonts.items() if isinstance(ref, IndirectObject)}
+        xobjects = resources.get("/XObject")
+        xobjects = _resolve(writer, xobjects) if xobjects is not None else None
+        if isinstance(xobjects, DictionaryObject):
+            xobject_map = {str(name): ref for name, ref in xobjects.items()}
+    try:
+        stream = ContentStream(contents, writer)
+    except Exception:  # malformed content stream: widths still cover the CIDs
+        return
+    current = None
+    for operands, operator in stream.operations:
+        if operator == b"Tf" and operands:
+            current = font_map.get(str(operands[0]))
+        elif operator in (b"Tj", b"TJ") and current is not None and operands:
+            bucket = used.setdefault(current.idnum, set())
+            target = operands[0]
+            items = target if isinstance(target, ArrayObject) else [target]
+            for item in items:
+                if isinstance(item, str):
+                    original = getattr(item, "original_bytes", None)
+                    data = bytes(original) if original is not None else item.encode("utf-8", errors="surrogatepass")
+                elif isinstance(item, (bytes, bytearray)):
+                    data = bytes(item)
+                else:
+                    continue
+                for index in range(0, len(data) - 1, 2):
+                    bucket.add((data[index] << 8) | data[index + 1])
+        elif operator == b"Do" and operands:
+            xobject = _resolve(writer, xobject_map.get(str(operands[0]))) if xobject_map.get(str(operands[0])) is not None else None
+            if isinstance(xobject, DictionaryObject) and xobject.get("/Subtype") == "/Form":
+                _scan_stream_cids(writer, xobject, xobject.get("/Resources") or resources, used, depth + 1)
 
 
 _UA2_NAMESPACE = "http://iso.org/pdf2/ssn"
@@ -725,28 +849,33 @@ def apply_pdf_metadata(
     ``language`` and ``creator``. With ``pdf_ua=True`` the catalog gets
     ``/Lang``, ``/MarkInfo``, ``/ViewerPreferences`` and an XMP packet with the
     ``pdfuaid`` marker; ``pdf_ua2=True`` writes the PDF/UA-2 marker (PDF 2.0)
-    and repairs the structure tree. ``pdf_a`` accepts ``"2b"``, ``"3b"``,
-    ``"4"``, ``"4e"`` or ``"4f"`` and adds the ICC output intent plus
-    ``pdfaid`` XMP. Attachments are embedded files; PDF/A-2b rejects them,
+    and repairs the structure tree. ``pdf_a`` accepts ``"1b"``, ``"2b"``,
+    ``"3b"``, ``"4"``, ``"4e"`` or ``"4f"`` and adds the ICC output intent plus
+    ``pdfaid`` XMP (``1b`` also adds CIDSet streams and writes PDF 1.4).
+    Attachments are embedded files; PDF/A-1b and PDF/A-2b reject them,
     PDF/A-3b and PDF/A-4 accept them, PDF/A-4f requires one. ``encryption``
     accepts ``user_password``, ``owner_password`` and a ``permissions``
     mapping; it uses AES-256 and cannot be combined with PDF/A or PDF/UA.
-    PDF/A-4 cannot be combined with PDF/UA-1, and PDF/UA-2 requires PDF 2.0
-    (PDF/A-4 or no PDF/A profile).
+    PDF/A-4 cannot be combined with PDF/UA-1, PDF/A-1b cannot be combined with
+    PDF/UA-1, and PDF/UA-2 requires PDF 2.0 (PDF/A-4 or no PDF/A profile).
     """
     if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool):
         raise ValueError("PDF/UA flags must be booleans")
     if pdf_ua and pdf_ua2:
         raise ValueError("PDF/UA-1 and PDF/UA-2 cannot be combined")
     if pdf_a is not None and pdf_a not in _PDF_A_VALUES:
-        raise ValueError("Unsupported PDF/A conformance (expected '2b', '3b', '4', '4e' or '4f')")
+        raise ValueError("Unsupported PDF/A conformance (expected '1b', '2b', '3b', '4', '4e' or '4f')")
     if pdf_a in _PDF_A4_VALUES and pdf_ua:
         raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
+    if pdf_a == "1b" and pdf_ua:
+        raise ValueError("PDF/A-1b (PDF 1.4) cannot be combined with PDF/UA-1")
     if pdf_a is not None and pdf_a not in _PDF_A4_VALUES and pdf_ua2:
         raise ValueError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
     encryption_spec = _normalize_encryption(encryption)
+    if pdf_a == "1b" and attachment_specs:
+        raise ValueError("PDF/A-1b does not allow embedded files")
     if pdf_a == "2b" and attachment_specs:
         raise ValueError("PDF/A-2b does not allow embedded files; use PDF/A-3b")
     if pdf_a == "4" and attachment_specs:
@@ -772,10 +901,11 @@ def apply_pdf_metadata(
     ):
         if key in values:
             info[name] = values[key]
-    if info and pdf_a not in _PDF_A4_VALUES:
+    if info and pdf_a not in _PDF_A4_VALUES and pdf_a != "1b":
         writer.add_metadata(info)
-    if pdf_a in _PDF_A4_VALUES:
-        # PDF/A-4 forbids the Info dictionary without a catalog PieceInfo.
+    if pdf_a in _PDF_A4_VALUES or pdf_a == "1b":
+        # PDF/A-4 forbids the Info dictionary without a catalog PieceInfo;
+        # PDF/A-1 XMP must mirror every Info entry, so drop it instead.
         writer.metadata = None
 
     root = writer.root_object
@@ -792,7 +922,10 @@ def apply_pdf_metadata(
         viewer[NameObject("/DisplayDocTitle")] = BooleanObject(True)
         root[NameObject("/ViewerPreferences")] = viewer
     if pdf_a:
-        writer.pdf_header = "%PDF-2.0" if pdf_a in _PDF_A4_VALUES else "%PDF-1.7"
+        if pdf_a == "1b":
+            writer.pdf_header = "%PDF-1.4"
+        else:
+            writer.pdf_header = "%PDF-2.0" if pdf_a in _PDF_A4_VALUES else "%PDF-1.7"
         if "/Lang" not in root and "language" not in values:
             root[NameObject("/Lang")] = TextStringObject("en-US")
         _add_output_intent(writer)
@@ -805,6 +938,8 @@ def apply_pdf_metadata(
         metadata_stream[NameObject("/Subtype")] = NameObject("/XML")
     if pdf_ua2:
         _prepare_pdf_ua2(writer)
+    if pdf_a == "1b":
+        _add_cid_sets(writer)
     if pdf_a:
         writer.generate_file_identifiers()
     for spec in attachment_specs:

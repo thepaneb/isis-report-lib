@@ -73,8 +73,8 @@ Sigstore attestations and the optional `[pdf]` extra.
   outline supported, RTL rejected; remaining footer-timestamp and vertical-flow
   gaps); an advisory Linux/Windows/macOS CI job covers the backend. See
   [ADR-0001](adr/0001-pdf-backends.md).
-- **Compliance and protection** - post-processing adds PDF/UA markers,
-  PDF/A-2b/3b/4/4e/4f output intents and attachments, plus opt-in AES-256
+- **Compliance and protection** - post-processing adds PDF/UA-1/UA-2 markers,
+  PDF/A-1b/2b/3b/4/4e/4f output intents and attachments, plus opt-in AES-256
   encryption with permissions. They are markers, not certification (validate
   with veraPDF); encryption conflicts with PDF/A/PDF/UA and is applied before
   signing. PDF/UA-2 (PDF 2.0) is supported through structure-tree repairs and

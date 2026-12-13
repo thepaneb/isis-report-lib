@@ -36,6 +36,10 @@ Rules:
   Regular PDFs accept attachments too. Attachments are bytes from operator
   options, unique non-empty names, explicit MIME type, 64 MiB aggregate cap;
   no paths or URLs.
+- **PDF/A-1b writes PDF 1.4 without an Info dictionary** (PDF/A-1 XMP must
+  mirror every Info entry) and adds CIDSet streams to the Type0 font
+  descriptors, covering the CIDs used in page and form content plus the `/W`
+  widths. It rejects attachments and PDF/UA-1.
 - **PDF/A-4 cannot be combined with PDF/UA-1**; use PDF/UA-2 instead.
 - **PDF/UA-2 requires PDF 2.0**: it combines with PDF/A-4 (4/4e/4f) or with no
   PDF/A profile, never with PDF/A-2b/3b. `pdf_ua` and `pdf_ua2` are mutually
@@ -82,8 +86,9 @@ is handled out of band; it is not a digital signature.
 - PDF/A-4 base/4e behaviour, validation, real Chromium e2e for PDF/UA, PDF/A-3b,
   PDF/A-4, PDF/A-4e and PDF/A-4f (with attachments), and AES-256.
 - An encrypted PDF can still be signed and verified; the reader decrypts it.
-- veraPDF 1.30.4 passes the reference PDF/A-2b, PDF/A-3b, PDF/A-4, PDF/A-4e,
-  PDF/A-4f and PDF/UA-1 samples; it remains the external conformance check.
+- veraPDF 1.30.4 passes the reference PDF/A-1b, PDF/A-2b, PDF/A-3b, PDF/A-4,
+  PDF/A-4e, PDF/A-4f, PDF/UA-1 and PDF/UA-2 samples (plus the 4e/4f + UA-2
+  combinations); it remains the external conformance check.
 
 ## Alternatives considered
 

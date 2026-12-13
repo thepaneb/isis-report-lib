@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- PDF/A-1b: `pdf_a="1b"` writes PDF 1.4, the sRGB output intent and `pdfaid:part=1` XMP, adds CIDSet streams for the Type0 font subsets (used CIDs from page/form content plus the `/W` array) and drops the Info dictionary so it never diverges from XMP; it rejects attachments and PDF/UA-1
 - Attachment reading: `list_pdf_attachments(pdf, password=...)` and `extract_pdf_attachment(pdf, name, password=...)` read embedded files from the `EmbeddedFiles` name tree and catalog `/AF` (deduped, 1024-file / 64 MiB limits); the CLI gains `isis-report inspect [--json] [--extract NAME -o OUT] [--password-env VAR]`
 - CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-2b/3b/4/4e/4f and PDF/UA-1 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job
 - Fuzz target for the PDF post-processing options (`fuzz/fuzz_pdf_metadata.py`): metadata, PDF/A, attachments and encryption must return PDF bytes or `ValueError`, never an internal exception

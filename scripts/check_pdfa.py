@@ -42,6 +42,7 @@ PAYLOAD = {
 ATTACHMENT = {"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}
 
 CASES = (
+    ("pdfa-1b.pdf", {"pdf_a": "1b"}, ("1b",)),
     ("pdfa-2b.pdf", {"pdf_a": "2b"}, ("2b",)),
     ("pdfa-3b.pdf", {"pdf_a": "3b"}, ("3b",)),
     ("pdfa-4.pdf", {"pdf_a": "4"}, ("4",)),
