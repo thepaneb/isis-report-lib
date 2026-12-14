@@ -92,8 +92,9 @@ still installs and falls back to openpyxl. `isis_report_lib.export` imports
 
 The `Core wheels` workflow builds abi3 wheels (Python 3.11+) for Linux
 x86_64/aarch64, macOS arm64/x86_64 and Windows x86_64. Publishing on `core-v*`
-tags uses PyPI Trusted Publishing with the `pypi-core` environment; the PyPI
-project must be created and configured once by the owner.
+tags uses PyPI Trusted Publishing with the `pypi-core` environment.
+`isis-report-core` 0.1.0 is published on PyPI with those five wheels; the
+`[core]` extra takes effect in the next isis-report-lib release.
 
 ## Decision
 

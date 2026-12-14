@@ -83,8 +83,8 @@ Sigstore attestations and the optional `[pdf]` extra.
 - **Native core** - a PyO3 + `rust_xlsxwriter` fast path is wired into the XLSX
   export when the extension is built: **7.9x** end-to-end on 100k rows
   (10.13 s → 1.29 s), with openpyxl fallback. It ships as the separate
-  `isis-report-core` distribution behind the `[core]` extra; the wheels
-  workflow is in place and the PyPI project still needs to be configured.
+  `isis-report-core` distribution behind the `[core]` extra; 0.1.0 is on PyPI
+  with Linux/macOS/Windows wheels (the extra applies from the next release).
   Triggers and alternatives in [ADR-0002](adr/0002-native-core.md).
 
 ### Continuous
