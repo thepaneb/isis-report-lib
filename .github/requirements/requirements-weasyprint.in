@@ -2,4 +2,4 @@
 # Regenerate: bash scripts/lock-requirements.sh
 -r requirements-ci.in
 weasyprint>=66
-pypdf>=5
+pypdf>=7.3.0
