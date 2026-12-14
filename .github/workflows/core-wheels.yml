@@ -4,6 +4,8 @@ name: Core wheels
 # `isis-report-core`) for every supported platform. Publishing runs only for
 # `core-v*` tags and needs the `isis-report-core` PyPI project with Trusted
 # Publishing configured for this workflow and the `pypi-core` environment.
+# Both macOS wheels are cross-built from the Intel runner: the arm64 hosted
+# runners are capacity-constrained and were cancelled while queued.
 on:
   push:
     tags: ["core-v*"]
@@ -27,7 +29,7 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - os: ubuntu-24.04
             target: aarch64-unknown-linux-gnu
-          - os: macos-15
+          - os: macos-15-intel
             target: aarch64-apple-darwin
           - os: macos-15-intel
             target: x86_64-apple-darwin
