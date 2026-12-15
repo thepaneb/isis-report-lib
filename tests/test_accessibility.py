@@ -2,6 +2,8 @@
 
 import re
 
+import pytest
+
 from isis_report_lib import render_html
 
 PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -66,3 +68,35 @@ def test_spanner_header_cells_are_accessible():
     html = render_html(PAYLOAD)
     assert '<th colspan="2" scope="colgroup">Amounts</th>' in html
     assert '<th aria-hidden="true"></th>' in html
+
+
+def _luminance(color: str) -> float:
+    hexpart = color.lstrip("#")
+    if len(hexpart) == 3:
+        hexpart = "".join(c * 2 for c in hexpart)
+    channels = [int(hexpart[index : index + 2], 16) / 255 for index in (0, 2, 4)]
+    adjusted = [channel / 12.92 if channel <= 0.03928 else ((channel + 0.055) / 1.055) ** 2.4 for channel in channels]
+    return 0.2126 * adjusted[0] + 0.7152 * adjusted[1] + 0.0722 * adjusted[2]
+
+
+def _contrast(foreground: str, background: str) -> float:
+    first, second = _luminance(foreground), _luminance(background)
+    lighter, darker = max(first, second), min(first, second)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+@pytest.mark.parametrize(
+    ("label", "foreground", "background"),
+    [
+        ("body text", "#3b4151", "#ffffff"),
+        ("body text on strips", "#3b4151", "#f2f2f2"),
+        ("notes", "#646c79", "#ffffff"),
+        ("notes on strips", "#646c79", "#f2f2f2"),
+        ("table header", "#f1f1f1", "#0A2F46"),
+        ("summary text", "#3b4151", "#dce7ee"),
+        ("group header", "#3b4151", "#f1f1f1"),
+    ],
+)
+def test_palette_meets_wcag_aa(label, foreground, background):
+    """base.jinja keeps WCAG AA contrast (4.5:1) for normal text."""
+    assert _contrast(foreground, background) >= 4.5, label
