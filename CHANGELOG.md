@@ -17,6 +17,7 @@ release last.
 - PDF/UA-2 markers and structure repairs: `pdf_options={"pdf_ua2": True}` writes `pdfuaid:part=2`/`rev=2024` on PDF 2.0 and repairs Chromium's structure tree (PDF 2.0 namespace, content-item wrapping, `NonStruct` flattening, table-row padding, `/P` entries, figure `/Alt`, structure destinations); it combines with PDF/A-4 and is validated with veraPDF `ua2`
 ### Changed
 - Internal: `pdf_metadata.py` was split into the `pdf_processing` package (`common`, `metadata`, `compliance`, `encryption`, `attachments`, `fonts`, `postprocess`); the public API and the `isis_report_lib.pdf_metadata` import path are unchanged
+- Internal: `export.py` was split into the `exporting` package (`tables`, `values`, `csv`, `xlsx`) and `Column`/`Table` moved to `models.py`; the public API and the `isis_report_lib.export` import path are unchanged
 
 ## [1.1.0] - 2026-12-10
 ### Added

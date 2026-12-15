@@ -1,8 +1,43 @@
 """Data models of the library."""
 
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+@dataclass
+class Column:
+    """A table column: ``key`` reads values, ``label`` is the header, ``mask`` formats.
+
+    ``field`` is the normalized layout field dict (carries ``cell_rules``,
+    ``missing_text`` and ``substitutions`` for faithful display).
+    """
+
+    key: str
+    label: str
+    mask: str = "str"
+    rules: list[dict[str, Any]] = field(default_factory=list)
+    field: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Table:
+    """One flat table with shared ``columns`` and raw ``rows`` (dicts).
+
+    Footer (total) rows are appended to ``rows``; their indices are tracked in
+    ``total_rows`` so renderers can style them (bold, top border). ``note``
+    carries the ``empty_text`` message for tables with no rows; ``notes``
+    carries ``(ref, text)`` footnotes plus ``("source", text)`` section notes.
+    """
+
+    key: str
+    columns: list[Column] = field(default_factory=list)
+    rows: list[dict[str, Any]] = field(default_factory=list)
+    total_rows: set[int] = field(default_factory=set)
+    note: str = ""
+    notes: list[tuple[str, str]] = field(default_factory=list)
+    chart: dict[str, Any] | None = None
 
 
 class MetaInfo(BaseModel):
