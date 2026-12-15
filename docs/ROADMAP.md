@@ -33,6 +33,53 @@ extra, support/deprecation policy, required Windows/macOS PDF smoke,
 posts and the 1.0 LinkedIn posts now cite 1.0.0; the native article remains
 scheduled for 2026-12-08/10.
 
+**Update (2026-12-15):** 1.1.0 is released (with `isis-report-core` 0.1.0 for
+the native XLSX path) and the Rust port is at 1.1.0. The survey below records
+the next evolution points.
+
+### Evolution survey (2026-12-15)
+
+Cross-check of the Rust port (1.1.0), the report-tool ecosystem (WeasyPrint,
+ReportLab, fpdf2, Great Tables, pandas Styler, xlsxwriter) and the current
+repo state.
+
+**High leverage**
+- **PDF/A "a" and "u" profiles** (`1a/2a/2u/3a/3u`) - the Rust port supports
+  eleven PDF/A profiles plus PDF/UA-1/2; Python has 1b/2b/3b/4/4e/4f. `u`
+  needs ToUnicode CMaps on every font; `a` needs the tagged structure we
+  already emit. Validate with veraPDF.
+- **Incremental I/O** - `write_csv`/`write_workbook` to file-like objects and
+  inputs from readers with early limits (the Rust port has both). At 1M rows
+  the HTML export peaks around 1 GiB.
+- **Richer `inspect`** - report the encryption version/revision, key length,
+  metadata encryption and permission bits (`PdfSecurityInfo` in the Rust
+  port); today it only says whether the file is encrypted.
+- **Document the core numbers** - the `[core]` extra and the 1M-row results
+  (XLSX 118.8 s → 12.3 s, 6.5 GiB → 0.59 GiB RSS) in the guide/site.
+
+**Medium**
+- **Typed options API** - validated TypedDict/dataclasses for the options now
+  passed as free-form dicts (`pdf_options`, CSV/text/XLSX), mirroring the Rust
+  `RenderOptions`/`CsvOptions`/`XlsxOptions`/`TextOptions` builders.
+- **Exception hierarchy** - an `errors` module with `ValueError`-compatible
+  subclasses so callers can catch specific failures.
+- **Complete the PT-BR docs** - api, comparison, contributing, security,
+  support, ASVS, STANDARDS and ROADMAP are still English-only.
+- **Refresh the comparison page** - last reviewed in November 2026; it does
+  not mention PDF/A + PDF/UA + encryption or the native XLSX core.
+- **Locale matrix tests** - cover the locale matrix the Rust port keeps
+  (13 locales) instead of the current spot checks.
+
+**Exploratory**
+- **Richer Excel output** - formulas, named ranges, data validation, merged
+  cells and Excel tables (xlsxwriter/openpyxl features not used yet).
+- **More chart kinds** - area, scatter, stacked and gauge; interactivity stays
+  HTML-only because the PDF is static.
+- **Memory budget in CI** - `bench.py --memory` exists but runs locally; add
+  an RSS ceiling for the 100k path.
+- **Great Tables/Styler parity** - review rich tabular presentation features
+  (table parts, per-cell styles) against Great Tables and pandas Styler.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
