@@ -101,6 +101,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `encryption={"user_password": ..., "owner_password": ..., "permissions": {...}}` usa AES-256; as senhas vêm só de `pdf_options` e nunca são logadas. Use um `owner_password` distinto quando as permissões importarem; não combina com PDF/A/PDF/UA, e assine depois de gerar os bytes criptografados.
 - `list_pdf_attachments(pdf_bytes, password=...)` / `extract_pdf_attachment(pdf_bytes, name, password=...)` leem arquivos embutidos; o CLI expõe isso em `isis-report inspect` (senha via `--password-env`, nunca no argv). `inspect_pdf_security(pdf_bytes, password=...)` informa a cifra, V/R, tamanho da chave, criptografia dos metadados e permissões.
 - `write_csv(payload, stream)` / `write_xlsx(payload, stream)` escrevem as saídas em um objeto file-like; com 1M linhas o pico do CSV cai de 52 MiB para 0,3 MiB.
+- `generate_xlsx(payload, xlsx_options={"excel_table": True})` envolve cada tabela de dados em uma tabela do Excel (ListObject com filtro e referência estruturada próprios); isso desativa o caminho nativo rápido.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adiciona rodapés de grupo, `tfoot` de detalhe e um resumo geral.
 - `$print_when` mantém apenas as linhas que casam; `$order_by` as ordena (nulos por último).
 - `visible` / `visible_when` escondem colunas; `cell_rules` colorem células por valor (o primeiro match vence).

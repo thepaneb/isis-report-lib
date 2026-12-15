@@ -88,15 +88,18 @@ Requires the optional `[pdf]` extra (Playwright + Chromium).
 ### `agenerate_xlsx`
 
 ```python
-async def agenerate_xlsx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> bytes
+async def agenerate_xlsx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None, xlsx_options: dict[str, Any] | None = None) -> bytes
 ```
 
 Generate an .xlsx workbook (async, no browser needed).
 
+`xlsx_options` accepts `{"excel_table": True}` to wrap each data table
+in an Excel table (ListObject); it disables the native fast path.
+
 ### `generate_xlsx`
 
 ```python
-def generate_xlsx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> bytes
+def generate_xlsx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None, xlsx_options: dict[str, Any] | None = None) -> bytes
 ```
 
 Generate an .xlsx workbook (sync, no browser needed).
@@ -104,7 +107,7 @@ Generate an .xlsx workbook (sync, no browser needed).
 ### `agenerate_xlsx_from_toon`
 
 ```python
-async def agenerate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes
+async def agenerate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None, xlsx_options: dict[str, Any] | None = None) -> bytes
 ```
 
 Generate an .xlsx workbook (async) from `.toon` text.
@@ -112,7 +115,7 @@ Generate an .xlsx workbook (async) from `.toon` text.
 ### `generate_xlsx_from_toon`
 
 ```python
-def generate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes
+def generate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None, xlsx_options: dict[str, Any] | None = None) -> bytes
 ```
 
 Generate an .xlsx workbook (sync) from `.toon` text.
@@ -503,6 +506,17 @@ comparison operator is a catch-all default. Style keys are any of
 `color`/`background`/`bold`/`italic`.
 
 ## Exports (XLSX/CSV)
+
+### `XlsxOptions`
+
+```python
+class XlsxOptions
+```
+
+Options for the XLSX writer.
+
+`excel_table` wraps every data table in an Excel table (ListObject with
+its own filter and structured reference); it disables the native fast path.
 
 ### `collect_tables`
 

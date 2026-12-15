@@ -43,6 +43,7 @@ from isis_report_lib.errors import (
     TemplateError,
 )
 from isis_report_lib.export import collect_tables
+from isis_report_lib.exporting import XlsxOptions
 from isis_report_lib.formatting import (
     cell_style,
     cell_style_dict,
@@ -103,6 +104,7 @@ __all__ = [
     "MetaInfo",
     "ReportPayload",
     "PdfOptions",
+    "XlsxOptions",
     "ReportError",
     "PayloadError",
     "LayoutError",

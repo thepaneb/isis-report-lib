@@ -176,14 +176,22 @@ def render_html_from_toon(
     return render_html(parse_toon(text), template_dir, template_name, inline_css, limits)
 
 
-async def agenerate_xlsx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> bytes:
-    """Generate an .xlsx workbook (async, no browser needed)."""
+async def agenerate_xlsx(
+    payload: dict[str, Any] | ReportPayload,
+    limits: dict[str, int] | None = None,
+    xlsx_options: dict[str, Any] | None = None,
+) -> bytes:
+    """Generate an .xlsx workbook (async, no browser needed).
+
+    ``xlsx_options`` accepts ``{"excel_table": True}`` to wrap each data table
+    in an Excel table (ListObject); it disables the native fast path.
+    """
     from isis_report_lib.export import build_workbook, collect_tables
     from isis_report_lib.service import prepare_report
 
     dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
     tables, summaries = collect_tables(dataset, layout, meta)
-    return build_workbook(tables, summaries, meta)
+    return build_workbook(tables, summaries, meta, xlsx_options)
 
 
 async def agenerate_many(
@@ -229,19 +237,23 @@ def generate_many(
     return _run(agenerate_many(payloads, pdf_options, max_concurrency, template_dir, template_name, allowed_hosts, limits))
 
 
-def generate_xlsx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> bytes:
+def generate_xlsx(
+    payload: dict[str, Any] | ReportPayload,
+    limits: dict[str, int] | None = None,
+    xlsx_options: dict[str, Any] | None = None,
+) -> bytes:
     """Generate an .xlsx workbook (sync, no browser needed)."""
-    return _run(agenerate_xlsx(payload, limits))
+    return _run(agenerate_xlsx(payload, limits, xlsx_options))
 
 
-async def agenerate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes:
+async def agenerate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None, xlsx_options: dict[str, Any] | None = None) -> bytes:
     """Generate an .xlsx workbook (async) from `.toon` text."""
-    return await agenerate_xlsx(parse_toon(text), limits)
+    return await agenerate_xlsx(parse_toon(text), limits, xlsx_options)
 
 
-def generate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes:
+def generate_xlsx_from_toon(text: str, limits: dict[str, int] | None = None, xlsx_options: dict[str, Any] | None = None) -> bytes:
     """Generate an .xlsx workbook (sync) from `.toon` text."""
-    return _run(agenerate_xlsx_from_toon(text, limits))
+    return _run(agenerate_xlsx_from_toon(text, limits, xlsx_options))
 
 
 async def agenerate_csv(

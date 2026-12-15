@@ -817,3 +817,47 @@ def test_write_only_matches_random_access(monkeypatch):
     write_only = io.BytesIO()
     xlsx._write_only(tables, summaries, meta, write_only)
     assert _workbook_layout(random_access.getvalue()) == _workbook_layout(write_only.getvalue())
+
+
+def test_xlsx_options_validation():
+    from isis_report_lib import ExportError
+    from isis_report_lib.exporting.xlsx import _normalize_xlsx_options
+
+    assert _normalize_xlsx_options(None) == {}
+    assert _normalize_xlsx_options({"excel_table": True}) == {"excel_table": True}
+    with pytest.raises(ExportError, match="Unsupported XLSX options"):
+        _normalize_xlsx_options({"bad": 1})
+    with pytest.raises(ExportError, match="boolean"):
+        _normalize_xlsx_options({"excel_table": "yes"})
+    with pytest.raises(ExportError, match="must be an object"):
+        _normalize_xlsx_options("nope")
+
+
+def test_xlsx_unique_headers_and_table_names():
+    from isis_report_lib.exporting.xlsx import _table_name, _unique_headers
+
+    assert _unique_headers(["A", "A", "B", ""]) == ["A", "A (2)", "B", "Column"]
+    used: set[str] = set()
+    assert _table_name("items", used) == "items"
+    assert _table_name("items", used) == "items_2"
+    assert _table_name("1 weird name", used) == "T_1_weird_name"
+
+
+def test_excel_table_in_both_writers(monkeypatch):
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    for writer in (xlsx._write_only, xlsx._write_random_access):
+        buffer = io.BytesIO()
+        writer(tables, summaries, meta, buffer, {"excel_table": True})
+        workbook = load_workbook(io.BytesIO(buffer.getvalue()))
+        first = workbook.worksheets[0]
+        assert first.tables, writer.__name__
+        table = next(iter(first.tables.values()))
+        headers = [column.name for column in table.tableColumns]
+        assert [first.cell(row=2, column=index + 1).value for index in range(len(headers))] == headers
+        assert first.auto_filter.ref is None

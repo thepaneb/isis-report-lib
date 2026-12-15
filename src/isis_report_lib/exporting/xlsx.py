@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 from isis_report_lib.exporting.values import (
     _column_label,
@@ -12,6 +12,82 @@ from isis_report_lib.exporting.values import (
     _number_format,
 )
 from isis_report_lib.models import Column, Table
+
+
+class XlsxOptions(TypedDict, total=False):
+    """Options for the XLSX writer.
+
+    ``excel_table`` wraps every data table in an Excel table (ListObject with
+    its own filter and structured reference); it disables the native fast path.
+    """
+
+    excel_table: bool
+
+
+_XLSX_OPTION_KEYS = {"excel_table"}
+
+
+def _normalize_xlsx_options(options: dict[str, Any] | None) -> dict[str, Any]:
+    from isis_report_lib.errors import ExportError
+
+    if options is None:
+        return {}
+    if not isinstance(options, dict):
+        raise ExportError("XLSX options must be an object")
+    unknown = set(options) - _XLSX_OPTION_KEYS
+    if unknown:
+        raise ExportError(f"Unsupported XLSX options: {', '.join(sorted(unknown))}")
+    if "excel_table" in options and not isinstance(options["excel_table"], bool):
+        raise ExportError("XLSX excel_table must be a boolean")
+    return dict(options)
+
+
+def _unique_headers(labels: list[str]) -> list[str]:
+    """Make header labels unique (Excel tables require distinct column names)."""
+    seen: dict[str, int] = {}
+    headers = []
+    for label in labels:
+        base = label.strip() or "Column"
+        count = seen.get(base, 0) + 1
+        seen[base] = count
+        headers.append(base if count == 1 else f"{base} ({count})")
+    return headers
+
+
+def _table_name(base: str, used: set[str]) -> str:
+    """Sanitize a table name to Excel's ListObject rules and dedupe it."""
+    clean = "".join(char if char.isalnum() or char in "._" else "_" for char in base).strip("_") or "Table"
+    if not (clean[0].isalpha() or clean[0] == "_"):
+        clean = f"T_{clean}"
+    clean = clean[:200]
+    name = clean
+    index = 2
+    while name.lower() in used:
+        name = f"{clean[:195]}_{index}"
+        index += 1
+    used.add(name.lower())
+    return name
+
+
+def _add_excel_table(ws: Any, header_row: int, headers: list[str], rows: int, name: str) -> None:
+    """Wrap the header + data range in an Excel table (ListObject)."""
+    import warnings
+
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.filters import AutoFilter
+    from openpyxl.worksheet.table import Table as ExcelTable
+    from openpyxl.worksheet.table import TableColumn, TableStyleInfo
+
+    ref = f"A{header_row}:{get_column_letter(len(headers))}{header_row + rows}"
+    table = ExcelTable(displayName=name, ref=ref)
+    table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium9", showRowStripes=True)
+    table.tableColumns = [TableColumn(id=index, name=header) for index, header in enumerate(headers, start=1)]
+    table.autoFilter = AutoFilter(ref=ref)
+    with warnings.catch_warnings():
+        # openpyxl warns because write-only sheets have no cells to read the
+        # column names from; we set tableColumns above.
+        warnings.filterwarnings("ignore", message="In write-only mode you must add table columns manually")
+        ws.add_table(table)
 
 
 def _require_openpyxl():
@@ -213,14 +289,16 @@ def write_workbook(
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any] | None = None,
     stream: Any = None,
+    options: dict[str, Any] | None = None,
 ) -> None:
     """Write an .xlsx workbook to a binary file-like object from collected tables."""
     if stream is None:
         raise ValueError("write_workbook requires a binary stream")
     _require_openpyxl()  # friendly error when the optional dependency is missing
+    xlsx_options = _normalize_xlsx_options(options)
 
     native = _native_xlsx()
-    if native is not None:
+    if native is not None and not xlsx_options.get("excel_table"):
         native_bytes = _native_workbook(native, tables, summaries, meta or {})
         if native_bytes is not None:
             stream.write(native_bytes)
@@ -228,9 +306,9 @@ def write_workbook(
 
     meta = meta or {}
     if _needs_random_access(tables):
-        _write_random_access(tables, summaries, meta, stream)
+        _write_random_access(tables, summaries, meta, stream, xlsx_options)
     else:
-        _write_only(tables, summaries, meta, stream)
+        _write_only(tables, summaries, meta, stream, xlsx_options)
 
 
 def _needs_random_access(tables: list[Table]) -> bool:
@@ -284,8 +362,10 @@ def _write_only(
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any],
     stream: Any,
+    options: dict[str, Any] | None = None,
 ) -> None:
     """Write sequentially with openpyxl's write-only workbook (low memory)."""
+    options = options or {}
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
     from openpyxl.workbook import Workbook
@@ -295,6 +375,7 @@ def _write_only(
     currency_symbol = _currency_symbol(meta)
     wb = Workbook(write_only=True)
     used: set[str] = set()
+    table_names: set[str] = set()
     header_font = Font(bold=True, color=_argb("FFFFFF"))
     header_fill = PatternFill("solid", fgColor=_argb("0A2F46"))
     bold = Font(bold=True)
@@ -327,7 +408,9 @@ def _write_only(
 
     for table in tables:
         formats = [_number_format(column.mask, currency_symbol) for column in table.columns]
-        widths = [len(_column_label(column)) for column in table.columns]
+        headers = _unique_headers([_column_label(column) for column in table.columns])
+        use_table = bool(options.get("excel_table")) and bool(table.rows) and bool(table.columns)
+        widths = [len(header) for header in headers]
         for row in _iter_rows(table):
             for index, (_raw, _column, value) in enumerate(row):
                 widths[index] = max(widths[index], len(str(value if value is not None else "")))
@@ -345,12 +428,13 @@ def _write_only(
             # so they must be set before the first append.
             ws.print_title_rows = f"{header_row}:{header_row}"
             ws.freeze_panes = f"A{header_row + 1}"
-            ws.auto_filter.ref = f"A{header_row}:{get_column_letter(len(table.columns))}{header_row}"
+            if not use_table:
+                ws.auto_filter.ref = f"A{header_row}:{get_column_letter(len(table.columns))}{header_row}"
         if meta.get("title"):
             ws.append([_write_cell(ws, meta["title"], font=title_font)])
         if meta.get("sub_title"):
             ws.append([_write_cell(ws, meta["sub_title"])])
-        ws.append([_write_cell(ws, _column_label(column), font=header_font, fill=header_fill, alignment=wrap) for column in table.columns])
+        ws.append([_write_cell(ws, header, font=header_font, fill=header_fill, alignment=wrap) for header in headers])
         if not table.rows and table.note:
             ws.append([_write_cell(ws, table.note, font=note_font)])
         for pos, row in enumerate(_iter_rows(table)):
@@ -369,6 +453,8 @@ def _write_only(
                 cells.append(cell)
             ws.append(cells)
         _apply_data_bars(ws, header_row, table)
+        if use_table:
+            _add_excel_table(ws, header_row, headers, len(table.rows), _table_name(table.key, table_names))
 
     if summaries:
         widths = [4, 5]
@@ -429,7 +515,9 @@ def _write_random_access(
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any],
     stream: Any,
+    options: dict[str, Any] | None = None,
 ) -> None:
+    options = options or {}
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.workbook import Workbook
 
@@ -437,6 +525,7 @@ def _write_random_access(
 
     wb = Workbook()
     used: set[str] = set()
+    table_names: set[str] = set()
     first = True
 
     def new_sheet(name: str):
@@ -479,6 +568,8 @@ def _write_random_access(
 
     for table in tables:
         ws = new_sheet(table.key)
+        headers = _unique_headers([_column_label(column) for column in table.columns])
+        use_table = bool(options.get("excel_table")) and bool(table.rows) and bool(table.columns)
         widths: list[int] = [0] * len(table.columns)
         row_idx = 1
         if meta.get("title"):
@@ -488,21 +579,21 @@ def _write_random_access(
             ws.cell(row=row_idx, column=1, value=meta["sub_title"])
             row_idx += 1
         header_row = row_idx
-        for col, column in enumerate(table.columns, start=1):
-            header_label = _column_label(column)
+        for col, header_label in enumerate(headers, start=1):
             cell = ws.cell(row=row_idx, column=col, value=header_label)
             cell.font = header_font
             cell.fill = header_fill
             cell.alignment = wrap
             widths[col - 1] = max(widths[col - 1], len(header_label))
         # Print polish: repeat the header on every printed page, freeze below
-        # it and offer column filters.
+        # it and offer column filters (an Excel table brings its own filter).
         if table.columns:
             first_col = ws.cell(row=header_row, column=1).column_letter
             last_col = ws.cell(row=header_row, column=len(table.columns)).column_letter
             ws.print_title_rows = f"{header_row}:{header_row}"
             ws.freeze_panes = ws.cell(row=header_row + 1, column=1).coordinate
-            ws.auto_filter.ref = f"{first_col}{header_row}:{last_col}{header_row}"
+            if not use_table:
+                ws.auto_filter.ref = f"{first_col}{header_row}:{last_col}{header_row}"
         if not table.rows and table.note:
             row_idx += 1
             cell = ws.cell(row=row_idx, column=1, value=table.note)
@@ -531,6 +622,8 @@ def _write_random_access(
             ws.column_dimensions[ws.cell(row=header_row, column=col).column_letter].width = min(max(width + 2, 10), 50)
         _apply_data_bars(ws, header_row, table)
         _add_native_chart(ws, header_row, table)
+        if use_table:
+            _add_excel_table(ws, header_row, headers, len(table.rows), _table_name(table.key, table_names))
 
     if summaries:
         ws = new_sheet("Summary")
@@ -589,10 +682,11 @@ def build_workbook(
     tables: list[Table],
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
 ) -> bytes:
     """Build an .xlsx workbook (returned as bytes) from collected tables."""
     import io
 
     buffer = io.BytesIO()
-    write_workbook(tables, summaries, meta, buffer)
+    write_workbook(tables, summaries, meta, buffer, options)
     return buffer.getvalue()
