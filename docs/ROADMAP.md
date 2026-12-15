@@ -151,10 +151,12 @@ fronts that are still open or new.
 - **Split `xlsx.py` (692 lines) and `layout.py` (594)** next.
 
 **Accessibility**
-- **Audit the generated HTML** - **partially done (2026-12-15)**: chart SVGs
-  have accessible names, spanner headers use `colgroup` scope, and a
-  structural test checks lang/title/main, alt text, header scopes and heading
-  order. A real axe/pa11y run and a contrast review remain. PDF/UA is covered.
+- **Audit the generated HTML** - **done (2026-12-15)**: chart SVGs have
+  accessible names, spanner headers use `colgroup` scope, a structural test
+  checks lang/title/main, alt text, header scopes and heading order, the palette
+  contrast is asserted (WCAG AA), and an axe-core run on a representative
+  report found no WCAG 2.1 AA violations. The axe run is manual (browser) for
+  now; PDF/UA is covered by veraPDF.
 
 **Quality and security**
 - **Broaden mutation testing** beyond the sanitizer smoke (media, signing,
