@@ -756,14 +756,15 @@ def test_write_csv_streams_the_same_text():
     assert stream.getvalue() == render_csv(tables, summaries, meta)
 
 
-def test_write_workbook_streams_the_same_bytes():
+def test_write_workbook_streams_the_same_workbook():
     from isis_report_lib.exporting import build_workbook, write_workbook
 
     dataset, layout, meta = prepare_report(PAYLOAD)
     tables, summaries = collect_tables(dataset, layout, meta)
     stream = io.BytesIO()
     write_workbook(tables, summaries, meta, stream)
-    assert stream.getvalue() == build_workbook(tables, summaries, meta)
+    # The XLSX zip embeds timestamps, so compare the workbook content.
+    assert _workbook_cells(stream.getvalue()) == _workbook_cells(build_workbook(tables, summaries, meta))
 
 
 def test_api_write_helpers_match_the_generators():
@@ -774,7 +775,7 @@ def test_api_write_helpers_match_the_generators():
     assert csv_stream.getvalue() == generate_csv(PAYLOAD)
     xlsx_stream = io.BytesIO()
     write_xlsx(PAYLOAD, xlsx_stream)
-    assert xlsx_stream.getvalue() == generate_xlsx(PAYLOAD)
+    assert _workbook_cells(xlsx_stream.getvalue()) == _workbook_cells(generate_xlsx(PAYLOAD))
     bom = io.StringIO()
     write_csv(PAYLOAD, bom, bom=True)
     assert bom.getvalue().startswith("\ufeff")
