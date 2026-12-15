@@ -129,12 +129,13 @@ isis-report --version
 # JSON Schema of the payload (editors, validation)
 isis-report schema -o payload.schema.json
 
-# Same report as XLSX, CSV, HTML or text (needs no browser)
+# Same report as XLSX, CSV, HTML, Markdown or text (needs no browser)
 isis-report generate examples/sales_order.toon -o report.xlsx
 isis-report generate examples/sales_order.toon -o report.csv
 isis-report generate examples/sales_order.toon -o report.html
+isis-report generate examples/sales_order.toon -o report.md
 isis-report generate examples/sales_order.toon -o report.txt
-isis-report generate input.toon --format text   # or xlsx | csv | html | pdf
+isis-report generate input.toon --format text   # or markdown | xlsx | csv | html | pdf
 
 # Intermediate HTML or plain text without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
@@ -153,7 +154,8 @@ control/format/private-use characters are stripped, and the text is wrapped in
 `REPORT DATA` delimiters. `render_text_from_toon` accepts `.toon`; the async
 versions are `arender_text` and `arender_text_from_toon`. No browser is needed.
 The CLI exposes the same export through `--format text` (or a `.txt` output);
-`render` also accepts `--format text`.
+`render` also accepts `--format text`. `generate_markdown` renders the report as
+GitHub-flavored Markdown tables (`--format markdown` or a `.md` output).
 Treat the text as data, not instructions — see
 [`SECURITY.md`](SECURITY.md).
 

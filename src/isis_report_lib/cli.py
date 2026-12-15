@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, overload
 
 from isis_report_lib import __version__
-from isis_report_lib.api import generate_csv, generate_pdf, generate_xlsx, render_html, render_text
+from isis_report_lib.api import generate_csv, generate_markdown, generate_pdf, generate_xlsx, render_html, render_text
 from isis_report_lib.inputs import from_csv, from_jsonl
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gen.add_argument(
         "--format",
-        choices=["auto", "pdf", "xlsx", "csv", "html", "text"],
+        choices=["auto", "pdf", "xlsx", "csv", "html", "text", "markdown"],
         default="auto",
         help="Output format (default: guessed from -o, else pdf).",
     )
@@ -260,7 +260,8 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         footer = _read_text_file(args.footer_template, "Footer template")
         if footer is not None:
             pdf_options["footer_template"] = footer
-        output = args.output or args.input.with_suffix(f".{'txt' if output_format == 'text' else output_format}")
+        suffix = {"text": "txt", "markdown": "md"}.get(output_format, output_format)
+        output = args.output or args.input.with_suffix(f".{suffix}")
         if output_format == "pdf":
             result = generate_pdf(
                 payload,
@@ -278,6 +279,8 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             output.write_text(generate_csv(payload, delimiter=args.delimiter, bom=args.bom, limits=limits), encoding="utf-8")
         elif output_format == "text":
             output.write_text(render_text(payload, limits=limits), encoding="utf-8")
+        elif output_format == "markdown":
+            output.write_text(generate_markdown(payload, limits=limits), encoding="utf-8")
         else:  # html
             output.write_text(
                 render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
@@ -302,6 +305,8 @@ def _detect_output_format(args: argparse.Namespace) -> str:
         suffix = args.output.suffix.lower().lstrip(".")
         if suffix == "txt":
             return "text"
+        if suffix in ("md", "markdown"):
+            return "markdown"
         if suffix in ("pdf", "xlsx", "csv", "html"):
             return suffix
         raise ValueError(f"Cannot guess output format from extension {args.output.suffix!r}; use --format.")

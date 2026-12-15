@@ -136,8 +136,10 @@ fronts that are still open or new.
 - **Merged cells in XLSX** remain blocked by the write-only path.
 
 **Output formats**
-- Only PDF, HTML, XLSX, CSV and text exist. Candidates: **Markdown**, a
-  **JSON** dataset export and **Parquet** (optional pyarrow) for analytics.
+- **Markdown** - **done (2026-12-15)**: `generate_markdown` and the CLI
+  `--format markdown`/`.md`.
+- Candidates: a **JSON** dataset export and **Parquet** (optional pyarrow) for
+  analytics.
 
 **Contract and typing**
 - Typed options for CSV, text and the service (PDF/XLSX are done).

@@ -336,6 +336,21 @@ def generate_csv_from_toon(text: str, delimiter: str = ",", bom: bool = False, l
     return _run(agenerate_csv_from_toon(text, delimiter, bom, limits))
 
 
+def generate_markdown(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> str:
+    """Generate Markdown text (sync, no browser needed)."""
+    from isis_report_lib.exporting import collect_tables, render_markdown
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    return render_markdown(tables, summaries, meta)
+
+
+def generate_markdown_from_toon(text: str, limits: dict[str, int] | None = None) -> str:
+    """Generate Markdown text (sync) from `.toon` text."""
+    return generate_markdown(parse_toon(text), limits)
+
+
 async def arender_text(
     payload: dict[str, Any] | ReportPayload,
     *,
