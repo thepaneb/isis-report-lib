@@ -346,5 +346,13 @@
     }
 </style>
 {% endif %}
+{% if meta.style %}
+<style>
+    {% set header_style = partstyle('header') %}{% if header_style %}.report thead th { {{ header_style }} }{% endif %}
+    {% set title_style = partstyle('title') %}{% if title_style %}.header-table h2 { {{ title_style }} }{% endif %}
+    {% set subtitle_style = partstyle('subtitle') %}{% if subtitle_style %}.period h3 { {{ subtitle_style }} }{% endif %}
+    {% set summary_style = partstyle('summary') %}{% if summary_style %}.summary { {{ summary_style }} }{% endif %}
+</style>
+{% endif %}
 </body>
 </html>

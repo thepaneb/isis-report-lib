@@ -70,12 +70,20 @@ async def arender_report_html(
     """
     from jinja2.sandbox import SecurityError
 
-    from isis_report_lib.formatting import cell_style, formatter_for
+    from isis_report_lib.formatting import cell_style, formatter_for, part_style
 
     env = get_jinja_env(template_dir)
     try:
         template = env.get_template(template_name)
-        html = template.render(dataset=dataset, layout=layout, meta=meta, fmt=formatter_for(meta), cellstyle=cell_style, zip=zip)
+        html = template.render(
+            dataset=dataset,
+            layout=layout,
+            meta=meta,
+            fmt=formatter_for(meta),
+            cellstyle=cell_style,
+            partstyle=lambda location: part_style(meta.get("style"), location),
+            zip=zip,
+        )
     except SecurityError as e:
         raise TemplateError(f"Template {template_name!r} uses blocked constructs: {e}") from e
     return _inline_css(html) if inline_css else html
@@ -92,12 +100,20 @@ def render_report_html(
     """Synchronous version of the HTML rendering (see :func:`arender_report_html`)."""
     from jinja2.sandbox import SecurityError
 
-    from isis_report_lib.formatting import cell_style, formatter_for
+    from isis_report_lib.formatting import cell_style, formatter_for, part_style
 
     env = get_jinja_env(template_dir)
     try:
         template = env.get_template(template_name)
-        html = template.render(dataset=dataset, layout=layout, meta=meta, fmt=formatter_for(meta), cellstyle=cell_style, zip=zip)
+        html = template.render(
+            dataset=dataset,
+            layout=layout,
+            meta=meta,
+            fmt=formatter_for(meta),
+            cellstyle=cell_style,
+            partstyle=lambda location: part_style(meta.get("style"), location),
+            zip=zip,
+        )
     except SecurityError as e:
         raise TemplateError(f"Template {template_name!r} uses blocked constructs: {e}") from e
     return _inline_css(html) if inline_css else html

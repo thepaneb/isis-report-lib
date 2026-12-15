@@ -474,6 +474,57 @@ def data_bar_fill(value: Any, field_def: dict[str, Any] | None) -> str | None:
     return f"linear-gradient(to right, #0A2F46 {percent}%, transparent {percent}%)"
 
 
+TABLE_PART_LOCATIONS = ("header", "title", "subtitle", "summary")
+
+
+def normalize_part_styles(style: Any, where: str = "meta.style") -> dict[str, dict[str, Any]]:
+    """Validate location-based styles (``header``/``title``/``subtitle``/``summary``)."""
+    if style is None:
+        return {}
+    if not isinstance(style, dict):
+        raise ValueError(f"Invalid {where} (must be an object)")
+    unknown = set(style) - set(TABLE_PART_LOCATIONS)
+    if unknown:
+        raise ValueError(f"Invalid {where} locations {sorted(unknown)!r} (expected {list(TABLE_PART_LOCATIONS)})")
+    out: dict[str, dict[str, Any]] = {}
+    for location, spec in style.items():
+        if spec is None:
+            continue
+        if not isinstance(spec, dict):
+            raise ValueError(f"Invalid {where}.{location} (must be an object)")
+        unknown_keys = set(spec) - set(STYLE_KEYS)
+        if unknown_keys:
+            raise ValueError(f"Invalid {where}.{location} keys {sorted(unknown_keys)!r} (expected {list(STYLE_KEYS)})")
+        normalized: dict[str, Any] = {}
+        for key, value in spec.items():
+            if key in ("color", "background"):
+                if value is None:
+                    continue
+                red, green, blue = _parse_hex_color(value, f"{where}.{location}.{key}")
+                normalized[key] = f"#{red:02x}{green:02x}{blue:02x}"
+            else:
+                if not isinstance(value, bool):
+                    raise ValueError(f"Invalid {where}.{location}.{key} (must be a boolean)")
+                normalized[key] = value
+        out[location] = normalized
+    return out
+
+
+def part_style(styles: dict[str, dict[str, Any]] | None, location: str) -> str:
+    """Inline CSS for one document location ("" when unset)."""
+    spec = (styles or {}).get(location) or {}
+    parts = []
+    if spec.get("color"):
+        parts.append(f"color:{spec['color']}")
+    if spec.get("background"):
+        parts.append(f"background:{spec['background']}")
+    if spec.get("bold"):
+        parts.append("font-weight:bold")
+    if spec.get("italic"):
+        parts.append("font-style:italic")
+    return ";".join(parts)
+
+
 def scale_fill(value: Any, field_def: dict[str, Any] | None) -> str | None:
     """Gradient fill for ``color_scale`` fields with a ``color_domain`` (else None)."""
     if not isinstance(field_def, dict):

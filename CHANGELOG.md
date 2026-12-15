@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `meta.style`: location-based styling for `header`, `title`, `subtitle` and `summary` (`color`, `background`, `bold`, `italic`) in HTML and XLSX, like Great Tables `tab_style`; the native XLSX fast path steps aside when it is set
 - Column-relative `cell_rules`: `{"max": true}`, `{"min": true}` and `{"above_average": true}` compare against the column's computed `value_domain` (like Styler `highlight_max`/`highlight_min`), in HTML and XLSX
 
 ## [1.2.0] - 2026-12-15
