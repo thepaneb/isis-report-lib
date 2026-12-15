@@ -74,8 +74,9 @@ repo state.
   security and support are translated and linked from the PT-BR navigation.
   The generated API reference and the internal docs (ASVS, STANDARDS, ROADMAP,
   contributing) remain English-only.
-- **Refresh the comparison page** - last reviewed in November 2026; it does
-  not mention PDF/A + PDF/UA + encryption or the native XLSX core.
+- **Refresh the comparison page** - **done (2026-12-15)**: it now mentions
+  PDF/A + PDF/UA markers, AES-256 encryption and the native `[core]` XLSX
+  writer in both English and PT-BR.
 - **Locale matrix tests** - **done (2026-12-15)**: a golden matrix (pt-BR,
   en-US, en-IN, de-DE, fr-FR, ja-JP, ar-SA) covers int/float/percent/currency/
   date and asserts alternating locales do not leak cached patterns.
