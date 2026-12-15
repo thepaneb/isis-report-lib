@@ -513,17 +513,17 @@ async def get_pdf_from_html(
     pdf_a = options.pop("pdf_a", None)
     attachments = options.pop("attachments", None)
     encryption = options.pop("encryption", None)
-    if pdf_a not in (None, "1b", "2b", "3b", "4", "4e", "4f"):
-        raise ValueError("Unsupported PDF/A conformance (expected '1b', '2b', '3b', '4', '4e' or '4f')")
+    if pdf_a not in (None, "1a", "1b", "2a", "2b", "2u", "3a", "3b", "3u", "4", "4e", "4f"):
+        raise ValueError("Unsupported PDF/A conformance (expected '1a', '1b', '2a', '2b', '2u', '3a', '3b', '3u', '4', '4e' or '4f')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
     if pdf_a in ("4", "4e", "4f") and pdf_ua:
         raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
-    if pdf_a == "1b" and pdf_ua:
-        raise ValueError("PDF/A-1b (PDF 1.4) cannot be combined with PDF/UA-1")
+    if pdf_a in ("1a", "1b") and pdf_ua:
+        raise ValueError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1")
     if pdf_a and pdf_a not in ("4", "4e", "4f") and pdf_ua2:
         raise ValueError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
-    if pdf_a == "1b" and attachments:
-        raise ValueError("PDF/A-1b does not allow embedded files")
+    if pdf_a in ("1a", "1b", "2a", "2b", "2u") and attachments:
+        raise ValueError(f"PDF/A-{pdf_a.upper()} does not allow embedded files; use PDF/A-3")
     if pdf_a == "4" and attachments:
         raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
     if pdf_a == "4f" and not attachments:

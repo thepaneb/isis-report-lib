@@ -42,9 +42,14 @@ PAYLOAD = {
 ATTACHMENT = {"name": "data.xml", "data": b"<x/>", "mime_type": "application/xml"}
 
 CASES = (
+    ("pdfa-1a.pdf", {"pdf_a": "1a"}, ("1a",)),
     ("pdfa-1b.pdf", {"pdf_a": "1b"}, ("1b",)),
+    ("pdfa-2a.pdf", {"pdf_a": "2a"}, ("2a",)),
     ("pdfa-2b.pdf", {"pdf_a": "2b"}, ("2b",)),
+    ("pdfa-2u.pdf", {"pdf_a": "2u"}, ("2u",)),
+    ("pdfa-3a.pdf", {"pdf_a": "3a"}, ("3a",)),
     ("pdfa-3b.pdf", {"pdf_a": "3b"}, ("3b",)),
+    ("pdfa-3u.pdf", {"pdf_a": "3u"}, ("3u",)),
     ("pdfa-4.pdf", {"pdf_a": "4"}, ("4",)),
     ("pdfa-4e.pdf", {"pdf_a": "4e"}, ("4e",)),
     ("pdfa-4f.pdf", {"pdf_a": "4f", "attachments": [ATTACHMENT]}, ("4f",)),
