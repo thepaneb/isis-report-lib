@@ -788,3 +788,32 @@ def test_write_helpers_require_a_stream():
         write_csv([], [], {}, None)
     with pytest.raises(ValueError, match="stream"):
         write_workbook([], [], {}, None)
+
+
+def _workbook_layout(data: bytes) -> dict:
+    from openpyxl import load_workbook
+
+    workbook = load_workbook(io.BytesIO(data))
+    return {
+        sheet.title: {
+            "widths": [sheet.column_dimensions[letter].width for letter in "ABCD"],
+            "freeze": sheet.freeze_panes,
+            "filter": sheet.auto_filter.ref,
+            "print_titles": sheet.print_title_rows,
+            "cells": [[(cell.value, cell.number_format, cell.font.b, cell.fill.fgColor.rgb) for cell in row] for row in sheet.iter_rows()],
+        }
+        for sheet in workbook.worksheets
+    }
+
+
+def test_write_only_matches_random_access(monkeypatch):
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    random_access = io.BytesIO()
+    xlsx._write_random_access(tables, summaries, meta, random_access)
+    write_only = io.BytesIO()
+    xlsx._write_only(tables, summaries, meta, write_only)
+    assert _workbook_layout(random_access.getvalue()) == _workbook_layout(write_only.getvalue())

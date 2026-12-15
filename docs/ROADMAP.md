@@ -49,9 +49,10 @@ repo state.
   veraPDF in CI, matching the Rust port.
 - **Incremental I/O** - **partially done (2026-12-15)**: `write_csv`/
   `write_workbook` stream to file-like objects (`write_csv` peaks at 0.3 MiB
-  vs 52 MiB for the full string at 1M rows) and the input builders already
-  accept readers. Still open: a write-only XLSX mode (openpyxl holds the whole
-  workbook) and streaming HTML.
+  vs 52 MiB for the full string at 1M rows), the input builders already accept
+  readers, and the openpyxl XLSX fallback now uses `write_only` (1M rows:
+  2552 MiB → 0.9 MiB of Python heap, 5.8 GiB → 350 MiB RSS; charts keep the
+  random-access path). Still open: streaming HTML.
 - **Richer `inspect`** - report the encryption version/revision, key length,
   metadata encryption and permission bits (`PdfSecurityInfo` in the Rust
   port); today it only says whether the file is encrypted.
