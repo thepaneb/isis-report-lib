@@ -52,7 +52,10 @@ repo state.
   vs 52 MiB for the full string at 1M rows), the input builders already accept
   readers, and the openpyxl XLSX fallback now uses `write_only` (1M rows:
   2552 MiB → 0.9 MiB of Python heap, 5.8 GiB → 350 MiB RSS; charts keep the
-  random-access path). Still open: streaming HTML.
+  random-access path). Still open: streaming HTML, which was measured (1049 MiB
+  → 1066 MiB of heap at 1M rows): Jinja macros materialize whole sections and
+  it only helps the HTML-to-file path (Chromium needs the full document), so
+  the template refactor is deprioritized.
 - **Richer `inspect`** - report the encryption version/revision, key length,
   metadata encryption and permission bits (`PdfSecurityInfo` in the Rust
   port); today it only says whether the file is encrypted.
