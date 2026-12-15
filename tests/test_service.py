@@ -852,3 +852,41 @@ def test_render_html_data_bar_gradient():
     )
     assert "background-image:linear-gradient(to right, #0A2F46 0%, transparent 0%)" in html
     assert "background-image:linear-gradient(to right, #0A2F46 100%, transparent 100%)" in html
+
+
+def test_render_html_part_styles():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {
+                "title": "T",
+                "style": {
+                    "header": {"background": "#123456", "color": "#ffffff", "bold": False},
+                    "title": {"color": "#0A2F46", "italic": True},
+                    "summary": {"background": "#f5f5f5"},
+                },
+            },
+            "layout": {"v": {"label": "V", "format_mask": "int", "aggregate": "sum"}},
+            "data": [{"v": 1}],
+        }
+    )
+    assert ".report thead th { color:#ffffff;background:#123456 }" in html
+    assert ".header-table h2 { color:#0a2f46;font-style:italic }" in html
+    assert ".summary { background:#f5f5f5 }" in html
+
+
+def test_invalid_meta_style_rejected():
+    import pytest
+
+    from isis_report_lib import render_html
+
+    payload = {"meta": {"title": "T"}, "data": [{"a": 1}]}
+    with pytest.raises(ValueError, match="meta.style"):
+        render_html({**payload, "meta": {**payload["meta"], "style": {"body": {}}}})
+    with pytest.raises(ValueError, match="meta.style.header"):
+        render_html({**payload, "meta": {**payload["meta"], "style": {"header": {"shadow": True}}}})
+    with pytest.raises(ValueError, match="meta.style.header.color"):
+        render_html({**payload, "meta": {**payload["meta"], "style": {"header": {"color": "red"}}}})
+    with pytest.raises(ValueError, match="meta.style.title.bold"):
+        render_html({**payload, "meta": {**payload["meta"], "style": {"title": {"bold": "yes"}}}})

@@ -861,3 +861,28 @@ def test_excel_table_in_both_writers(monkeypatch):
         headers = [column.name for column in table.tableColumns]
         assert [first.cell(row=2, column=index + 1).value for index in range(len(headers))] == headers
         assert first.auto_filter.ref is None
+
+
+def test_xlsx_header_style_from_meta(monkeypatch):
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    data = xlsx.build_workbook(
+        *collect_tables(
+            *prepare_report(
+                {
+                    "meta": {"title": "T", "style": {"header": {"background": "#123456", "color": "#00ff00"}}},
+                    "layout": {"v": {"label": "V", "format_mask": "int"}},
+                    "data": [{"v": 1}],
+                }
+            )[:2]
+        ),
+        {"title": "T", "style": {"header": {"background": "#123456", "color": "#00ff00"}}},
+    )
+    sheet = load_workbook(io.BytesIO(data)).active
+    header = sheet.cell(row=2, column=1)
+    assert header.value == "V"
+    assert header.fill.fgColor.rgb == "FF123456"
+    assert header.font.color.rgb == "FF00ff00"

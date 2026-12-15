@@ -107,6 +107,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `missing_text` names `None` explicitly; `substitutions` map raw values before formatting.
 - `footnote` (`"text"` or `{"mark", "text"}`) annotates a column label; notes render per report/section, in the XLSX `Notes` sheet and as CSV `# [mark]` lines.
 - `color_scale: {min, max}` gradients and `data_bar: true` in-cell bars (HTML/PDF) and native Excel bars (XLSX) visualize magnitude; `meta.summary_side` moves the grand summary.
+- `meta.style` sets color, background, bold and italic per document location: `header`, `title`, `subtitle` and `summary` (HTML and XLSX).
 
 See the README parameters table for the exhaustive list.
 

@@ -39,6 +39,10 @@ def with_meta_defaults(meta: dict[str, Any]) -> dict[str, Any]:
         meta["watermark"] = normalize_watermark(meta["watermark"])
     if "limits" in meta and meta["limits"] is not None:
         meta["limits"] = _normalize_limits(meta["limits"])
+    if meta.get("style") is not None:
+        from isis_report_lib.formatting import normalize_part_styles
+
+        meta["style"] = normalize_part_styles(meta["style"])
     return meta
 
 

@@ -126,6 +126,9 @@ def _native_workbook(
 
     if not tables and not summaries:
         return None
+    if meta.get("style"):
+        # Location-based styling lives in the openpyxl writer.
+        return None
     currency_symbol = _currency_symbol(meta)
     used: set[str] = set()
     sheets: list[dict[str, Any]] = []
@@ -318,6 +321,28 @@ def _needs_random_access(tables: list[Table]) -> bool:
     return any(table.chart for table in tables)
 
 
+def _xlsx_part_styles(meta: dict[str, Any]) -> tuple[Any, Any, Any]:
+    """(header font, header fill, title font) honoring ``meta.style``."""
+    from openpyxl.styles import Font, PatternFill
+
+    styles = meta.get("style") or {}
+    header = styles.get("header") or {}
+    title = styles.get("title") or {}
+    header_font = Font(
+        bold=header.get("bold", True),
+        italic=header.get("italic", False),
+        color=_argb(header.get("color", "FFFFFF")),
+    )
+    header_fill = PatternFill("solid", fgColor=_argb(header.get("background", "0A2F46")))
+    title_font = Font(
+        bold=title.get("bold", True),
+        italic=title.get("italic", False),
+        size=14,
+        color=_argb(title["color"]) if title.get("color") else None,
+    )
+    return header_font, header_fill, title_font
+
+
 def _write_cell(
     ws: Any,
     value: Any,
@@ -378,13 +403,11 @@ def _write_only(
     wb = Workbook(write_only=True)
     used: set[str] = set()
     table_names: set[str] = set()
-    header_font = Font(bold=True, color=_argb("FFFFFF"))
-    header_fill = PatternFill("solid", fgColor=_argb("0A2F46"))
+    header_font, header_fill, title_font = _xlsx_part_styles(meta)
     bold = Font(bold=True)
     note_font = Font(italic=True, color=_argb("6B7280"))
     thin_top = Border(top=Side(style="thin"))
     wrap = Alignment(vertical="center", wrap_text=False)
-    title_font = Font(bold=True, size=14)
 
     def new_sheet(name: str):
         return wb.create_sheet(title=_sheet_name(name, used))
@@ -541,8 +564,7 @@ def _write_random_access(
 
     from isis_report_lib.formatting import cell_style_dict, field_text, scale_fill
 
-    header_font = Font(bold=True, color=_argb("FFFFFF"))
-    header_fill = PatternFill("solid", fgColor=_argb("0A2F46"))
+    header_font, header_fill, title_font = _xlsx_part_styles(meta)
     bold = Font(bold=True)
     note_font = Font(italic=True, color=_argb("6B7280"))
     thin_top = Border(top=Side(style="thin"))
@@ -575,7 +597,7 @@ def _write_random_access(
         widths: list[int] = [0] * len(table.columns)
         row_idx = 1
         if meta.get("title"):
-            ws.cell(row=row_idx, column=1, value=meta["title"]).font = Font(bold=True, size=14)
+            ws.cell(row=row_idx, column=1, value=meta["title"]).font = title_font
             row_idx += 1
         if meta.get("sub_title"):
             ws.cell(row=row_idx, column=1, value=meta["sub_title"])
@@ -631,7 +653,7 @@ def _write_random_access(
         ws = new_sheet("Summary")
         row_idx = 1
         if meta.get("title"):
-            ws.cell(row=row_idx, column=1, value=meta["title"]).font = Font(bold=True, size=14)
+            ws.cell(row=row_idx, column=1, value=meta["title"]).font = title_font
             row_idx += 1
         ws.cell(row=row_idx, column=1, value="Item").font = header_font
         ws.cell(row=row_idx, column=1).fill = header_fill
