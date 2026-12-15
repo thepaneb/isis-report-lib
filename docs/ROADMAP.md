@@ -79,6 +79,24 @@ repo state.
 - **Great Tables/Styler parity** - review rich tabular presentation features
   (table parts, per-cell styles) against Great Tables and pandas Styler.
 
+### Architecture debt (2026-12-15)
+
+Package-level layering is sound (domain modules do not import the PDF/browser
+adapters), but growth left clean-code debts:
+
+- **Split `pdf_metadata.py`** (1071 lines with six responsibilities: Info/XMP,
+  PDF/A profiles, PDF/UA-2 repairs, AES-256 encryption, attachment reading and
+  font audit) into cohesive modules.
+- **Split `export.py`** (708 lines: table collection, CSV and the two XLSX
+  writer paths).
+- **Fix the `crosstab` → `export` inversion**: move `Column`/`Table` to
+  `models.py` so the domain does not import an adapter.
+- **Reduce private pypdf API use** (`_add_object`, `_objects`,
+  `_open_pdf_reader`) where a public alternative exists, and isolate it where
+  it does not.
+- **Consolidate local imports**: they avoid cycles but hide the dependency
+  graph; keep them only where a real boundary requires it.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
