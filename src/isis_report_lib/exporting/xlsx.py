@@ -194,7 +194,7 @@ def _native_workbook(
             return None
         for column in table.columns:
             field_def = column.field if isinstance(column.field, dict) else {}
-            if column.rules or field_def.get("data_bar") or field_def.get("color_scale"):
+            if column.rules or field_def.get("data_bar") or field_def.get("color_scale") or field_def.get("spanner"):
                 return None
         rows: list[list[Any]] = []
         for record in table.rows:
@@ -374,8 +374,8 @@ def write_workbook(
 
 
 def _needs_random_access(tables: list[Table]) -> bool:
-    """True when a table needs openpyxl's random-access worksheet (charts)."""
-    return any(table.chart for table in tables)
+    """True when a table needs openpyxl's random-access worksheet (charts, spanners)."""
+    return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
 
 
 def _xlsx_part_styles(meta: dict[str, Any]) -> tuple[Any, Any, Any]:
@@ -666,6 +666,21 @@ def _write_random_access(
             ws.cell(row=row_idx, column=1, value=meta["sub_title"])
             row_idx += 1
         header_row = row_idx
+        spanner_row = None
+        if any(column.field.get("spanner") for column in table.columns):
+            spanner_row = header_row
+            for index, column in enumerate(table.columns):
+                span = column.field.get("spanner_span") or 0
+                if not span:
+                    continue
+                cell = ws.cell(row=spanner_row, column=index + 1, value=column.field["spanner"])
+                cell.font = header_font
+                cell.fill = header_fill
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+                if span > 1:
+                    ws.merge_cells(start_row=spanner_row, start_column=index + 1, end_row=spanner_row, end_column=index + span)
+            row_idx += 1
+            header_row = row_idx
         for col, header_label in enumerate(headers, start=1):
             cell = ws.cell(row=row_idx, column=col, value=header_label)
             cell.font = header_font
@@ -677,7 +692,7 @@ def _write_random_access(
         if table.columns:
             first_col = ws.cell(row=header_row, column=1).column_letter
             last_col = ws.cell(row=header_row, column=len(table.columns)).column_letter
-            ws.print_title_rows = f"{header_row}:{header_row}"
+            ws.print_title_rows = f"{spanner_row}:{header_row}" if spanner_row is not None else f"{header_row}:{header_row}"
             ws.freeze_panes = ws.cell(row=header_row + 1, column=1).coordinate
             if not use_table:
                 ws.auto_filter.ref = f"{first_col}{header_row}:{last_col}{header_row}"

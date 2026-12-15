@@ -23,6 +23,13 @@
     {% else %}
     <table class="report">
         <thead>
+            {% if layout | map(attribute='spanner', default='') | select | list %}
+            <tr class="spanners">
+                {% for field in layout %}
+                    {% if field.spanner_span %}<th colspan="{{ field.spanner_span }}">{{ field.spanner }}</th>{% elif not field.spanner_continue %}<th></th>{% endif %}
+                {% endfor %}
+            </tr>
+            {% endif %}
             <tr>
                 {% for field in layout %}
                     <th scope="col" style="text-align: {{ text_align(field.alignment) }}">{{field.label}}{% if field.footnote_mark %}<sup>{{field.footnote_mark}}</sup>{% endif %}</th>

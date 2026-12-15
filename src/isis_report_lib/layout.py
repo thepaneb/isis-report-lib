@@ -35,7 +35,8 @@ Report parameters (Phase 1 + running balances):
   ``"markdown": true`` renders a safe Markdown subset in HTML (bold, italic,
   code) while CSV/XLSX keep the plain text. Field ``"validation"`` adds Excel
   data validation (``{type: "list", values: [...]}`` or
-  ``{type: "number", min?, max?}``).
+  ``{type: "number", min?, max?}``). Field ``"spanner"`` groups consecutive
+  columns under a shared header label (HTML and XLSX).
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
@@ -103,6 +104,11 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         from isis_report_lib.formatting import normalize_validation
 
         out["validation"] = normalize_validation(field_def["validation"], f"field {name!r} validation")
+    if "spanner" in field_def:
+        spanner = field_def["spanner"]
+        if not isinstance(spanner, str) or not spanner.strip():
+            raise ValueError(f"Invalid spanner for field {name!r} (must be a non-empty string): {spanner!r}")
+        out["spanner"] = spanner.strip()
     return out
 
 
@@ -202,6 +208,23 @@ _RELATIVE_RULE_KEYS = ("max", "min", "above_average")
 def _has_relative_rule(rules: Any) -> bool:
     """True when a cell_rules list uses column-relative keys."""
     return isinstance(rules, list) and any(isinstance(rule, dict) and any(key in rule for key in _RELATIVE_RULE_KEYS) for rule in rules)
+
+
+def _apply_spanner_spans(fields: list[dict[str, Any]]) -> None:
+    """Mark consecutive columns sharing a ``spanner`` with its span count."""
+    index = 0
+    while index < len(fields):
+        spanner = fields[index].get("spanner")
+        if not spanner:
+            index += 1
+            continue
+        end = index
+        while end + 1 < len(fields) and fields[end + 1].get("spanner") == spanner:
+            end += 1
+        fields[index]["spanner_span"] = end - index + 1
+        for position in range(index + 1, end + 1):
+            fields[position]["spanner_continue"] = True
+        index = end + 1
 
 
 def _apply_color_domains(fields: list[dict[str, Any]], rows: list[dict[str, Any]]) -> None:
@@ -663,6 +686,7 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
     visible = _visible_fields(field_defs, rows)
     header = [format_field(k, field_defs[k]) for k in visible]
     _apply_color_domains(header, rows)
+    _apply_spanner_spans(header)
 
     child_rows: dict[str, list[dict[str, Any]]] = {}
     for gkey in group_nodes:
@@ -694,6 +718,7 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
         sub_fields, _sg, _so = split_layout_node(sub)
         details[gkey] = [format_field(k, sub_fields[k]) for k in _visible_fields(sub_fields, child_rows[gkey])]
         _apply_color_domains(details[gkey], child_rows[gkey])
+        _apply_spanner_spans(details[gkey])
 
     fragment: dict[str, Any] = {"header": header}
     if child_layout is not None:

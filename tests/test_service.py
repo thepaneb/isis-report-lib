@@ -941,3 +941,24 @@ def test_markdown_stays_plain_in_csv_and_xlsx():
     assert "**bold**" in generate_csv(payload)
     sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).active
     assert sheet.cell(row=3, column=1).value == "**bold**"
+
+
+def test_render_html_spanner_row():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {"title": "T"},
+            "layout": {
+                "items": {
+                    "qty": {"label": "Qty", "spanner": "Amounts"},
+                    "price": {"label": "Price", "spanner": "Amounts"},
+                    "total": {"label": "Total"},
+                }
+            },
+            "data": [{"items": [{"qty": 1, "price": 2, "total": 3}]}],
+        }
+    )
+    assert '<tr class="spanners">' in html
+    assert '<th colspan="2">Amounts</th>' in html
+    assert "<th></th>" in html

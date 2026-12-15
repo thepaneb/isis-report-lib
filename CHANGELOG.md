@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Column spanners: field `spanner: "Group"` renders a multi-level header (grouped columns) in HTML/PDF and merged header cells in XLSX (which then uses the random-access writer)
 - Multilingual PDF footer labels: pt, en, es, fr, de, it and nl (English fallback), shared by the Chromium footer template and the WeasyPrint footer
 - `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows (nested totals never double-count), and field `validation` adds Excel data validation (`{type: "list", values}` or `{type: "number", min?, max?}`); both disable the native fast path
 - Field `markdown: true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF: the text is escaped before the fixed tags are applied, and CSV/XLSX keep the plain text

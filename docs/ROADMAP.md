@@ -128,8 +128,8 @@ fronts that are still open or new.
 - **RTL in WeasyPrint** stays rejected (documented).
 
 **Presentation**
-- **Column spanners** (multi-level header groups) - the layout groups rows,
-  not headers (Great Tables `tab_spanner`).
+- **Column spanners** - **done (2026-12-15)**: field `spanner` groups consecutive
+  columns under one header label (HTML/PDF) and merged header cells in XLSX.
 - **Optional interactive HTML** (sort/filter): the no-JS policy applies to the
   PDF browser context, not to an HTML page handed to the user.
 - **More chart kinds**: heatmap, radar, waterfall.
