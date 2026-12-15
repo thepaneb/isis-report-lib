@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 from isis_report_lib.exporting.values import _column_label, _guard_formula
 from isis_report_lib.models import Column, Table
@@ -67,3 +67,13 @@ def _cell_text(row: dict[str, Any], column: Column, fmt: Any) -> str:
     if column.mask == "sparkline":
         return sparkline_text(row.get(column.key))
     return fmt(row.get(column.key), column.mask, field=column.field)
+
+
+class CsvOptions(TypedDict, total=False):
+    """Options for CSV output (``generate_csv(payload, **options)``).
+
+    ``delimiter`` is the field separator and ``bom`` prepends a UTF-8 BOM.
+    """
+
+    delimiter: str
+    bom: bool

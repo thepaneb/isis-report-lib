@@ -44,3 +44,25 @@ def test_pdf_options_typeddict_is_exported():
     assert "pdf_a" in PdfOptions.__annotations__
     assert "encryption" in PdfOptions.__annotations__
     assert "backend" in PdfOptions.__annotations__
+
+
+def test_remaining_boundaries_raise_typed_errors():
+    from isis_report_lib import InputError, PdfOptionError, SignatureError
+    from isis_report_lib.inputs import from_json
+    from isis_report_lib.pdf import _normalize_pdf_options
+    from isis_report_lib.signing import sign_pdf
+
+    with pytest.raises(PdfOptionError):
+        _normalize_pdf_options({"pdf_ua": "yes"})
+    with pytest.raises(InputError):
+        from_json(12345)
+    with pytest.raises(SignatureError):
+        sign_pdf(b"%PDF-1.4", b"short")
+
+
+def test_option_typeddicts_are_exported():
+    from isis_report_lib import CsvOptions, RenderOptions, TextOptions
+
+    assert "delimiter" in CsvOptions.__annotations__
+    assert "sanitize" in TextOptions.__annotations__
+    assert "template_name" in RenderOptions.__annotations__

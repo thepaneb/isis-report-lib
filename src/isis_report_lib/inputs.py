@@ -14,6 +14,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any, TextIO
 
+from isis_report_lib.errors import InputError
+
 
 def _require_pandas():
     """Import pandas lazily so it stays an optional dependency."""
@@ -122,7 +124,7 @@ def from_arrow(table: Any, meta: dict[str, Any] | None = None, layout: dict[str,
     try:
         records = table.to_pylist()
     except AttributeError as e:
-        raise ValueError("Arrow input must be a pyarrow Table or RecordBatch") from e
+        raise InputError("Arrow input must be a pyarrow Table or RecordBatch") from e
     rows = [{str(key): _clean_arrow_value(value) for key, value in row.items()} for row in records]
     return _with_meta_layout({"data": rows}, meta, layout)
 
@@ -143,10 +145,10 @@ def from_duckdb(
     _require_duckdb()
     if query is not None:
         if not isinstance(query, str) or not query.strip():
-            raise ValueError("Invalid DuckDB query (expected a non-empty SQL string)")
+            raise InputError("Invalid DuckDB query (expected a non-empty SQL string)")
         execute = getattr(source, "execute", None)
         if execute is None:
-            raise ValueError("from_duckdb query requires a DuckDB connection with execute()")
+            raise InputError("from_duckdb query requires a DuckDB connection with execute()")
         result = execute(query)
     else:
         result = source
@@ -156,11 +158,11 @@ def from_duckdb(
     else:
         columns = [str(column) for column in (getattr(result, "columns", None) or [])]
     if not columns:
-        raise ValueError("DuckDB result has no column metadata")
+        raise InputError("DuckDB result has no column metadata")
     rows = []
     for row in result.fetchall():
         if len(row) != len(columns):
-            raise ValueError("DuckDB row width does not match the result columns")
+            raise InputError("DuckDB row width does not match the result columns")
         rows.append({column: _clean_duckdb_value(value) for column, value in zip(columns, row, strict=True)})
     return _with_meta_layout({"data": rows}, meta, layout)
 
@@ -183,24 +185,24 @@ def from_dbapi(
     cursor, owned = _dbapi_cursor(source)
     try:
         if not hasattr(cursor, "execute") or not hasattr(cursor, "fetchall"):
-            raise ValueError("DB-API input must be a connection or cursor")
+            raise InputError("DB-API input must be a connection or cursor")
         if query is not None:
             if not isinstance(query, str) or not query.strip():
-                raise ValueError("Invalid DB-API query (expected a non-empty SQL string)")
+                raise InputError("Invalid DB-API query (expected a non-empty SQL string)")
             if parameters is not None and not isinstance(parameters, (tuple, list, dict)):
-                raise ValueError("DB-API parameters must be a sequence or mapping")
+                raise InputError("DB-API parameters must be a sequence or mapping")
             if parameters is None:
                 cursor.execute(query)
             else:
                 cursor.execute(query, parameters)
         description = getattr(cursor, "description", None)
         if not description:
-            raise ValueError("DB-API cursor has no result; pass a query or execute the cursor first")
+            raise InputError("DB-API cursor has no result; pass a query or execute the cursor first")
         columns = [str(column[0]) for column in description]
         rows = []
         for row in cursor.fetchall():
             if len(row) != len(columns):
-                raise ValueError("DB-API row width does not match the result columns")
+                raise InputError("DB-API row width does not match the result columns")
             rows.append({column: _clean_dbapi_value(value) for column, value in zip(columns, row, strict=True)})
         return _with_meta_layout({"data": rows}, meta, layout)
     finally:
@@ -219,7 +221,7 @@ def from_csv(
     from isis_report_lib.toon import ToonParser
 
     if not isinstance(delimiter, str) or len(delimiter) != 1:
-        raise ValueError(f"Invalid CSV delimiter (must be a single character): {delimiter!r}")
+        raise InputError(f"Invalid CSV delimiter (must be a single character): {delimiter!r}")
     coerce = ToonParser._convert_value
     close = False
     if isinstance(source, (str, Path)):
@@ -250,12 +252,12 @@ def from_json(
             try:
                 loaded = json.load(handle)
             except RecursionError as e:
-                raise ValueError("JSON input is nested too deeply to parse") from e
+                raise InputError("JSON input is nested too deeply to parse") from e
     elif hasattr(source, "read"):
         try:
             loaded = json.load(source)
         except RecursionError as e:
-            raise ValueError("JSON input is nested too deeply to parse") from e
+            raise InputError("JSON input is nested too deeply to parse") from e
     else:
         loaded = source
     if isinstance(loaded, dict):
@@ -267,7 +269,7 @@ def from_json(
         return payload
     if isinstance(loaded, list):
         return _with_meta_layout({"data": loaded}, meta, layout)
-    raise ValueError(f"JSON input must be a list or a payload object, got {type(loaded).__name__}")
+    raise InputError(f"JSON input must be a list or a payload object, got {type(loaded).__name__}")
 
 
 def payload_schema() -> dict[str, Any]:
@@ -294,11 +296,11 @@ def _read_jsonl(handle: TextIO) -> list[dict[str, Any]]:
         try:
             obj = json.loads(line)
         except json.JSONDecodeError as e:
-            raise ValueError(f"Malformed JSON on line {idx}: {e.msg}") from e
+            raise InputError(f"Malformed JSON on line {idx}: {e.msg}") from e
         except RecursionError as e:
-            raise ValueError(f"JSON on line {idx} is nested too deeply to parse") from e
+            raise InputError(f"JSON on line {idx} is nested too deeply to parse") from e
         if not isinstance(obj, dict):
-            raise ValueError(f"JSON value on line {idx} is not an object")
+            raise InputError(f"JSON value on line {idx} is not an object")
         records.append(obj)
     return records
 

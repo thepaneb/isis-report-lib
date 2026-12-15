@@ -9,6 +9,8 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Typed errors at the remaining boundaries: `PdfOptionError` (PDF options), `InputError` (input builders) and `SignatureError` (signing), all still `ValueError` subclasses
+- `CsvOptions`, `TextOptions` and `RenderOptions` TypedDicts documenting the CSV, plain-text and HTML option surfaces
 - JSON and Parquet output: `generate_json`/`generate_json_from_toon` export the tables, summary and selected metadata as JSON, and `write_parquet` writes one table as Parquet (optional `[arrow]` extra); the CLI accepts `--format json`/`parquet` and `.json`/`.parquet` outputs (it now refuses to overwrite the input file)
 - Markdown output: `generate_markdown`/`generate_markdown_from_toon` (and `exporting.render_markdown`) render the report as GitHub-flavored Markdown tables; the CLI accepts `--format markdown` or a `.md` output
 - HTML accessibility: chart SVGs carry an `aria-label`, spanner header cells use `scope="colgroup"` (empty spacers are `aria-hidden`), and a structural test checks `lang`/`title`/`main`, image alt text, header scopes and heading order in CI

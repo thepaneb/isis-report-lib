@@ -64,13 +64,11 @@ repo state.
   (10.13 s → 1.29 s; 118.8 s → 12.3 s; 6.5 GiB → 0.59 GiB RSS).
 
 **Medium**
-- **Typed options API** - **partially done (2026-12-15)**: `PdfOptions`
-  TypedDict documents every `pdf_options` key; the CSV/text/XLSX surfaces are
-  keyword arguments already.
+- **Typed options API** - **done (2026-12-15)**: `PdfOptions`, `XlsxOptions`,
+  `CsvOptions`, `TextOptions` and `RenderOptions` document every option dict.
 - **Exception hierarchy** - **done (2026-12-15)**: `isis_report_lib.errors`
   with `ValueError`-compatible subclasses, applied to payload/quota,
-  formatting and template errors; the remaining `ValueError` sites can
-  migrate incrementally.
+  formatting, template, PDF-option, input and signing errors.
 - **Complete the PT-BR docs** - **partially done (2026-12-15)**: comparison,
   security and support are translated and linked from the PT-BR navigation.
   The generated API reference and the internal docs (ASVS, STANDARDS, ROADMAP,

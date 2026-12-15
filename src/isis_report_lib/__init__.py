@@ -48,7 +48,7 @@ from isis_report_lib.errors import (
     TemplateError,
 )
 from isis_report_lib.export import collect_tables
-from isis_report_lib.exporting import XlsxOptions
+from isis_report_lib.exporting import CsvOptions, XlsxOptions
 from isis_report_lib.formatting import (
     cell_style,
     cell_style_dict,
@@ -89,6 +89,7 @@ from isis_report_lib.pdf_metadata import (
     inspect_pdf_security,
     list_pdf_attachments,
 )
+from isis_report_lib.rendering import RenderOptions
 from isis_report_lib.service import DEFAULT_LIMITS, BaseReportService, TabularReportService
 from isis_report_lib.signing import (
     HMAC_MIN_KEY_BYTES,
@@ -98,6 +99,7 @@ from isis_report_lib.signing import (
     sign_pdf,
     verify_pdf,
 )
+from isis_report_lib.text import TextOptions
 from isis_report_lib.toon import ToonParser, parse_toon
 
 try:
@@ -110,6 +112,9 @@ __all__ = [
     "ReportPayload",
     "PdfOptions",
     "XlsxOptions",
+    "CsvOptions",
+    "TextOptions",
+    "RenderOptions",
     "ReportError",
     "PayloadError",
     "LayoutError",

@@ -564,6 +564,16 @@ Options for the XLSX writer.
 `excel_table` wraps every data table in an Excel table (ListObject with
 its own filter and structured reference); it disables the native fast path.
 
+### `CsvOptions`
+
+```python
+class CsvOptions
+```
+
+Options for CSV output (`generate_csv(payload, **options)`).
+
+`delimiter` is the field separator and `bom` prepends a UTF-8 BOM.
+
 ### `collect_tables`
 
 ```python
@@ -739,6 +749,31 @@ Keyword options accepted by `pdf_options` (see `get_pdf_from_html`).
 
 Every key is optional; unsupported or conflicting combinations raise
 `ValueError` (`PdfOptionError`).
+
+## Rendering options
+
+### `RenderOptions`
+
+```python
+class RenderOptions
+```
+
+Options for the HTML render (`render_html(payload, **options)`).
+
+`template_dir`/`template_name` select a template and `inline_css`
+produces email-friendly HTML.
+
+## Text options
+
+### `TextOptions`
+
+```python
+class TextOptions
+```
+
+Options for the plain-text export (`render_text(payload, **options)`).
+
+`sanitize` strips invisible/control characters (default `True`).
 
 ## Errors
 
