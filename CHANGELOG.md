@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-15
 ### Added
 - In-cell data bars for HTML/PDF: `data_bar: true` fields now get a `background-image` gradient sized by the column domain (computed like `color_domain`) while XLSX keeps the native Excel bars
 - Chart kinds `area`, `scatter`, `stacked` (multi-series via `series`) and `gauge` (half-donut with min/max/label) in the inline SVG builder; the native Excel chart now also covers `area`

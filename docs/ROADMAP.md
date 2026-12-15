@@ -142,11 +142,15 @@ All scoped 1.0 issues are complete. `v1.0.0` was tagged and published on
 2026-12-01 (PyPI, GitHub Release and GHCR), with the reproducible SBOM,
 Sigstore attestations and the optional `[pdf]` extra.
 
-- **1.1.0 (in preparation)** — RTL layouts, Polars/Arrow/DuckDB/DB-API input
-  builders, text export, PDF metadata/PDF/UA/PDF-A-2b/3b/4, attachments,
+- **1.1.0 (released 2026-12-10)** - RTL layouts, Polars/Arrow/DuckDB/DB-API
+  input builders, text export, PDF metadata/PDF/UA/PDF-A-2b/3b/4, attachments,
   AES-256 encryption and encrypted-PDF reading, bench phase timings, property
   tests/docs drift and the experimental WeasyPrint backend; see
   `release-notes/1.1.0.md`.
+- **1.2.0 (in preparation)** - the full PDF/A profile set plus PDF/UA-2,
+  attachment reading and `inspect`, incremental CSV/XLSX writers with a
+  write-only XLSX fallback, Excel tables, new chart kinds, in-cell data bars,
+  typed errors and the published `isis-report-core`; see `release-notes/1.2.0.md`.
 
 ### PDF engine
 - **Backends** — Chromium stays the default; the experimental WeasyPrint
