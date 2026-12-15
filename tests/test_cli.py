@@ -524,7 +524,7 @@ def test_human_size():
 
 
 def test_cli_inspect_handles_read_and_unexpected_errors(tmp_path, monkeypatch, capsys):
-    import isis_report_lib.pdf_metadata as metadata
+    import isis_report_lib.pdf_processing.common as metadata
 
     assert main(["inspect", str(tmp_path)]) == 2
     assert "Cannot read" in capsys.readouterr().err

@@ -84,9 +84,9 @@ repo state.
 Package-level layering is sound (domain modules do not import the PDF/browser
 adapters), but growth left clean-code debts:
 
-- **Split `pdf_metadata.py`** (1071 lines with six responsibilities: Info/XMP,
-  PDF/A profiles, PDF/UA-2 repairs, AES-256 encryption, attachment reading and
-  font audit) into cohesive modules.
+- **Split `pdf_metadata.py`** - **done (2026-12-15)**: it is now a stable
+  import path over the `pdf_processing` package (`common`, `metadata`,
+  `compliance`, `encryption`, `attachments`, `fonts`, `postprocess`).
 - **Split `export.py`** (708 lines: table collection, CSV and the two XLSX
   writer paths).
 - **Fix the `crosstab` → `export` inversion**: move `Column`/`Table` to

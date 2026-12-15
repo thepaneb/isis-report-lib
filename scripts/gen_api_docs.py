@@ -30,7 +30,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Formatting", "isis_report_lib.formatting"),
     ("Exports (XLSX/CSV)", "isis_report_lib.export"),
     ("Signing", "isis_report_lib.signing"),
-    ("PDF metadata", "isis_report_lib.pdf_metadata"),
+    ("PDF processing", "isis_report_lib.pdf_processing"),
     ("Service", "isis_report_lib.service"),
     ("`.toon` parser", "isis_report_lib.toon"),
     ("Crosstab", "isis_report_lib.crosstab"),
@@ -118,7 +118,7 @@ def render() -> str:
         for name in exported:
             obj = getattr(package, name)
             owner = _CONSTANT_MODULES.get(name, getattr(obj, "__module__", None))
-            if owner == module:
+            if owner == module or (isinstance(owner, str) and owner.startswith(module + ".")):
                 symbols.append((name, obj))
         if not symbols:
             continue

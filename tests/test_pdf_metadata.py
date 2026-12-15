@@ -159,7 +159,7 @@ def test_pdfua2_repairs_content_items_nonstruct_figure_alt_and_tables():
 def test_destination_y_variants():
     from pypdf.generic import ArrayObject, NameObject, NumberObject
 
-    from isis_report_lib.pdf_metadata import _destination_y
+    from isis_report_lib.pdf_processing.compliance import _destination_y
 
     page = NumberObject(1)
     assert _destination_y(ArrayObject([page, NameObject("/XYZ"), NumberObject(0), NumberObject(120), NumberObject(0)])) == 120.0
@@ -172,7 +172,7 @@ def test_destination_y_variants():
 def test_destination_array_resolves_named_destinations():
     from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
 
-    from isis_report_lib.pdf_metadata import _destination_array
+    from isis_report_lib.pdf_processing.compliance import _destination_array
 
     writer = _writer_with_page()
     page = writer.pages[0].indirect_reference
@@ -330,7 +330,7 @@ def _writer_with_page():
 def test_structure_destination_picks_mcid_then_page_then_fallback():
     from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
 
-    from isis_report_lib.pdf_metadata import _structure_destination
+    from isis_report_lib.pdf_processing.compliance import _structure_destination
 
     writer = _writer_with_page()
     page = writer.pages[0].indirect_reference
@@ -356,7 +356,7 @@ def test_structure_destination_picks_mcid_then_page_then_fallback():
 def test_page_text_positions_reads_marked_content():
     from pypdf.generic import DecodedStreamObject, NameObject
 
-    from isis_report_lib.pdf_metadata import _page_text_positions
+    from isis_report_lib.pdf_processing.compliance import _page_text_positions
 
     writer = _writer_with_page()
     page = writer.pages[0]
@@ -373,7 +373,8 @@ def test_page_text_positions_reads_marked_content():
 def test_mark_and_struct_items_edge_cases():
     from pypdf.generic import DictionaryObject
 
-    from isis_report_lib.pdf_metadata import _mark, _struct_items
+    from isis_report_lib.pdf_processing.common import _mark
+    from isis_report_lib.pdf_processing.compliance import _struct_items
 
     assert _mark(set(), 5) is True
     assert _struct_items(None, DictionaryObject()) == []
@@ -427,7 +428,7 @@ def test_apply_pdf_metadata_pdfa_output_intent_and_xmp():
 def test_scan_stream_cids_walks_form_xobjects():
     from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-    from isis_report_lib.pdf_metadata import _scan_stream_cids
+    from isis_report_lib.pdf_processing.compliance import _scan_stream_cids
 
     writer = _writer_with_page()
     font_ref = writer._add_object(
@@ -453,7 +454,7 @@ def test_scan_stream_cids_walks_form_xobjects():
 def test_scan_stream_cids_ignores_malformed_input():
     from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-    from isis_report_lib.pdf_metadata import _scan_stream_cids
+    from isis_report_lib.pdf_processing.compliance import _scan_stream_cids
 
     writer = _writer_with_page()
     used: dict = {}
@@ -544,7 +545,7 @@ def _font_descriptors(reader):
 def test_cid_set_bytes_and_width_cids():
     from pypdf.generic import ArrayObject, NumberObject
 
-    from isis_report_lib.pdf_metadata import _cid_set_bytes, _width_cids
+    from isis_report_lib.pdf_processing.compliance import _cid_set_bytes, _width_cids
 
     assert _cid_set_bytes(set()) == b"\x00"
     assert _cid_set_bytes({0}) == b"\x80"
@@ -792,7 +793,7 @@ def test_apply_pdf_metadata_rejects_non_object_attachment():
 
 
 def test_apply_pdf_metadata_rejects_oversized_attachments(monkeypatch):
-    import isis_report_lib.pdf_metadata as metadata
+    import isis_report_lib.pdf_processing.attachments as metadata
 
     monkeypatch.setattr(metadata, "_MAX_ATTACHMENT_BYTES", 1)
     with pytest.raises(ValueError, match="exceed"):
@@ -802,7 +803,7 @@ def test_apply_pdf_metadata_rejects_oversized_attachments(monkeypatch):
 def test_font_is_embedded_branches():
     from pypdf.generic import DictionaryObject, NameObject
 
-    from isis_report_lib.pdf_metadata import _font_is_embedded
+    from isis_report_lib.pdf_processing.fonts import _font_is_embedded
 
     assert _font_is_embedded(DictionaryObject()) is False
     assert _font_is_embedded(DictionaryObject({NameObject("/FontDescriptor"): DictionaryObject({})})) is False
@@ -913,7 +914,7 @@ def test_extract_pdf_attachment_missing_and_invalid_name():
 
 
 def test_pdf_text_decodes_byte_strings():
-    from isis_report_lib.pdf_metadata import _pdf_text
+    from isis_report_lib.pdf_processing.common import _pdf_text
 
     assert _pdf_text(b"\xfe\xff\x00c\x00a") == "ca"
     assert _pdf_text(b"\xff\xfe" + "café".encode("utf-16-le")) == "café"
@@ -926,7 +927,7 @@ def test_attachment_limits_and_malformed_input(monkeypatch):
     from pypdf import PdfWriter
     from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject
 
-    import isis_report_lib.pdf_metadata as metadata
+    import isis_report_lib.pdf_processing.attachments as metadata
     from isis_report_lib.pdf_metadata import list_pdf_attachments
 
     def write(names):
@@ -961,7 +962,7 @@ def test_attachment_limits_and_malformed_input(monkeypatch):
 
 
 def test_attachment_size_limit(monkeypatch):
-    import isis_report_lib.pdf_metadata as metadata
+    import isis_report_lib.pdf_processing.attachments as metadata
     from isis_report_lib.pdf_metadata import extract_pdf_attachment, list_pdf_attachments
 
     pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T"}, attachments=[{"name": "a.txt", "data": b"too large"}])
