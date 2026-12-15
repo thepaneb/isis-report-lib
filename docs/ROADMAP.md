@@ -87,10 +87,11 @@ adapters), but growth left clean-code debts:
 - **Split `pdf_metadata.py`** - **done (2026-12-15)**: it is now a stable
   import path over the `pdf_processing` package (`common`, `metadata`,
   `compliance`, `encryption`, `attachments`, `fonts`, `postprocess`).
-- **Split `export.py`** (708 lines: table collection, CSV and the two XLSX
-  writer paths).
-- **Fix the `crosstab` → `export` inversion**: move `Column`/`Table` to
-  `models.py` so the domain does not import an adapter.
+- **Split `export.py`** - **done (2026-12-15)**: it is a stable import path over
+  the `exporting` package (`tables`, `values`, `csv`, `xlsx`).
+- **Fix the `crosstab` → `export` inversion** - **done (2026-12-15)**:
+  `Column`/`Table` moved to `models.py` so the domain does not import an
+  adapter.
 - **Reduce private pypdf API use** (`_add_object`, `_objects`,
   `_open_pdf_reader`) where a public alternative exists, and isolate it where
   it does not.

@@ -9,9 +9,9 @@ total are computed the same way. Empty row/column combinations show ``""``
 from dataclasses import dataclass, field
 from typing import Any
 
-from isis_report_lib.export import Column, Table
 from isis_report_lib.formatting import format_value
 from isis_report_lib.layout import AGGREGATIONS, aggregate_values
+from isis_report_lib.models import Column, Table
 
 FUNCTIONS = AGGREGATIONS
 

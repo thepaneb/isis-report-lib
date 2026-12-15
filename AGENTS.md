@@ -33,7 +33,8 @@ src/isis_report_lib/
 ├── pdf_processing/ # Info/XMP, PDF/A, PDF/UA, encryption, attachments, font audit (pypdf)
 ├── service.py     # BaseReportService + TabularReportService (+prepare_report, sections)
 ├── charts.py      # dependency-free inline SVG bar/line charts
-├── export.py      # collect_tables + XLSX/CSV builders (no browser needed, sections-aware)
+├── export.py      # stable import path for the tabular export API
+├── exporting/     # collect_tables + CSV/XLSX writers (openpyxl and native core)
 ├── inputs.py      # from_dataframe/from_csv/from_json + payload_schema (optional pandas)
 ├── logging_utils.py # single-line log encoding (ASVS 7.3.1)
 ├── signing.py     # sign_pdf/verify_pdf (HMAC stdlib, Ed25519 optional) + key helpers

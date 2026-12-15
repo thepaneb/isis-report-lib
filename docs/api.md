@@ -485,7 +485,7 @@ comparison operator is a catch-all default. Style keys are any of
 ### `collect_tables`
 
 ```python
-def collect_tables(dataset: dict[str, typing.Any], layout: dict[str, typing.Any], meta: dict[str, Any] | None = None) -> tuple[list[isis_report_lib.export.Table], list[tuple[str, typing.Any, str]]]
+def collect_tables(dataset: 'dict[str, Any]', layout: 'dict[str, Any]', meta: 'dict[str, Any] | None' = None) -> 'tuple[list[Table], list[tuple[str, Any, str]]]'
 ```
 
 Flatten (dataset, layout) into tables plus (label, value, mask) summary rows.

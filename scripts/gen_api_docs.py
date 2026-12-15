@@ -28,7 +28,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Layout and shaping", "isis_report_lib.layout"),
     ("Inputs", "isis_report_lib.inputs"),
     ("Formatting", "isis_report_lib.formatting"),
-    ("Exports (XLSX/CSV)", "isis_report_lib.export"),
+    ("Exports (XLSX/CSV)", "isis_report_lib.exporting"),
     ("Signing", "isis_report_lib.signing"),
     ("PDF processing", "isis_report_lib.pdf_processing"),
     ("Service", "isis_report_lib.service"),

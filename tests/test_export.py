@@ -255,7 +255,7 @@ def test_missing_openpyxl_raises_helpful_error(monkeypatch):
 
 
 def test_sheet_name_sanitized_and_deduped():
-    from isis_report_lib.export import _sheet_name
+    from isis_report_lib.exporting.xlsx import _sheet_name
 
     used: set[str] = set()
     assert _sheet_name("a/b:c*d?e[f]g", used) == "a-b-c-d-e-f-g"
@@ -267,7 +267,7 @@ def test_sheet_name_sanitized_and_deduped():
 def test_native_value_conversions():
     import datetime
 
-    from isis_report_lib.export import _native_value, _number_format
+    from isis_report_lib.exporting.values import _native_value, _number_format
 
     assert _native_value(None, "int") is None
     assert _native_value("abc", "int") == "abc"
@@ -342,7 +342,8 @@ def test_collect_tables_keeps_footer_only_table():
 
 
 def test_merge_columns_dedupes():
-    from isis_report_lib.export import Column, _merge_columns
+    from isis_report_lib.exporting.tables import _merge_columns
+    from isis_report_lib.models import Column
 
     cols = _merge_columns(
         [Column(key="a", label="A"), Column(key="b", label="B")],
@@ -364,7 +365,7 @@ def test_build_workbook_empty():
 
 
 def test_currency_symbol_fallbacks():
-    from isis_report_lib.export import _currency_symbol
+    from isis_report_lib.exporting.values import _currency_symbol
 
     assert _currency_symbol({"locale": "xx-YY"}) == "$"
     assert _currency_symbol({"locale": "pt-BR"}) == "R$"
@@ -375,7 +376,7 @@ def test_currency_symbol_fallbacks():
 def test_currency_symbol_lookup_failure_falls_back(monkeypatch):
     import babel.numbers
 
-    from isis_report_lib.export import _currency_symbol
+    from isis_report_lib.exporting.values import _currency_symbol
 
     def boom(*args, **kwargs):
         raise ValueError("lookup failed")
@@ -436,7 +437,8 @@ def test_add_native_chart_matches_kind(kind: str, chart_class: str) -> None:
     import openpyxl.chart as charts
     from openpyxl import Workbook
 
-    from isis_report_lib.export import Column, Table, _add_native_chart
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
 
     wb = Workbook()
     ws = wb.active
@@ -457,7 +459,8 @@ def test_add_native_chart_matches_kind(kind: str, chart_class: str) -> None:
 def test_add_native_chart_horizontal_bar() -> None:
     from openpyxl import Workbook
 
-    from isis_report_lib.export import Column, Table, _add_native_chart
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
 
     wb = Workbook()
     ws = wb.active
@@ -476,7 +479,8 @@ def test_add_native_chart_horizontal_bar() -> None:
 def test_add_native_chart_applies_series_color() -> None:
     from openpyxl import Workbook
 
-    from isis_report_lib.export import Column, Table, _add_native_chart
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
 
     wb = Workbook()
     ws = wb.active
@@ -495,7 +499,8 @@ def test_add_native_chart_applies_series_color() -> None:
 def test_add_native_chart_applies_line_color() -> None:
     from openpyxl import Workbook
 
-    from isis_report_lib.export import Column, Table, _add_native_chart
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
 
     wb = Workbook()
     ws = wb.active
@@ -514,7 +519,8 @@ def test_add_native_chart_applies_line_color() -> None:
 def test_add_native_chart_is_a_noop_without_data_or_chart_spec() -> None:
     from openpyxl import Workbook
 
-    from isis_report_lib.export import Column, Table, _add_native_chart
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
 
     wb = Workbook()
     ws = wb.active
@@ -628,7 +634,7 @@ def _workbook_cells(pdf_bytes: bytes) -> dict:
 
 
 def test_native_xlsx_matches_openpyxl(monkeypatch):
-    import isis_report_lib.export as export
+    import isis_report_lib.exporting.xlsx as export
 
     if export._native_xlsx() is None:
         pytest.skip("native XLSX core is not built")
@@ -654,8 +660,8 @@ class _NativeStub:
 
 
 def test_native_xlsx_used_for_simple_tables():
-    import isis_report_lib.export as export
-    from isis_report_lib.export import Column, Table
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
 
     stub = _NativeStub()
     table = Table(key="t", columns=[Column(key="v", label="Value", mask="int")], rows=[{"v": 1}, {"v": 2}])
@@ -670,8 +676,8 @@ def test_native_xlsx_used_for_simple_tables():
 def test_native_xlsx_falls_back_for_unsupported_features():
     import datetime
 
-    import isis_report_lib.export as export
-    from isis_report_lib.export import Column, Table
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
 
     stub = _NativeStub()
     plain = Column(key="v", label="Value", mask="int")
@@ -688,7 +694,7 @@ def test_native_xlsx_falls_back_for_unsupported_features():
 def test_native_xlsx_absent(monkeypatch):
     import sys
 
-    import isis_report_lib.export as export
+    import isis_report_lib.exporting.xlsx as export
 
     monkeypatch.setitem(sys.modules, "isis_report_core", None)
     assert export._native_xlsx() is None
@@ -698,7 +704,7 @@ def test_native_xlsx_imports_the_extension(monkeypatch):
     import sys
     import types
 
-    import isis_report_lib.export as export
+    import isis_report_lib.exporting.xlsx as export
 
     fake = types.SimpleNamespace(write_workbook=lambda sheets: b"x")
     monkeypatch.setitem(sys.modules, "isis_report_core", fake)
@@ -706,8 +712,8 @@ def test_native_xlsx_imports_the_extension(monkeypatch):
 
 
 def test_native_xlsx_writes_notes_sheet():
-    import isis_report_lib.export as export
-    from isis_report_lib.export import Column, Table
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
 
     stub = _NativeStub()
     table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": 1}], notes=[("1", "see")])
@@ -718,8 +724,8 @@ def test_native_xlsx_writes_notes_sheet():
 
 
 def test_native_xlsx_falls_back_on_writer_error():
-    import isis_report_lib.export as export
-    from isis_report_lib.export import Column, Table
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
 
     class Failing:
         def write_workbook(self, sheets):
@@ -730,8 +736,8 @@ def test_native_xlsx_falls_back_on_writer_error():
 
 
 def test_build_workbook_returns_native_bytes(monkeypatch):
-    import isis_report_lib.export as export
-    from isis_report_lib.export import Column, Table
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
 
     stub = _NativeStub()
     monkeypatch.setattr(export, "_native_xlsx", lambda: stub)
