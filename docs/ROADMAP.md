@@ -82,8 +82,14 @@ repo state.
   date and asserts alternating locales do not leak cached patterns.
 
 **Exploratory**
-- **Richer Excel output** - formulas, named ranges, data validation, merged
-  cells and Excel tables (xlsxwriter/openpyxl features not used yet).
+- **Richer Excel output** - decomposed (2026-12-15): Excel tables
+  (ListObjects), merged cells, formulas in total rows and per-field data
+  validation each hit an architectural constraint - the write-only path cannot
+  merge cells, the native core emits none of them (so they would diverge
+  between environments), and validation/formulas need a payload or
+  `xlsx_options` API first. Suggested order: (1) an `xlsx_options` surface,
+  (2) Excel tables in both writers, (3) merged title, (4) formulas,
+  (5) validation.
 - **More chart kinds** - area, scatter, stacked and gauge; interactivity stays
   HTML-only because the PDF is static.
 - **Memory budget in CI** - **done (2026-12-15)**: `bench.py --memory-check`
