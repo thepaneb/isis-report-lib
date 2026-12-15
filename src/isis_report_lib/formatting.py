@@ -170,7 +170,9 @@ def render_markdown(text: str) -> Any:
     escaped = _MARKDOWN_BOLD.sub(r"<strong>\1</strong>", escaped)
     escaped = _MARKDOWN_ITALIC.sub(r"<em>\1</em>", escaped)
     escaped = _MARKDOWN_CODE.sub(r"<code>\1</code>", escaped)
-    return Markup(escaped)  # noqa: S704 - escaped before the fixed-tag substitutions
+    # The text is escaped before the fixed tag substitutions, so no
+    # caller-controlled HTML can reach the output (STANDARDS 3.2 exception).
+    return Markup(escaped)  # noqa: S704; nosemgrep: isis-markup-outside-charts, explicit-unescape-with-markup
 
 
 def format_value(
