@@ -81,10 +81,16 @@ _lock = asyncio.Lock()
 
 
 FOOTER_STRINGS = {
-    # locale prefix -> (printed-label, page-label, of-label). "powered by" stays
-    # untranslated: it is the brand lockup, like the logo next to it.
+    # language -> (printed-label, page-label, of-label). "powered by" stays
+    # untranslated: it is the brand lockup, like the logo next to it. Unknown
+    # languages fall back to English.
     "pt": ("Impresso em", "Página", "de"),
     "en": ("Printed on", "Page", "of"),
+    "es": ("Impreso el", "Página", "de"),
+    "fr": ("Imprimé le", "Page", "sur"),
+    "de": ("Gedruckt am", "Seite", "von"),
+    "it": ("Stampato il", "Pagina", "di"),
+    "nl": ("Afgedrukt op", "Pagina", "van"),
 }
 
 FOOTER_LOGO = (
@@ -96,10 +102,15 @@ FOOTER_LOGO = (
 )
 
 
+def footer_labels(locale: str | None) -> tuple[str, str, str]:
+    """(printed, page, of) footer labels for the locale, English when unsupported."""
+    language = (locale or "").replace("_", "-").split("-")[0].lower()
+    return FOOTER_STRINGS.get(language, FOOTER_STRINGS["en"])
+
+
 def default_footer(printed_at: str | None = None, locale: str = "pt-BR") -> str:
     """Build the PDF page footer: timestamp left, page count center, brand right."""
-    lang = "pt" if locale.replace("-", "_").lower().startswith("pt") else "en"
-    printed_label, page_label, of_label = FOOTER_STRINGS[lang]
+    printed_label, page_label, of_label = footer_labels(locale)
     date_html = f"<span>{printed_label} {printed_at}</span>" if printed_at else "<span></span>"
     return (
         '<div style="width:100%;font-size:10px;display:flex;'

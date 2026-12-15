@@ -472,7 +472,7 @@ class TabularReportService(BaseReportService):
             if not options.get("pdf_ua") and not options.get("pdf_ua2"):
                 options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
         else:
-            label = "Impresso em" if (self._meta_locale or "").lower().startswith("pt") else "Printed on"
+            label = self._pdf_module.footer_labels(self._meta_locale)[0]
             if self._printed_at:
                 options.setdefault("weasyprint_footer_left", f"{label} {self._printed_at}")
         return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, debug_dir=self._debug_dir, **options)

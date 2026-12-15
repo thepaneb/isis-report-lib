@@ -123,8 +123,8 @@ Second survey after `1.2.0` and the first survey's items landed; these are the
 fronts that are still open or new.
 
 **Internationalization**
-- **Footer labels for more locales** - `FOOTER_STRINGS` only has pt/en while
-  formatting covers many locales (es/fr/de/ja/ar, RTL included).
+- **Footer labels for more locales** - **done (2026-12-15)**: pt, en, es, fr,
+  de, it and nl (English fallback), shared by both PDF backends.
 - **RTL in WeasyPrint** stays rejected (documented).
 
 **Presentation**
