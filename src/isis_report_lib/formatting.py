@@ -378,21 +378,51 @@ def match_rule(value: Any, rule: dict[str, Any]) -> bool:
     return True
 
 
+RELATIVE_OPS = ("max", "min", "above_average")
+
+
+def _relative_match(value: Any, rule: dict[str, Any], field_def: dict[str, Any]) -> bool:
+    """Column-relative rule keys (``max``/``min``/``above_average``) against value_domain."""
+    domain = field_def.get("value_domain")
+    if not isinstance(domain, (list, tuple)) or len(domain) != 3:
+        return False
+    if isinstance(value, bool):
+        return False
+    try:
+        number = float(value)
+        low, high, average = (float(item) for item in domain)
+    except (TypeError, ValueError):
+        return False
+    if rule.get("max") is True:
+        return number >= high
+    if rule.get("min") is True:
+        return number <= low
+    if rule.get("above_average") is True:
+        return number > average
+    return False
+
+
 def cell_style_dict(value: Any, field_def: dict[str, Any]) -> dict[str, Any]:
     """First matching ``cell_rules`` entry as a style dict ({} when none match).
 
     Rule form: ``{"gte": 1000, "lt": 5000, "color": "#C00000", "bold": True}``
-    — all comparison operators in the rule must hold (AND); a rule with no
-    comparison operator is a catch-all default. Style keys are any of
+    - all comparison operators in the rule must hold (AND); a rule with no
+    comparison operator is a catch-all default. Column-relative keys ``max``,
+    ``min`` and ``above_average`` compare against the field's computed
+    ``value_domain`` (see ``layout``). Style keys are any of
     ``color``/``background``/``bold``/``italic``.
     """
     for rule in field_def.get("cell_rules", []) or []:
         if not isinstance(rule, dict):
             raise ValueError(f"Invalid cell rule (must be an object): {rule!r}")
-        unknown = [k for k in rule if k not in CONDITION_OPS + STYLE_KEYS]
+        unknown = [k for k in rule if k not in CONDITION_OPS + STYLE_KEYS + RELATIVE_OPS]
         if unknown:
             raise ValueError(f"Invalid cell rule keys {unknown!r}: {rule!r}")
-        if not any(k in CONDITION_OPS for k in rule) or match_rule(value, rule):
+        relative = [k for k in rule if k in RELATIVE_OPS]
+        if relative and not _relative_match(value, rule, field_def):
+            continue
+        plain = {k: v for k, v in rule.items() if k not in RELATIVE_OPS}
+        if not any(k in CONDITION_OPS for k in plain) or match_rule(value, plain):
             return {k: rule[k] for k in STYLE_KEYS if k in rule}
     return {}
 

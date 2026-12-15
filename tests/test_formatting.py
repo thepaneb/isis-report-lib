@@ -310,3 +310,29 @@ def test_data_bar_fill():
     assert data_bar_fill(5, {"data_bar": True}) is None
     assert data_bar_fill(5, {"data_bar": True, "data_domain": [0, 0]}).endswith("0%, transparent 0%)")
     assert data_bar_fill(5, {"data_bar": True, "data_domain": ["a", 10]}) is None
+
+
+def test_cell_style_relative_rules():
+    from isis_report_lib.formatting import cell_style_dict
+
+    field = {"value_domain": [1, 10, 5], "cell_rules": [{"max": True, "bold": True}, {"min": True, "italic": True}]}
+    assert cell_style_dict(10, field) == {"bold": True}
+    assert cell_style_dict(1, field) == {"italic": True}
+    assert cell_style_dict(5, field) == {}
+    assert cell_style_dict(10, {"cell_rules": [{"max": True, "bold": True}]}) == {}
+    assert cell_style_dict(True, field) == {}
+
+
+def test_cell_style_above_average():
+    from isis_report_lib.formatting import cell_style_dict
+
+    field = {"value_domain": [0, 10, 4], "cell_rules": [{"above_average": True, "color": "#C00000"}]}
+    assert cell_style_dict(5, field) == {"color": "#C00000"}
+    assert cell_style_dict(4, field) == {}
+
+
+def test_cell_style_rejects_unknown_rule_keys():
+    from isis_report_lib.formatting import cell_style_dict
+
+    with pytest.raises(ValueError, match="Invalid cell rule keys"):
+        cell_style_dict(1, {"cell_rules": [{"median": True}]})
