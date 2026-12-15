@@ -490,7 +490,9 @@ def cell_style(value: Any, field_def: dict[str, typing.Any]) -> str
 First matching `cell_rules` entry as inline CSS ("" when none match).
 
 A `color_scale` gradient fill applies when no rule set a background and
-the field carries a computed `color_domain` (see `layout`).
+the field carries a computed `color_domain`; a `data_bar` field with a
+`data_domain` gets an in-cell bar as a background gradient (XLSX keeps
+the native Excel data bars).
 
 ### `cell_style_dict`
 
