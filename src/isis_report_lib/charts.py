@@ -19,6 +19,14 @@ def _svg(parts: list[str]) -> Markup:
     return Markup("".join(parts))  # noqa: S704 - pre-built SVG only (STANDARDS §3.2); nosemgrep: explicit-unescape-with-markup
 
 
+def _svg_open(width: int, height: int, label: str) -> str:
+    """Opening ``<svg>`` tag with an accessible name (WCAG 1.1.1)."""
+    return (
+        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}"'
+        f' xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{_svg_attr(label)}">'
+    )
+
+
 def _check_series(labels: list[str], values: list[float]) -> list[float]:
     if not labels or not values:
         raise ValueError("Chart needs non-empty labels and values.")
@@ -51,7 +59,7 @@ def bar_chart(
     n = len(numbers)
     slot = width / n
     bar_w = min(slot * 0.6, 60)
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Bar chart: {', '.join(labels[:6])}")]
     for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
         bar_h = max((value / span) * (bottom - top), 2 if value else 0)
         x = slot * i + (slot - bar_w) / 2
@@ -88,7 +96,7 @@ def line_chart(
     def y(v: float) -> float:
         return bottom - (v - lo) / span * (bottom - top)
 
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Line chart: {', '.join(labels[:6])}")]
     points = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(numbers))
     parts.append(f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="2"/>')
     for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
@@ -109,7 +117,7 @@ def _horizontal_bar_chart(labels: list[str], values: list[Any], width: int, heig
     span = max(numbers) if max(numbers) > 0 else 1
     plot_h = len(numbers) * (row_h + gap)
     total_h = max(height, plot_h + 20)
-    parts = [f'<svg width="{width}" height="{total_h}" viewBox="0 0 {width} {total_h}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, total_h, f"Bar chart: {', '.join(labels[:6])}")]
     for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
         y = 10 + i * (row_h + gap)
         bar_w = max((value / span) * plot_w, 2 if value else 0)
@@ -153,7 +161,7 @@ def sparkline(
     span = (hi - lo) or 1.0
     pad = 2.0
     n = len(numbers)
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, "Sparkline")]
     if kind == "line":
         step = (width - 2 * pad) / (n - 1) if n > 1 else 0.0
 
@@ -200,7 +208,7 @@ def pie_chart(
         raise ValueError("Pie chart needs a positive total.")
     cx, cy, radius = 150, height // 2, min(140, height // 2 - 10)
     legend_x = 320
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Pie chart: {', '.join(labels[:6])}")]
     angle = -90.0
     for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
         frac = value / total
@@ -243,7 +251,7 @@ def area_chart(
     def y(v: float) -> float:
         return bottom - (v - lo) / span * (bottom - top)
 
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Area chart: {', '.join(labels[:6])}")]
     points = [(x(i), y(v)) for i, v in enumerate(numbers)]
     line = " ".join(f"{px:.1f},{py:.1f}" for px, py in points)
     baseline = y(lo)
@@ -284,7 +292,7 @@ def scatter_chart(
     def y(v: float) -> float:
         return bottom - (v - lo) / span * (bottom - top)
 
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Scatter chart: {', '.join(labels[:6])}")]
     parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#999"/>')
     parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#999"/>')
     for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
@@ -322,7 +330,7 @@ def gauge_chart(
         end_y = cy - radius * math.sin(angle)
         return f"M {cx - radius:.1f},{cy:.1f} A {radius:.1f},{radius:.1f} 0 0,1 {end_x:.1f},{end_y:.1f}"
 
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Gauge: {number:g}")]
     parts.append(f'<path d="{arc(1.0)}" fill="none" stroke="#e5e7eb" stroke-width="18"/>')
     if fraction > 0:
         parts.append(f'<path d="{arc(fraction)}" fill="none" stroke="{color}" stroke-width="18"/>')
@@ -359,7 +367,7 @@ def stacked_bar_chart(
     span = max(totals) if max(totals) > 0 else 1
     slot = width / len(labels)
     bar_w = min(slot * 0.6, 60)
-    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts = [_svg_open(width, height, f"Stacked bar chart: {', '.join(labels[:6])}")]
     for i, label in enumerate(labels):
         left = slot * i + (slot - bar_w) / 2
         cursor = float(bottom)
