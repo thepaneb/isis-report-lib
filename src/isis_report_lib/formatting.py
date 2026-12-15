@@ -420,6 +420,46 @@ def match_rule(value: Any, rule: dict[str, Any]) -> bool:
 
 
 RELATIVE_OPS = ("max", "min", "above_average")
+VALIDATION_TYPES = ("list", "number")
+
+
+def normalize_validation(spec: Any, where: str) -> dict[str, Any]:
+    """Validate a field ``validation`` spec (list of values or numeric range)."""
+    if not isinstance(spec, dict):
+        raise ValueError(f"Invalid {where} (must be an object)")
+    unknown = set(spec) - {"type", "values", "min", "max"}
+    if unknown:
+        raise ValueError(f"Invalid {where} keys {sorted(unknown)!r} (expected type|values|min|max)")
+    kind = spec.get("type")
+    if kind not in VALIDATION_TYPES:
+        raise ValueError(f"Invalid {where}.type {kind!r} (expected list|number)")
+    if kind == "list":
+        values = spec.get("values")
+        if not isinstance(values, (list, tuple)) or not values:
+            raise ValueError(f"Invalid {where}.values (must be a non-empty list)")
+        cleaned = []
+        for value in values:
+            if value is None or isinstance(value, (dict, list, bool)):
+                raise ValueError(f"Invalid {where}.values item: {value!r}")
+            text = str(value)
+            if "," in text or '"' in text:
+                raise ValueError(f"Invalid {where}.values item (no commas or quotes): {value!r}")
+            cleaned.append(text)
+        return {"type": "list", "values": cleaned}
+    low, high = spec.get("min"), spec.get("max")
+    for label, value in (("min", low), ("max", high)):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise ValueError(f"Invalid {where}.{label} (must be a number)")
+    if low is None and high is None:
+        raise ValueError(f"Invalid {where} (number validation needs min or max)")
+    if low is not None and high is not None and float(low) > float(high):
+        raise ValueError(f"Invalid {where} (min must be <= max)")
+    out: dict[str, Any] = {"type": "number"}
+    if low is not None:
+        out["min"] = low
+    if high is not None:
+        out["max"] = high
+    return out
 
 
 def _relative_match(value: Any, rule: dict[str, Any], field_def: dict[str, Any]) -> bool:

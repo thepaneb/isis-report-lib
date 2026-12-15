@@ -110,6 +110,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `color_scale: {min, max}` cria gradientes e `data_bar: true` barras na célula (HTML/PDF) e nativas do Excel (XLSX) para visualizar magnitude; `meta.summary_side` move o resumo geral.
 - `meta.style` define cor, fundo, negrito e itálico por local do documento: `header`, `title`, `subtitle` e `summary` (HTML e XLSX).
 - Campo `markdown: true` renderiza um subset seguro de Markdown (`**negrito**`, `*itálico*`, `` `código` ``) em HTML/PDF; o texto é escapado antes e CSV/XLSX mantêm o texto puro.
+- `xlsx_options={"totals_formula": True}` grava fórmulas `SUBTOTAL` vivas nas linhas de total, e o campo `validation: {type: "list"|"number", ...}` adiciona validação de dados do Excel à coluna.
 
 Veja a tabela de parâmetros do README para a lista exaustiva.
 

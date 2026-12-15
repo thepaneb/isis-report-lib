@@ -893,3 +893,57 @@ def test_xlsx_header_style_from_meta(monkeypatch):
     assert title.value == "T"
     assert title.font.color.rgb == "FF123456"
     assert title.font.i is True
+
+
+def test_xlsx_totals_formula(monkeypatch):
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    data = xlsx.build_workbook(tables, summaries, {"title": "T"}, {"totals_formula": True})
+    sheet = load_workbook(io.BytesIO(data)).active
+    formulas = [
+        cell.value for row in sheet.iter_rows() for cell in row if isinstance(cell.value, str) and cell.value.startswith("=SUBTOTAL")
+    ]
+    assert formulas
+    assert any("=SUBTOTAL(109," in formula for formula in formulas)
+
+
+def test_xlsx_data_validation(monkeypatch):
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {
+            "status": {"label": "Status", "validation": {"type": "list", "values": ["ok", "bad"]}},
+            "qty": {"label": "Qty", "format_mask": "int", "validation": {"type": "number", "min": 0, "max": 10}},
+        },
+        "data": [{"status": "ok", "qty": 1}, {"status": "bad", "qty": 2}],
+    }
+    dataset, layout, meta = prepare_report(payload)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    data = xlsx.build_workbook(tables, summaries, meta)
+    sheet = load_workbook(io.BytesIO(data)).active
+    validations = {str(item.sqref): item for item in sheet.data_validations.dataValidation}
+    assert validations["A3:A4"].type == "list"
+    assert validations["A3:A4"].formula1 == '"ok,bad"'
+    assert validations["B3:B4"].type == "decimal"
+    assert validations["B3:B4"].operator == "between"
+
+
+def test_native_unsupported_options():
+    from isis_report_lib.exporting.xlsx import _native_unsupported
+    from isis_report_lib.models import Column, Table
+
+    plain = [Table(key="t", columns=[Column("v", "V")], rows=[{"v": 1}])]
+    assert not _native_unsupported(plain, {})
+    assert _native_unsupported(plain, {"excel_table": True})
+    assert _native_unsupported(plain, {"totals_formula": True})
+    validated = [Table(key="t", columns=[Column("v", "V", field={"validation": {"type": "list", "values": ["a"]}})])]
+    assert _native_unsupported(validated, {})
