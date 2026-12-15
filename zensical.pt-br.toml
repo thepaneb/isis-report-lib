@@ -18,10 +18,11 @@ nav = [
   { "Guia rápido" = "quickstart.md" },
   { "Guia do usuário" = "guide.md" },
   { "Galeria" = "gallery.md" },
+  { "Comparação" = "comparison.md" },
   { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },
   { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
-  { "Suporte (EN)" = "https://thepaneb.github.io/isis-report-lib/support/" },
-  { "Segurança (EN)" = "https://thepaneb.github.io/isis-report-lib/security/" },
+  { "Suporte" = "support.md" },
+  { "Segurança" = "security.md" },
 ]
 
 extra_css = ["https://thepaneb.github.io/isis-report-lib/stylesheets/extra.css"]
