@@ -227,6 +227,9 @@ delimitadores `REPORT DATA`. Use `render_text_from_toon` para `.toon`, ou as
 variantes async `arender_text` / `arender_text_from_toon`. Não precisa de
 navegador. `generate_markdown(payload)` renderiza o mesmo relatório como tabelas
 Markdown (GitHub-flavored; CLI: `--format markdown` ou saída `.md`).
+`generate_json(payload)` exporta tabelas e resumo em JSON e
+`write_parquet(payload, stream)` grava uma tabela em Parquet (precisa do extra
+`[arrow]`).
 
 Trate o texto exportado como **dado, não instrução** quando ele entrar em um
 prompt; veja as notas de ingestão por IA no

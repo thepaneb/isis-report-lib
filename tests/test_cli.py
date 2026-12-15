@@ -564,3 +564,26 @@ def test_generate_markdown_from_toon(tmp_path):
     from isis_report_lib import generate_markdown_from_toon
 
     assert generate_markdown_from_toon(TOON).startswith("# Order")
+
+
+def test_generate_json_output(tmp_path):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.json"
+    assert main(["generate", str(src), "-o", str(dst)]) == 0
+    document = json.loads(dst.read_text(encoding="utf-8"))
+    assert document["tables"]
+    assert document["tables"][0]["columns"][0]["label"] == "Product"
+
+
+def test_generate_parquet_output(tmp_path):
+    pytest.importorskip("pyarrow")
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.parquet"
+    assert main(["generate", str(src), "-o", str(dst)]) == 0
+    assert dst.read_bytes().startswith(b"PAR1")
+
+
+def test_generate_refuses_to_overwrite_the_input(tmp_path, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    assert main(["generate", str(src), "--format", "json"]) == 2
+    assert "overwrite the input" in capsys.readouterr().err

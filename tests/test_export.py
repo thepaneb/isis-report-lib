@@ -1012,3 +1012,40 @@ def test_render_markdown_tables_and_summary():
     assert "| --- |" in text
     assert "ACME \\| Ltd" in text
     assert "## Summary" in text
+
+
+def test_render_json_document():
+    import json as json_module
+
+    from isis_report_lib.exporting import render_json
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    document = json_module.loads(render_json(tables, summaries, {"title": "T", "locale": "en-US"}))
+    assert document["meta"] == {"title": "T", "locale": "en-US"}
+    assert document["tables"][0]["key"] == tables[0].key
+    assert document["tables"][0]["columns"][0]["label"] == "Company"
+    assert document["tables"][0]["rows"]
+    assert document["tables"][0]["totals"] == sorted(tables[0].total_rows)
+    assert document["summary"][0]["mask"]
+
+
+def test_write_parquet_roundtrip():
+    pytest.importorskip("pyarrow")
+    import pyarrow.parquet as pq
+
+    from isis_report_lib.exporting import write_parquet
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, _summaries = collect_tables(dataset, layout, meta)
+    stream = io.BytesIO()
+    write_parquet(tables, stream, table=tables[0].key)
+    arrow_table = pq.read_table(io.BytesIO(stream.getvalue()))
+    assert arrow_table.num_rows == len(tables[0].rows)
+    assert "qty" in arrow_table.column_names
+    with pytest.raises(ValueError, match="Unknown table"):
+        write_parquet(tables, io.BytesIO(), table="nope")
+    with pytest.raises(ValueError, match="at least one table"):
+        write_parquet([], io.BytesIO())
+    with pytest.raises(ValueError, match="stream"):
+        write_parquet(tables, None)

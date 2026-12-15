@@ -16,6 +16,8 @@ from isis_report_lib.api import (
     arender_text_from_toon,
     generate_csv,
     generate_csv_from_toon,
+    generate_json,
+    generate_json_from_toon,
     generate_many,
     generate_markdown,
     generate_markdown_from_toon,
@@ -28,6 +30,7 @@ from isis_report_lib.api import (
     render_text,
     render_text_from_toon,
     write_csv,
+    write_parquet,
     write_xlsx,
 )
 from isis_report_lib.crosstab import Crosstab, build_crosstab
@@ -177,6 +180,9 @@ __all__ = [
     "generate_csv_from_toon",
     "generate_markdown",
     "generate_markdown_from_toon",
+    "generate_json",
+    "generate_json_from_toon",
+    "write_parquet",
     "collect_tables",
     "arender_html",
     "render_html",

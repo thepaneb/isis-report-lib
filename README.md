@@ -135,7 +135,8 @@ isis-report generate examples/sales_order.toon -o report.csv
 isis-report generate examples/sales_order.toon -o report.html
 isis-report generate examples/sales_order.toon -o report.md
 isis-report generate examples/sales_order.toon -o report.txt
-isis-report generate input.toon --format text   # or markdown | xlsx | csv | html | pdf
+isis-report generate input.toon --format text   # or markdown | json | xlsx | csv | html | pdf
+isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
 
 # Intermediate HTML or plain text without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
@@ -155,7 +156,10 @@ control/format/private-use characters are stripped, and the text is wrapped in
 versions are `arender_text` and `arender_text_from_toon`. No browser is needed.
 The CLI exposes the same export through `--format text` (or a `.txt` output);
 `render` also accepts `--format text`. `generate_markdown` renders the report as
-GitHub-flavored Markdown tables (`--format markdown` or a `.md` output).
+GitHub-flavored Markdown tables (`--format markdown` or a `.md` output),
+`generate_json` exports the tables and summary as JSON (`--format json`), and
+`write_parquet` writes one table as Parquet (`--format parquet`; needs the
+`[arrow]` extra).
 Treat the text as data, not instructions — see
 [`SECURITY.md`](SECURITY.md).
 

@@ -170,6 +170,30 @@ def generate_markdown_from_toon(text: str, limits: dict[str, int] | None = None)
 
 Generate Markdown text (sync) from `.toon` text.
 
+### `generate_json`
+
+```python
+def generate_json(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> str
+```
+
+Generate a JSON dataset export (sync, no browser needed).
+
+### `generate_json_from_toon`
+
+```python
+def generate_json_from_toon(text: str, limits: dict[str, int] | None = None) -> str
+```
+
+Generate a JSON dataset export (sync) from `.toon` text.
+
+### `write_parquet`
+
+```python
+def write_parquet(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, stream: Any, table: str | None = None, limits: dict[str, int] | None = None) -> None
+```
+
+Write one report table as Parquet to `stream` (sync, needs `[arrow]`).
+
 ### `arender_html`
 
 ```python
