@@ -95,10 +95,9 @@ repo state.
   to random-access XLSX or a 2x HTML regression fails).
 - **Great Tables/Styler parity** - **in progress (2026-12-15)**: in-cell data
   bars render in HTML/PDF, column-relative `cell_rules`
-  (`max`/`min`/`above_average`) match Styler's highlight helpers, and
-  `meta.style` styles document locations (`header`/`title`/`subtitle`/
-  `summary`) in HTML and XLSX; markdown cells remain (needs a sanitizer
-  decision).
+  (`max`/`min`/`above_average`) match Styler's highlight helpers, `meta.style`
+  styles document locations (`header`/`title`/`subtitle`/`summary`) in HTML
+  and XLSX, and `markdown: true` renders a safe Markdown subset in HTML/PDF.
 
 ### Architecture debt (2026-12-15)
 

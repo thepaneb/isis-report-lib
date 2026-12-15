@@ -420,7 +420,7 @@ Return the JSON Schema of the report payload (for editors and validation).
 ### `format_value`
 
 ```python
-def format_value(value: Any, format_mask: str, locale: str = 'pt-BR', currency: str | None = None, field: dict[str, Any] | None = None) -> str
+def format_value(value: Any, format_mask: str, locale: str = 'pt-BR', currency: str | None = None, field: dict[str, Any] | None = None, markdown: bool = False) -> str
 ```
 
 Format a value according to the mask and locale.
@@ -432,8 +432,10 @@ SVG nanoplot; `spark_kind` `line`|`bar` and `spark_color` field options).
 `None` → `""`.
 
 `field` (the layout field definition) applies `substitutions` first,
-then `missing_text` for `None` — see `field_text`. Templates pass
-the current field; direct callers may omit it (previous behavior).
+then `missing_text` for `None` - see `field_text`. With
+`markdown=True` and `field["markdown"]` the text is rendered as a safe
+Markdown subset (HTML output only). Templates pass the current field;
+direct callers may omit it (previous behavior).
 
 ### `formatter_for`
 

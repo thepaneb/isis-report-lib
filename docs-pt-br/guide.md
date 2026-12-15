@@ -109,6 +109,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `footnote` (`"text"` ou `{"mark", "text"}`) anota o rótulo de uma coluna; as notas saem por relatório/seção, na aba `Notes` do XLSX e como linhas `# [mark]` no CSV.
 - `color_scale: {min, max}` cria gradientes e `data_bar: true` barras na célula (HTML/PDF) e nativas do Excel (XLSX) para visualizar magnitude; `meta.summary_side` move o resumo geral.
 - `meta.style` define cor, fundo, negrito e itálico por local do documento: `header`, `title`, `subtitle` e `summary` (HTML e XLSX).
+- Campo `markdown: true` renderiza um subset seguro de Markdown (`**negrito**`, `*itálico*`, `` `código` ``) em HTML/PDF; o texto é escapado antes e CSV/XLSX mantêm o texto puro.
 
 Veja a tabela de parâmetros do README para a lista exaustiva.
 

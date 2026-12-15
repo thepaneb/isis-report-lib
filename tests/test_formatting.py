@@ -347,3 +347,26 @@ def test_normalize_part_styles_variants():
     assert part_style({"title": {"bold": True, "italic": True}}, "title") == "font-weight:bold;font-style:italic"
     assert part_style(None, "header") == ""
     assert part_style({"header": {}}, "header") == ""
+
+
+def test_markdown_cells_render_safely():
+    from isis_report_lib.formatting import format_value
+
+    field = {"markdown": True}
+    assert (
+        str(format_value("**bold** *it* `code`", "str", field=field, markdown=True))
+        == "<strong>bold</strong> <em>it</em> <code>code</code>"
+    )
+    assert (
+        str(format_value("<script>**x**</script>", "str", field=field, markdown=True)) == "&lt;script&gt;<strong>x</strong>&lt;/script&gt;"
+    )
+    # Without the HTML flag the raw text is kept (CSV/XLSX).
+    assert format_value("**bold**", "str", field=field) == "**bold**"
+    assert format_value("**bold**", "str", markdown=True) == "**bold**"
+
+
+def test_invalid_markdown_option_rejected():
+    from isis_report_lib.layout import build_report
+
+    with pytest.raises(ValueError, match="markdown"):
+        build_report([{"v": 1}], {"v": {"label": "V", "markdown": "yes"}})

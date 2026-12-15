@@ -31,7 +31,9 @@ Report parameters (Phase 1 + running balances):
   ``cell_rules`` backgrounds win). Field ``"data_bar": true`` adds in-cell
   bars to the HTML/PDF and native Excel data bars to the XLSX column.
   ``cell_rules`` may use the column-relative keys ``max``, ``min`` and
-  ``above_average`` (the domain is computed at build time).
+  ``above_average`` (the domain is computed at build time). Field
+  ``"markdown": true`` renders a safe Markdown subset in HTML (bold, italic,
+  code) while CSV/XLSX keep the plain text.
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
@@ -87,6 +89,10 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(field_def["data_bar"], bool):
             raise ValueError(f"Invalid data_bar for field {name!r} (must be true/false): {field_def['data_bar']!r}")
         out["data_bar"] = field_def["data_bar"]
+    if "markdown" in field_def:
+        if not isinstance(field_def["markdown"], bool):
+            raise ValueError(f"Invalid markdown for field {name!r} (must be true/false): {field_def['markdown']!r}")
+        out["markdown"] = field_def["markdown"]
     return out
 
 
