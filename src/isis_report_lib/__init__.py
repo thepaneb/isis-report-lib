@@ -25,6 +25,8 @@ from isis_report_lib.api import (
     render_html_from_toon,
     render_text,
     render_text_from_toon,
+    write_csv,
+    write_xlsx,
 )
 from isis_report_lib.crosstab import Crosstab, build_crosstab
 from isis_report_lib.export import collect_tables
@@ -146,6 +148,8 @@ __all__ = [
     "arender_text",
     "render_text",
     "arender_text_from_toon",
+    "write_csv",
+    "write_xlsx",
     "render_text_from_toon",
     "__version__",
 ]

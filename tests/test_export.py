@@ -744,3 +744,46 @@ def test_build_workbook_returns_native_bytes(monkeypatch):
     table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": "x"}])
     assert export.build_workbook([table], [], {}) == b"native"
     assert len(stub.calls) == 1
+
+
+def test_write_csv_streams_the_same_text():
+    from isis_report_lib.exporting import render_csv, write_csv
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    stream = io.StringIO()
+    write_csv(tables, summaries, meta, stream)
+    assert stream.getvalue() == render_csv(tables, summaries, meta)
+
+
+def test_write_workbook_streams_the_same_bytes():
+    from isis_report_lib.exporting import build_workbook, write_workbook
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    stream = io.BytesIO()
+    write_workbook(tables, summaries, meta, stream)
+    assert stream.getvalue() == build_workbook(tables, summaries, meta)
+
+
+def test_api_write_helpers_match_the_generators():
+    from isis_report_lib import generate_csv, generate_xlsx, write_csv, write_xlsx
+
+    csv_stream = io.StringIO()
+    write_csv(PAYLOAD, csv_stream)
+    assert csv_stream.getvalue() == generate_csv(PAYLOAD)
+    xlsx_stream = io.BytesIO()
+    write_xlsx(PAYLOAD, xlsx_stream)
+    assert xlsx_stream.getvalue() == generate_xlsx(PAYLOAD)
+    bom = io.StringIO()
+    write_csv(PAYLOAD, bom, bom=True)
+    assert bom.getvalue().startswith("\ufeff")
+
+
+def test_write_helpers_require_a_stream():
+    from isis_report_lib.exporting import write_csv, write_workbook
+
+    with pytest.raises(ValueError, match="stream"):
+        write_csv([], [], {}, None)
+    with pytest.raises(ValueError, match="stream"):
+        write_workbook([], [], {}, None)
