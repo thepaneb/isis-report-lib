@@ -95,10 +95,21 @@ faulthandler_timeout = 90
 timeout = 300
 
 [tool.mutmut]
-source_paths = ["src/isis_report_lib/text.py"]
+source_paths = [
+    "src/isis_report_lib/text.py",
+    "src/isis_report_lib/media.py",
+    "src/isis_report_lib/signing.py",
+    "src/isis_report_lib/toon.py",
+]
 also_copy = ["src/isis_report_lib", "examples"]
 pytest_add_cli_args = ["-q", "-m", "not browser"]
-pytest_add_cli_args_test_selection = ["tests/test_text_export.py", "tests/test_security.py"]
+pytest_add_cli_args_test_selection = [
+    "tests/test_text_export.py",
+    "tests/test_security.py",
+    "tests/test_media.py",
+    "tests/test_signing.py",
+    "tests/test_toon.py",
+]
 mutants_dir = ".mutmut"
 
 [tool.mypy]

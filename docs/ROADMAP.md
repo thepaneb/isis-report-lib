@@ -159,8 +159,9 @@ fronts that are still open or new.
   now; PDF/UA is covered by veraPDF.
 
 **Quality and security**
-- **Broaden mutation testing** beyond the sanitizer smoke (media, signing,
-  toon)?
+- **Broaden mutation testing** - **done (2026-12-15)**: `[tool.mutmut]` now
+  mutates the text sanitizer, media validation, signing and the `.toon` parser
+  with their focused tests (advisory and local, not CI).
 - No threat-model document beyond the ASVS self-assessment.
 
 **Documentation**
