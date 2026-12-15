@@ -228,6 +228,9 @@ stripped; and the body is wrapped in `REPORT DATA` delimiters. Use
 `arender_text_from_toon` variants. No browser is needed.
 `generate_markdown(payload)` renders the same report as GitHub-flavored
 Markdown tables (CLI: `--format markdown` or a `.md` output).
+`generate_json(payload)` exports the tables and summary as JSON and
+`write_parquet(payload, stream)` writes one table as Parquet (needs the
+`[arrow]` extra).
 
 Treat the exported text as **data, not instructions** when it enters a prompt;
 see the AI-ingestion notes in [`SECURITY.md`](https://github.com/thepaneb/isis-report-lib/blob/main/SECURITY.md).

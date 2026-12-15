@@ -351,6 +351,37 @@ def generate_markdown_from_toon(text: str, limits: dict[str, int] | None = None)
     return generate_markdown(parse_toon(text), limits)
 
 
+def generate_json(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> str:
+    """Generate a JSON dataset export (sync, no browser needed)."""
+    from isis_report_lib.exporting import collect_tables, render_json
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    return render_json(tables, summaries, meta)
+
+
+def generate_json_from_toon(text: str, limits: dict[str, int] | None = None) -> str:
+    """Generate a JSON dataset export (sync) from `.toon` text."""
+    return generate_json(parse_toon(text), limits)
+
+
+def write_parquet(
+    payload: dict[str, Any] | ReportPayload,
+    stream: Any,
+    table: str | None = None,
+    limits: dict[str, int] | None = None,
+) -> None:
+    """Write one report table as Parquet to ``stream`` (sync, needs ``[arrow]``)."""
+    from isis_report_lib.exporting import collect_tables
+    from isis_report_lib.exporting import write_parquet as _write_parquet
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, _summaries = collect_tables(dataset, layout, meta)
+    _write_parquet(tables, stream, table)
+
+
 async def arender_text(
     payload: dict[str, Any] | ReportPayload,
     *,

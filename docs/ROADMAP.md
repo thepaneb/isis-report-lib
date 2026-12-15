@@ -138,8 +138,8 @@ fronts that are still open or new.
 **Output formats**
 - **Markdown** - **done (2026-12-15)**: `generate_markdown` and the CLI
   `--format markdown`/`.md`.
-- Candidates: a **JSON** dataset export and **Parquet** (optional pyarrow) for
-  analytics.
+- **JSON and Parquet** - **done (2026-12-15)**: `generate_json` and
+  `write_parquet` (optional pyarrow), with CLI `--format json`/`parquet`.
 
 **Contract and typing**
 - Typed options for CSV, text and the service (PDF/XLSX are done).
