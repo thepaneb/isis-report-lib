@@ -295,7 +295,7 @@ generate_pdf(
 | `encryption` | none | AES-256: `{user_password, owner_password?, permissions?}`; conflicts with PDF/A/PDF/UA |
 | `metadata` | from `meta` | PDF Info overrides: `title`, `author`, `subject`, `keywords`, `language`, `creator` |
 
-Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` (`pt` → "Impresso em / Página X de Y").
+Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` for pt, en, es, fr, de, it and nl (English otherwise).
 
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.
 

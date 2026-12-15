@@ -244,6 +244,30 @@ def test_default_footer_english():
     assert "Page <span" in html and " of <span" in html
 
 
+def test_default_footer_locale_labels():
+    from isis_report_lib.pdf import default_footer, footer_labels
+
+    cases = {
+        "es-ES": "Impreso el",
+        "fr-FR": "Imprimé le",
+        "de-DE": "Gedruckt am",
+        "it-IT": "Stampato il",
+        "nl-NL": "Afgedrukt op",
+        "ja-JP": "Printed on",
+    }
+    for locale, printed in cases.items():
+        assert printed in default_footer("2024-01-01 10:00", locale=locale), locale
+        assert footer_labels(locale)[0] == printed
+
+
+def test_footer_labels_fall_back_to_english():
+    from isis_report_lib.pdf import footer_labels
+
+    assert footer_labels(None) == ("Printed on", "Page", "of")
+    assert footer_labels("xx-YY") == ("Printed on", "Page", "of")
+    assert footer_labels("PT_br") == ("Impresso em", "Página", "de")
+
+
 def test_default_footer_without_date():
     from isis_report_lib.pdf import default_footer
 

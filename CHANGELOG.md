@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Multilingual PDF footer labels: pt, en, es, fr, de, it and nl (English fallback), shared by the Chromium footer template and the WeasyPrint footer
 - `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows (nested totals never double-count), and field `validation` adds Excel data validation (`{type: "list", values}` or `{type: "number", min?, max?}`); both disable the native fast path
 - Field `markdown: true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF: the text is escaped before the fixed tags are applied, and CSV/XLSX keep the plain text
 - `meta.style`: location-based styling for `header`, `title`, `subtitle` and `summary` (`color`, `background`, `bold`, `italic`) in HTML and XLSX, like Great Tables `tab_style`; the native XLSX fast path steps aside when it is set
