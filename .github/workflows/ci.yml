@@ -193,6 +193,9 @@ jobs:
       - name: Perf budgets
         run: timeout 300 python bench/bench.py --check
 
+      - name: Memory budgets
+        run: timeout 300 python bench/bench.py --memory-check
+
       - name: PDF/A and PDF/UA conformance (veraPDF)
         # Docker is available on ubuntu runners and Chromium is already
         # installed here; the script fails closed (--require).

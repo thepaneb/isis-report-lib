@@ -86,8 +86,9 @@ repo state.
   cells and Excel tables (xlsxwriter/openpyxl features not used yet).
 - **More chart kinds** - area, scatter, stacked and gauge; interactivity stays
   HTML-only because the PDF is static.
-- **Memory budget in CI** - `bench.py --memory` exists but runs locally; add
-  an RSS ceiling for the 100k path.
+- **Memory budget in CI** - **done (2026-12-15)**: `bench.py --memory-check`
+  enforces per-phase peak-heap budgets at 100k rows in the e2e job (a return
+  to random-access XLSX or a 2x HTML regression fails).
 - **Great Tables/Styler parity** - review rich tabular presentation features
   (table parts, per-cell styles) against Great Tables and pandas Styler.
 
