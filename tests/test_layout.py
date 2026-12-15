@@ -418,3 +418,23 @@ def test_value_domain_is_computed():
         {"v": {"label": "V", "cell_rules": [{"max": True, "background": "#ff0000"}]}},
     )
     assert layout["groups"]["header"][0]["value_domain"] == [1.0, 5.0, 3.0]
+
+
+@pytest.mark.parametrize(
+    ("spec", "message"),
+    [
+        ("nope", "must be an object"),
+        ({"type": "date"}, "expected list\\|number"),
+        ({"type": "list", "values": []}, "non-empty"),
+        ({"type": "list", "values": ["a,b"]}, "no commas"),
+        ({"type": "list", "values": ["a"], "bad": 1}, "keys"),
+        ({"type": "number"}, "needs min or max"),
+        ({"type": "number", "min": 5, "max": 1}, "min must be"),
+        ({"type": "number", "min": "x"}, "must be a number"),
+    ],
+)
+def test_invalid_validation_specs(spec, message):
+    from isis_report_lib.layout import build_report
+
+    with pytest.raises(ValueError, match=message):
+        build_report([{"v": 1}], {"v": {"label": "V", "validation": spec}})

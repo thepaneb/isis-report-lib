@@ -489,6 +489,7 @@ payload = {
 | `cell_rules` | field def | `[{operator(s), color\|background\|bold\|italic}]` → conditional cell style in HTML and XLSX; first matching rule wins, several operators combine with AND, operator-less rule is a catch-all default (e.g. `{"gte": 1000, "lt": 5000, "color": "#C00000"}`); column-relative keys `max`, `min` and `above_average` compare against the column domain |
 | `missing_text` / `substitutions` | field def | `missing_text` text shown for `None` (default: blank); `substitutions` `{raw: display}` map applied before formatting (`str(value)` fallback, `None` falls back to `missing_text`) — in HTML, XLSX and CSV |
 | `markdown` | field def | `true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF; the text is escaped first, and CSV/XLSX keep the plain text |
+| `validation` | field def | `{type: "list", values: [...]}` or `{type: "number", min?, max?}` adds Excel data validation to the column |
 | `empty_text` | flat detail list / `table` section / `meta` | message rendered instead of an empty table (`meta.empty_text` covers the whole report); exported as a note row/line in XLSX/CSV |
 | `footnote` | field def | `"text"` or `{"mark", "text"}` → superscript mark on the column label, notes listed per report/section (auto marks `*†‡§‖¶` then numbers); XLSX `Notes` sheet, CSV `# [mark]` lines |
 | `source_note` / `source` | `meta` / any section | provenance line under the report/section (`# [source]` in CSV, `Notes` sheet in XLSX) |
@@ -525,7 +526,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `agenerate_pdf(...)` | same, async |
 | `generate_many(payloads, max_concurrency=4, ..., limits?) -> list[bytes]` / `agenerate_many` | concurrent PDFs sharing the pool, results in input order (per-call `allowed_hosts`/`limits` supported) |
 | `generate_pdf_from_toon(text, ..., limits?, debug_dir?)` / `agenerate_pdf_from_toon` | PDF from `.toon` (same `allowed_hosts`/`limits`/`debug_dir` keywords) |
-| `generate_xlsx(payload, limits?, xlsx_options?) -> bytes` / `agenerate_xlsx` / `..._from_toon` | .xlsx workbook, no browser (needs `.[xlsx]` extra); `xlsx_options={"excel_table": True}` wraps data in Excel tables |
+| `generate_xlsx(payload, limits?, xlsx_options?) -> bytes` / `agenerate_xlsx` / `..._from_toon` | .xlsx workbook, no browser (needs `.[xlsx]` extra); `xlsx_options={"excel_table": True, "totals_formula": True}` adds Excel tables and live SUBTOTAL total rows |
 | `write_xlsx(payload, stream, limits?)` / `write_csv(payload, stream, ...)` | stream the XLSX/CSV to a file-like object instead of returning bytes/text |
 | `generate_csv(payload, delimiter=",", bom=False, limits?) -> str` / `agenerate_csv` / `..._from_toon` | CSV text, no browser (`bom=True` for Excel) |
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |

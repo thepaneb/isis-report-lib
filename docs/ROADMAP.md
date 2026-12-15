@@ -82,11 +82,9 @@ repo state.
   date and asserts alternating locales do not leak cached patterns.
 
 **Exploratory**
-- **Richer Excel output** - **in progress (2026-12-15)**: `xlsx_options` and
-  Excel tables (ListObjects with unique headers/names) are implemented in both
-  openpyxl writers. Remaining: merged title (the write-only path cannot merge
-  cells), formulas in total rows and per-field data validation (both need
-  further API design).
+- **Richer Excel output** - **done (2026-12-15)**: `xlsx_options` with Excel
+  tables and live `SUBTOTAL` total rows, plus per-field data validation
+  (`list`/`number`). Merged cells stay out: the write-only path cannot merge.
 - **More chart kinds** - **done (2026-12-15)**: `area`, `scatter`, `stacked`
   (multi-series) and `gauge` in the inline SVG builder, plus `area` in the
   native Excel chart.

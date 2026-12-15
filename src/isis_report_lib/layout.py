@@ -33,7 +33,9 @@ Report parameters (Phase 1 + running balances):
   ``cell_rules`` may use the column-relative keys ``max``, ``min`` and
   ``above_average`` (the domain is computed at build time). Field
   ``"markdown": true`` renders a safe Markdown subset in HTML (bold, italic,
-  code) while CSV/XLSX keep the plain text.
+  code) while CSV/XLSX keep the plain text. Field ``"validation"`` adds Excel
+  data validation (``{type: "list", values: [...]}`` or
+  ``{type: "number", min?, max?}``).
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
@@ -89,10 +91,18 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(field_def["data_bar"], bool):
             raise ValueError(f"Invalid data_bar for field {name!r} (must be true/false): {field_def['data_bar']!r}")
         out["data_bar"] = field_def["data_bar"]
+    if field_def.get("aggregate"):
+        if field_def["aggregate"] not in AGGREGATIONS:
+            raise ValueError(f"Invalid aggregate for field {name!r} (expected one of {AGGREGATIONS}): {field_def['aggregate']!r}")
+        out["aggregate"] = field_def["aggregate"]
     if "markdown" in field_def:
         if not isinstance(field_def["markdown"], bool):
             raise ValueError(f"Invalid markdown for field {name!r} (must be true/false): {field_def['markdown']!r}")
         out["markdown"] = field_def["markdown"]
+    if "validation" in field_def:
+        from isis_report_lib.formatting import normalize_validation
+
+        out["validation"] = normalize_validation(field_def["validation"], f"field {name!r} validation")
     return out
 
 

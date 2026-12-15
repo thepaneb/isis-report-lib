@@ -24,7 +24,7 @@ class XlsxOptions(TypedDict, total=False):
     excel_table: bool
 
 
-_XLSX_OPTION_KEYS = {"excel_table"}
+_XLSX_OPTION_KEYS = {"excel_table", "totals_formula"}
 
 
 def _normalize_xlsx_options(options: dict[str, Any] | None) -> dict[str, Any]:
@@ -37,8 +37,9 @@ def _normalize_xlsx_options(options: dict[str, Any] | None) -> dict[str, Any]:
     unknown = set(options) - _XLSX_OPTION_KEYS
     if unknown:
         raise ExportError(f"Unsupported XLSX options: {', '.join(sorted(unknown))}")
-    if "excel_table" in options and not isinstance(options["excel_table"], bool):
-        raise ExportError("XLSX excel_table must be a boolean")
+    for key in _XLSX_OPTION_KEYS:
+        if key in options and not isinstance(options[key], bool):
+            raise ExportError(f"XLSX {key} must be a boolean")
     return dict(options)
 
 
@@ -67,6 +68,62 @@ def _table_name(base: str, used: set[str]) -> str:
         index += 1
     used.add(name.lower())
     return name
+
+
+_SUBTOTAL_CODES = {"sum": 109, "avg": 101, "count": 103, "min": 105, "max": 104}
+
+
+def _subtotal_formula(column: Column, col_index: int, header_row: int, total_pos: int) -> str | None:
+    """Live SUBTOTAL formula for a total row (None when unsupported).
+
+    The range starts at the first data row; Excel's SUBTOTAL ignores the
+    nested SUBTOTAL results, so group totals never double-count.
+    """
+    from openpyxl.utils import get_column_letter
+
+    aggregate = (column.field or {}).get("aggregate")
+    code = _SUBTOTAL_CODES.get(aggregate) if aggregate else None
+    if code is None or total_pos < 1:
+        return None
+    letter = get_column_letter(col_index + 1)
+    first = header_row + 1
+    last = header_row + total_pos
+    if last < first:
+        return None
+    return f"=SUBTOTAL({code},{letter}{first}:{letter}{last})"
+
+
+def _native_unsupported(tables: list[Table], options: dict[str, Any]) -> bool:
+    """True when an option or field feature is not covered by the native core."""
+    if options.get("excel_table") or options.get("totals_formula"):
+        return True
+    return any(column.field.get("validation") for table in tables for column in table.columns)
+
+
+def _add_validation(ws: Any, header_row: int, column: Column, col_index: int, rows: int) -> None:
+    """Apply a field's ``validation`` spec to its data cells."""
+    spec = (column.field or {}).get("validation")
+    if not spec or rows < 1:
+        return
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    if spec["type"] == "list":
+        validation = DataValidation(type="list", formula1='"' + ",".join(spec["values"]) + '"', allow_blank=True)
+    else:
+        low, high = spec.get("min"), spec.get("max")
+        if low is not None and high is not None:
+            validation = DataValidation(type="decimal", operator="between", formula1=str(low), formula2=str(high), allow_blank=True)
+        elif low is not None:
+            validation = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1=str(low), allow_blank=True)
+        else:
+            validation = DataValidation(type="decimal", operator="lessThanOrEqual", formula1=str(high), allow_blank=True)
+    letter = get_column_letter(col_index + 1)
+    validation.add(f"{letter}{header_row + 1}:{letter}{header_row + rows}")
+    if hasattr(ws, "add_data_validation"):
+        ws.add_data_validation(validation)
+    else:  # write-only worksheet: append to the validation list directly
+        ws.data_validations.append(validation)
 
 
 def _add_excel_table(ws: Any, header_row: int, headers: list[str], rows: int, name: str) -> None:
@@ -303,7 +360,7 @@ def write_workbook(
     xlsx_options = _normalize_xlsx_options(options)
 
     native = _native_xlsx()
-    if native is not None and not xlsx_options.get("excel_table"):
+    if native is not None and not _native_unsupported(tables, xlsx_options):
         native_bytes = _native_workbook(native, tables, summaries, meta or {})
         if native_bytes is not None:
             stream.write(native_bytes)
@@ -474,10 +531,16 @@ def _write_only(
                 number_format = formats[index]
                 if number_format and isinstance(value, (int, float)):
                     cell.number_format = number_format
+                if is_total and options.get("totals_formula"):
+                    formula = _subtotal_formula(column, index, header_row, pos)
+                    if formula:
+                        cell.value = formula
                 cell.alignment = wrap
                 cells.append(cell)
             ws.append(cells)
         _apply_data_bars(ws, header_row, table)
+        for index, column in enumerate(table.columns):
+            _add_validation(ws, header_row, column, index, len(table.rows))
         if use_table:
             _add_excel_table(ws, header_row, headers, len(table.rows), _table_name(table.key, table_names))
 
@@ -640,12 +703,18 @@ def _write_random_access(
                 number_format = _number_format(column.mask, currency_symbol)
                 if number_format and isinstance(value, (int, float)):
                     cell.number_format = number_format
+                if is_total and options.get("totals_formula"):
+                    formula = _subtotal_formula(column, col - 1, header_row, pos)
+                    if formula:
+                        cell.value = formula
                 cell.alignment = wrap
                 widths[col - 1] = max(widths[col - 1], len(str(value if value is not None else "")))
         for col, width in enumerate(widths, start=1):
             ws.column_dimensions[ws.cell(row=header_row, column=col).column_letter].width = min(max(width + 2, 10), 50)
         _apply_data_bars(ws, header_row, table)
         _add_native_chart(ws, header_row, table)
+        for index, column in enumerate(table.columns):
+            _add_validation(ws, header_row, column, index, len(table.rows))
         if use_table:
             _add_excel_table(ws, header_row, headers, len(table.rows), _table_name(table.key, table_names))
 
