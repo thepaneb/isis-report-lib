@@ -960,5 +960,5 @@ def test_render_html_spanner_row():
         }
     )
     assert '<tr class="spanners">' in html
-    assert '<th colspan="2">Amounts</th>' in html
-    assert "<th></th>" in html
+    assert '<th colspan="2" scope="colgroup">Amounts</th>' in html
+    assert '<th aria-hidden="true"></th>' in html

@@ -26,7 +26,7 @@
             {% if layout | map(attribute='spanner', default='') | select | list %}
             <tr class="spanners">
                 {% for field in layout %}
-                    {% if field.spanner_span %}<th colspan="{{ field.spanner_span }}">{{ field.spanner }}</th>{% elif not field.spanner_continue %}<th></th>{% endif %}
+                    {% if field.spanner_span %}<th colspan="{{ field.spanner_span }}" scope="colgroup">{{ field.spanner }}</th>{% elif not field.spanner_continue %}<th aria-hidden="true"></th>{% endif %}
                 {% endfor %}
             </tr>
             {% endif %}

@@ -151,8 +151,10 @@ fronts that are still open or new.
 - **Split `xlsx.py` (692 lines) and `layout.py` (594)** next.
 
 **Accessibility**
-- **Audit the generated HTML** (WCAG: scope, captions, landmarks, contrast)
-  and add an automated check (axe/pa11y) to CI; PDF/UA is already covered.
+- **Audit the generated HTML** - **partially done (2026-12-15)**: chart SVGs
+  have accessible names, spanner headers use `colgroup` scope, and a
+  structural test checks lang/title/main, alt text, header scopes and heading
+  order. A real axe/pa11y run and a contrast review remain. PDF/UA is covered.
 
 **Quality and security**
 - **Broaden mutation testing** beyond the sanitizer smoke (media, signing,
