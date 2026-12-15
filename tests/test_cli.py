@@ -549,3 +549,18 @@ def test_cli_inspect_reports_security(tmp_path, monkeypatch, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["security"]["encryption"] == "AES-256"
     assert report["security"]["permissions"]["copy"] is False
+
+
+def test_generate_markdown_output(tmp_path):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.md"
+    assert main(["generate", str(src), "-o", str(dst)]) == 0
+    text = dst.read_text(encoding="utf-8")
+    assert text.startswith("# Order")
+    assert "| Product |" in text
+
+
+def test_generate_markdown_from_toon(tmp_path):
+    from isis_report_lib import generate_markdown_from_toon
+
+    assert generate_markdown_from_toon(TOON).startswith("# Order")

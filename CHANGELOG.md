@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Markdown output: `generate_markdown`/`generate_markdown_from_toon` (and `exporting.render_markdown`) render the report as GitHub-flavored Markdown tables; the CLI accepts `--format markdown` or a `.md` output
 - HTML accessibility: chart SVGs carry an `aria-label`, spanner header cells use `scope="colgroup"` (empty spacers are `aria-hidden`), and a structural test checks `lang`/`title`/`main`, image alt text, header scopes and heading order in CI
 - Column spanners: field `spanner: "Group"` renders a multi-level header (grouped columns) in HTML/PDF and merged header cells in XLSX (which then uses the random-access writer)
 - Multilingual PDF footer labels: pt, en, es, fr, de, it and nl (English fallback), shared by the Chromium footer template and the WeasyPrint footer

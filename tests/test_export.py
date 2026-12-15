@@ -996,3 +996,19 @@ def test_xlsx_spanner_row_is_merged(monkeypatch):
     assert "A2:B2" in [str(rng) for rng in sheet.merged_cells.ranges]
     assert sheet["A2"].value == "Amounts"
     assert sheet["A3"].value == "Qty"
+
+
+def test_render_markdown_tables_and_summary():
+    from isis_report_lib.exporting import render_markdown
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    tables[0].rows[0]["company"] = "ACME | Ltd"
+    text = render_markdown(tables, summaries, {"title": "T", "sub_title": "S", "source_note": "Source"})
+    assert text.startswith("# T\n")
+    assert "_S_" in text
+    assert "> Source" in text
+    assert f"## {tables[0].key}" in text
+    assert "| --- |" in text
+    assert "ACME \\| Ltd" in text
+    assert "## Summary" in text

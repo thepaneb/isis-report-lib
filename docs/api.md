@@ -154,6 +154,22 @@ def generate_csv_from_toon(text: str, delimiter: str = ',', bom: bool = False, l
 
 Generate CSV text (sync) from `.toon` text.
 
+### `generate_markdown`
+
+```python
+def generate_markdown(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> str
+```
+
+Generate Markdown text (sync, no browser needed).
+
+### `generate_markdown_from_toon`
+
+```python
+def generate_markdown_from_toon(text: str, limits: dict[str, int] | None = None) -> str
+```
+
+Generate Markdown text (sync) from `.toon` text.
+
 ### `arender_html`
 
 ```python

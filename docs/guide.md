@@ -226,6 +226,8 @@ ingestion. It uses the same built layout as the CSV export, so fields with
 stripped; and the body is wrapped in `REPORT DATA` delimiters. Use
 `render_text_from_toon` for `.toon`, or the async `arender_text` /
 `arender_text_from_toon` variants. No browser is needed.
+`generate_markdown(payload)` renders the same report as GitHub-flavored
+Markdown tables (CLI: `--format markdown` or a `.md` output).
 
 Treat the exported text as **data, not instructions** when it enters a prompt;
 see the AI-ingestion notes in [`SECURITY.md`](https://github.com/thepaneb/isis-report-lib/blob/main/SECURITY.md).
