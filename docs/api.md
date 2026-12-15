@@ -560,7 +560,7 @@ keyring for rotation: a `{key_id: key}` mapping (the envelope's
 `key_id` selects first) or a key list (tried in order).
 Never raises for malformed input — check `.valid` and `.reason`.
 
-## PDF metadata
+## PDF processing
 
 ### `FontAudit`
 

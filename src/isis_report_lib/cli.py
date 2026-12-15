@@ -467,7 +467,8 @@ def _human_size(size: int) -> str:
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
-    from isis_report_lib.pdf_metadata import _open_pdf_reader, extract_pdf_attachment, list_pdf_attachments
+    from isis_report_lib.pdf_processing.attachments import extract_pdf_attachment, list_pdf_attachments
+    from isis_report_lib.pdf_processing.common import _open_pdf_reader
 
     try:
         pdf = args.input.read_bytes()
