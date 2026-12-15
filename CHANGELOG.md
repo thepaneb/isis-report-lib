@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `bench.py --memory-check`: per-phase peak-heap budgets at 100k rows (`bench_budgets.json` `memory`) run in the e2e job, catching XLSX/HTML memory regressions
 - Locale matrix tests: golden int/float/percent/currency/date strings for pt-BR, en-US, en-IN, de-DE, fr-FR, ja-JP and ar-SA, plus a cache-isolation test
 - Typed errors: `isis_report_lib.errors` with `ReportError` (subclass of `ValueError`) and specific classes (`PayloadError`, `QuotaExceededError`, `FormattingError`, `TemplateError`, ...), applied to payload/quota, locale and template failures
 - `PdfOptions` TypedDict documenting every `pdf_options` key for editors and type checkers

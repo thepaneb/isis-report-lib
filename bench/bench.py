@@ -9,6 +9,8 @@ Usage:
   overhead; the numbers are for memory, not latency).
 - ``python bench/bench.py --check`` runs the fixed ``bench_budgets.json``
   workload and fails when a median exceeds its smoke-level budget (CI perf gate).
+- ``python bench/bench.py --memory-check`` runs the memory workload and fails
+  when a phase's peak Python heap exceeds its budget (CI memory gate).
 
 The phase table is diagnostic only; ``--check`` budgets are unchanged.
 """
@@ -173,10 +175,13 @@ def main() -> int:
     parser.add_argument("--memory", action="store_true", help="print peak heap/RSS per phase instead of timings")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--check", action="store_true", help="fail when a median exceeds bench_budgets.json")
+    parser.add_argument("--memory-check", action="store_true", help="fail when a phase exceeds its memory budget")
     args = parser.parse_args()
 
     if args.check:
         return check_budgets()
+    if args.memory_check:
+        return check_memory_budgets()
 
     payload = make_payload(args.orders, args.rows // max(args.orders, 1))
     detail_rows = sum(len(o["items"]) for o in payload["data"][0]["orders"])
@@ -219,6 +224,34 @@ def check_budgets() -> int:
         print("budget exceeded:\n- " + "\n- ".join(failures))
         return 1
     print("all perf budgets met")
+    return 0
+
+
+def check_memory_budgets() -> int:
+    """Run the fixed memory workload; return 1 listing every overrun."""
+    config = json.loads(Path(__file__).parent.joinpath("bench_budgets.json").read_text(encoding="utf-8"))
+    memory = config.get("memory")
+    if not memory:
+        print("no memory budgets configured")
+        return 0
+    cfg_args = memory["args"]
+    payload = make_payload(cfg_args["orders"], cfg_args["rows"] // max(cfg_args["orders"], 1))
+    print(f"memory workload: {cfg_args['rows']} detail rows")
+    failures = []
+    for name, fn in phase_functions(payload).items():
+        budget = memory["budgets"].get(name)
+        if budget is None:
+            continue
+        heap, rss = measure_memory(fn)
+        status = "OK " if heap <= budget else "OVER"
+        rss_text = f", rss {rss:6.1f} MiB" if rss is not None else ""
+        print(f"{name:13} {heap:8.1f} MiB / budget {budget:6.1f} MiB  [{status}]{rss_text}")
+        if heap > budget:
+            failures.append(f"{name}: {heap:.1f} MiB > budget {budget:.1f} MiB")
+    if failures:
+        print("memory budget exceeded:\n- " + "\n- ".join(failures))
+        return 1
+    print("all memory budgets met")
     return 0
 
 
