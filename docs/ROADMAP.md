@@ -70,8 +70,10 @@ repo state.
   with `ValueError`-compatible subclasses, applied to payload/quota,
   formatting and template errors; the remaining `ValueError` sites can
   migrate incrementally.
-- **Complete the PT-BR docs** - api, comparison, contributing, security,
-  support, ASVS, STANDARDS and ROADMAP are still English-only.
+- **Complete the PT-BR docs** - **partially done (2026-12-15)**: comparison,
+  security and support are translated and linked from the PT-BR navigation.
+  The generated API reference and the internal docs (ASVS, STANDARDS, ROADMAP,
+  contributing) remain English-only.
 - **Refresh the comparison page** - last reviewed in November 2026; it does
   not mention PDF/A + PDF/UA + encryption or the native XLSX core.
 - **Locale matrix tests** - cover the locale matrix the Rust port keeps

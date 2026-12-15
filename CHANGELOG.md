@@ -17,12 +17,13 @@ release last.
 - PDF/A-1a/2a/2u/3a/3u: `pdf_a` now accepts the full PDF/A profile set (`1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f`); `a` levels add the tagged/Unicode marker on top of the existing structure and `u` levels the Unicode conformance, all validated with veraPDF in CI
 - PDF/A-1b: `pdf_a="1b"` writes PDF 1.4, the sRGB output intent and `pdfaid:part=1` XMP, adds CIDSet streams for the Type0 font subsets (used CIDs from page/form content plus the `/W` array) and drops the Info dictionary so it never diverges from XMP; it rejects attachments and PDF/UA-1
 - Attachment reading: `list_pdf_attachments(pdf, password=...)` and `extract_pdf_attachment(pdf, name, password=...)` read embedded files from the `EmbeddedFiles` name tree and catalog `/AF` (deduped, 1024-file / 64 MiB limits); the CLI gains `isis-report inspect [--json] [--extract NAME -o OUT] [--password-env VAR]`
-- CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-2b/3b/4/4e/4f and PDF/UA-1 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job
+- CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f and PDF/UA-1/2 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job
 - Fuzz target for the PDF post-processing options (`fuzz/fuzz_pdf_metadata.py`): metadata, PDF/A, attachments and encryption must return PDF bytes or `ValueError`, never an internal exception
 - PDF/UA-2 markers and structure repairs: `pdf_options={"pdf_ua2": True}` writes `pdfuaid:part=2`/`rev=2024` on PDF 2.0 and repairs Chromium's structure tree (PDF 2.0 namespace, content-item wrapping, `NonStruct` flattening, table-row padding, `/P` entries, figure `/Alt`, structure destinations); it combines with PDF/A-4 and is validated with veraPDF `ua2`
 ### Changed
 - Internal: `pdf_metadata.py` was split into the `pdf_processing` package (`common`, `metadata`, `compliance`, `encryption`, `attachments`, `fonts`, `postprocess`); the public API and the `isis_report_lib.pdf_metadata` import path are unchanged
 - Internal: `export.py` was split into the `exporting` package (`tables`, `values`, `csv`, `xlsx`) and `Column`/`Table` moved to `models.py`; the public API and the `isis_report_lib.export` import path are unchanged
+- PT-BR docs: the comparison, security and support pages are translated and linked from the PT-BR navigation
 
 ## [1.1.0] - 2026-12-10
 ### Added
