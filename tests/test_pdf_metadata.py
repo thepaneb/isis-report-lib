@@ -1069,3 +1069,38 @@ def test_inspect_pdf_security_encrypted():
     assert info.encrypt_metadata is True
     assert info.permissions["copy"] is False
     assert info.permissions["print"] is True
+
+
+def test_encryption_algorithm_variants():
+    from pypdf.generic import DictionaryObject, NameObject, NumberObject
+
+    from isis_report_lib.pdf_processing.encryption import _encryption_algorithm
+
+    assert _encryption_algorithm(DictionaryObject({NameObject("/V"): NumberObject(1)})) == "RC4-40"
+    assert _encryption_algorithm(DictionaryObject({NameObject("/V"): NumberObject(2)})) == "RC4"
+    filters = DictionaryObject({NameObject("/StdCF"): DictionaryObject({NameObject("/CFM"): NameObject("/AESV2")})})
+    encrypt = DictionaryObject({NameObject("/V"): NumberObject(4), NameObject("/CF"): filters, NameObject("/StmF"): NameObject("/StdCF")})
+    assert _encryption_algorithm(encrypt) == "AES-128"
+    filters[NameObject("/StdCF")][NameObject("/CFM")] = NameObject("/V2")
+    assert _encryption_algorithm(encrypt) == "RC4"
+    filters[NameObject("/StdCF")][NameObject("/CFM")] = NameObject("/Other")
+    assert _encryption_algorithm(encrypt) == "unknown"
+    encrypt[NameObject("/StmF")] = NameObject("/Identity")
+    assert _encryption_algorithm(encrypt) == "unknown"
+    assert _encryption_algorithm(DictionaryObject({NameObject("/V"): NumberObject(9)})) == "unknown"
+
+
+def test_inspect_pdf_security_rc4():
+    from pypdf import PdfWriter
+
+    from isis_report_lib.pdf_metadata import inspect_pdf_security
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    writer.encrypt("u", "o")
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    info = inspect_pdf_security(buffer.getvalue(), password="u")  # noqa: S106
+    assert info.encryption == "RC4"
+    assert info.version == 2
+    assert info.permissions
