@@ -63,11 +63,13 @@ repo state.
   (XLSX 118.8 s → 12.3 s, 6.5 GiB → 0.59 GiB RSS) in the guide/site.
 
 **Medium**
-- **Typed options API** - validated TypedDict/dataclasses for the options now
-  passed as free-form dicts (`pdf_options`, CSV/text/XLSX), mirroring the Rust
-  `RenderOptions`/`CsvOptions`/`XlsxOptions`/`TextOptions` builders.
-- **Exception hierarchy** - an `errors` module with `ValueError`-compatible
-  subclasses so callers can catch specific failures.
+- **Typed options API** - **partially done (2026-12-15)**: `PdfOptions`
+  TypedDict documents every `pdf_options` key; the CSV/text/XLSX surfaces are
+  keyword arguments already.
+- **Exception hierarchy** - **done (2026-12-15)**: `isis_report_lib.errors`
+  with `ValueError`-compatible subclasses, applied to payload/quota,
+  formatting and template errors; the remaining `ValueError` sites can
+  migrate incrementally.
 - **Complete the PT-BR docs** - api, comparison, contributing, security,
   support, ASVS, STANDARDS and ROADMAP are still English-only.
 - **Refresh the comparison page** - last reviewed in November 2026; it does

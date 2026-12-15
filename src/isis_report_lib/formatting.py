@@ -20,6 +20,8 @@ from babel.numbers import (
     parse_pattern,
 )
 
+from isis_report_lib.errors import FormattingError
+
 DEFAULT_LOCALE = "pt-BR"
 
 _INT_PATTERN = "#,##0"
@@ -52,7 +54,7 @@ def normalize_locale(locale: str) -> str:
     try:
         Locale.parse(norm)
     except (UnknownLocaleError, ValueError) as e:
-        raise ValueError(f"Unknown locale: {locale!r}") from e
+        raise FormattingError(f"Unknown locale: {locale!r}") from e
     return norm
 
 
@@ -64,7 +66,7 @@ def default_currency(normalized_locale: str) -> str:
         codes = get_territory_currencies(territory) if territory else []
         return codes[0] if codes else "USD"
     except UnknownLocaleError as e:
-        raise ValueError(f"Unknown locale: {normalized_locale!r}") from e
+        raise FormattingError(f"Unknown locale: {normalized_locale!r}") from e
 
 
 def field_text(value: Any, field: dict[str, Any] | None) -> str | None:

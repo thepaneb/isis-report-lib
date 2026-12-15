@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, final
 
+from isis_report_lib.errors import PayloadError, QuotaExceededError
 from isis_report_lib.logging_utils import get_logger, log_value
 
 logger = get_logger()
@@ -117,11 +118,11 @@ def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> No
         except RecursionError as e:
             raise ValueError("Payload is nested too deeply to measure its size") from e
         if size > max_bytes:
-            raise ValueError(f"Payload is {size} bytes, exceeding the max_bytes limit ({max_bytes})")
+            raise QuotaExceededError(f"Payload is {size} bytes, exceeding the max_bytes limit ({max_bytes})")
     if max_rows is not None:
         total = _count_payload_records(payload)
         if total > max_rows:
-            raise ValueError(f"Payload has {total} data records, exceeding the max_rows limit ({max_rows})")
+            raise QuotaExceededError(f"Payload has {total} data records, exceeding the max_rows limit ({max_rows})")
 
 
 def _validate_payload_shape(payload: Any) -> None:
@@ -135,7 +136,7 @@ def _validate_payload_shape(payload: Any) -> None:
     from isis_report_lib.models import ReportPayload
 
     if not isinstance(payload, dict):
-        raise ValueError(f"Invalid payload (must be an object): {type(payload).__name__}")
+        raise PayloadError(f"Invalid payload (must be an object): {type(payload).__name__}")
     try:
         ReportPayload.model_validate(payload)
     except ValidationError as e:
@@ -144,7 +145,7 @@ def _validate_payload_shape(payload: Any) -> None:
         )
         more = f" (+{e.error_count() - 3} more)" if e.error_count() > 3 else ""
         problems = "problem" if e.error_count() == 1 else "problems"
-        raise ValueError(f"Invalid payload ({e.error_count()} {problems}): {log_value(details, max_length=800)}{more}") from None
+        raise PayloadError(f"Invalid payload ({e.error_count()} {problems}): {log_value(details, max_length=800)}{more}") from None
 
 
 def prepare_report(payload: dict[str, Any], limits: dict[str, int] | None = None) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:

@@ -16,7 +16,7 @@ import os
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 from urllib.parse import urlsplit
 
 from isis_report_lib.logging_utils import get_logger, log_value
@@ -112,6 +112,40 @@ def default_footer(printed_at: str | None = None, locale: str = "pt-BR") -> str:
 
 DEFAULT_FOOTER = default_footer()
 DEFAULT_MARGIN = {"top": ".15in", "bottom": ".4in", "left": ".15in", "right": ".15in"}
+
+
+class PdfOptions(TypedDict, total=False):
+    """Keyword options accepted by ``pdf_options`` (see :func:`get_pdf_from_html`).
+
+    Every key is optional; unsupported or conflicting combinations raise
+    ``ValueError`` (``PdfOptionError``).
+    """
+
+    # page geometry
+    format: str
+    landscape: bool
+    margin: dict[str, str] | str
+    width: float | str
+    height: float | str
+    scale: float
+    page_ranges: str
+    prefer_css_page_size: bool
+    # content and rendering
+    print_background: bool
+    display_header_footer: bool
+    header_template: str
+    footer_template: str
+    timeout: float
+    backend: str
+    # PDF features (Chromium backend)
+    outline: bool
+    tagged: bool
+    pdf_ua: bool
+    pdf_ua2: bool
+    pdf_a: str
+    attachments: list[dict[str, Any]]
+    encryption: dict[str, Any]
+    metadata: dict[str, str]
 
 
 def validate_allowed_hosts(allowed_hosts: list[str] | tuple[str, ...] | None) -> list[str] | None:
