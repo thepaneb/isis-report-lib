@@ -408,3 +408,13 @@ def test_data_bar_domain_skipped_without_numbers():
 
     _dataset, layout = build_report([{"v": "x"}], {"v": {"label": "V", "data_bar": True}})
     assert "data_domain" not in layout["groups"]["header"][0]
+
+
+def test_value_domain_is_computed():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report(
+        [{"v": 1}, {"v": 5}, {"v": 3}],
+        {"v": {"label": "V", "cell_rules": [{"max": True, "background": "#ff0000"}]}},
+    )
+    assert layout["groups"]["header"][0]["value_domain"] == [1.0, 5.0, 3.0]

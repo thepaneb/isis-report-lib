@@ -30,6 +30,8 @@ Report parameters (Phase 1 + running balances):
   fill by value (column domain computed at build time; explicit
   ``cell_rules`` backgrounds win). Field ``"data_bar": true`` adds in-cell
   bars to the HTML/PDF and native Excel data bars to the XLSX column.
+  ``cell_rules`` may use the column-relative keys ``max``, ``min`` and
+  ``above_average`` (the domain is computed at build time).
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
@@ -178,20 +180,32 @@ def color_domain(values: list[Any]) -> list[float] | None:
     return [min(numbers), max(numbers)]
 
 
+_RELATIVE_RULE_KEYS = ("max", "min", "above_average")
+
+
+def _has_relative_rule(rules: Any) -> bool:
+    """True when a cell_rules list uses column-relative keys."""
+    return isinstance(rules, list) and any(isinstance(rule, dict) and any(key in rule for key in _RELATIVE_RULE_KEYS) for rule in rules)
+
+
 def _apply_color_domains(fields: list[dict[str, Any]], rows: list[dict[str, Any]]) -> None:
-    """Attach each ``color_scale``/``data_bar`` field's domain from sibling rows."""
+    """Attach each ``color_scale``/``data_bar``/relative-rule field's domain from sibling rows."""
     for f in fields:
         if not isinstance(f, dict):
             continue
-        if "color_scale" not in f and f.get("data_bar") is not True:
+        if "color_scale" not in f and f.get("data_bar") is not True and not _has_relative_rule(f.get("cell_rules")):
             continue
-        domain = color_domain([r.get(f["name"]) for r in rows if isinstance(r, dict)])
+        values = [r.get(f["name"]) for r in rows if isinstance(r, dict)]
+        domain = color_domain(values)
         if domain is None:
             continue
         if "color_scale" in f:
             f["color_domain"] = domain
         if f.get("data_bar") is True:
             f["data_domain"] = domain
+        if _has_relative_rule(f.get("cell_rules")):
+            numbers = [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            f["value_domain"] = [domain[0], domain[1], sum(numbers) / len(numbers)]
 
 
 def convert_layout(layout_raw: dict[str, Any]) -> dict[str, Any]:

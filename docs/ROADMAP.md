@@ -94,8 +94,9 @@ repo state.
   enforces per-phase peak-heap budgets at 100k rows in the e2e job (a return
   to random-access XLSX or a 2x HTML regression fails).
 - **Great Tables/Styler parity** - **in progress (2026-12-15)**: in-cell data
-  bars now render in HTML/PDF (the XLSX already had native bars), matching
-  Styler's `.bar`; review of table-part styling and markdown cells remains.
+  bars render in HTML/PDF and column-relative `cell_rules`
+  (`max`/`min`/`above_average`) match Styler's highlight helpers; review of
+  table-part styling and markdown cells remains.
 
 ### Architecture debt (2026-12-15)
 

@@ -103,7 +103,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `generate_xlsx(payload, xlsx_options={"excel_table": True})` wraps each data table in an Excel table (ListObject with its own filter and structured reference); it disables the native fast path.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adds group footers, detail `tfoot` and a grand summary.
 - `$print_when` keeps only matching rows; `$order_by` sorts them (nulls last).
-- `visible` / `visible_when` hide columns; `cell_rules` tint cells by value (first match wins).
+- `visible` / `visible_when` hide columns; `cell_rules` tint cells by value (first match wins) and support column-relative `max`/`min`/`above_average`.
 - `missing_text` names `None` explicitly; `substitutions` map raw values before formatting.
 - `footnote` (`"text"` or `{"mark", "text"}`) annotates a column label; notes render per report/section, in the XLSX `Notes` sheet and as CSV `# [mark]` lines.
 - `color_scale: {min, max}` gradients and `data_bar: true` in-cell bars (HTML/PDF) and native Excel bars (XLSX) visualize magnitude; `meta.summary_side` moves the grand summary.
