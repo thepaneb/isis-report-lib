@@ -873,16 +873,23 @@ def test_xlsx_header_style_from_meta(monkeypatch):
         *collect_tables(
             *prepare_report(
                 {
-                    "meta": {"title": "T", "style": {"header": {"background": "#123456", "color": "#00ff00"}}},
+                    "meta": {
+                        "title": "T",
+                        "style": {"header": {"background": "#123456", "color": "#00ff00"}, "title": {"color": "#123456", "italic": True}},
+                    },
                     "layout": {"v": {"label": "V", "format_mask": "int"}},
                     "data": [{"v": 1}],
                 }
             )[:2]
         ),
-        {"title": "T", "style": {"header": {"background": "#123456", "color": "#00ff00"}}},
+        {"title": "T", "style": {"header": {"background": "#123456", "color": "#00ff00"}, "title": {"color": "#123456", "italic": True}}},
     )
     sheet = load_workbook(io.BytesIO(data)).active
     header = sheet.cell(row=2, column=1)
     assert header.value == "V"
     assert header.fill.fgColor.rgb == "FF123456"
     assert header.font.color.rgb == "FF00ff00"
+    title = sheet.cell(row=1, column=1)
+    assert title.value == "T"
+    assert title.font.color.rgb == "FF123456"
+    assert title.font.i is True
