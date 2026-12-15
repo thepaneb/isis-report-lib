@@ -336,3 +336,14 @@ def test_cell_style_rejects_unknown_rule_keys():
 
     with pytest.raises(ValueError, match="Invalid cell rule keys"):
         cell_style_dict(1, {"cell_rules": [{"median": True}]})
+
+
+def test_normalize_part_styles_variants():
+    from isis_report_lib.formatting import normalize_part_styles, part_style
+
+    assert normalize_part_styles(None) == {}
+    assert normalize_part_styles({"header": None}) == {}
+    assert normalize_part_styles({"title": {"bold": True}}) == {"title": {"bold": True}}
+    assert part_style({"title": {"bold": True, "italic": True}}, "title") == "font-weight:bold;font-style:italic"
+    assert part_style(None, "header") == ""
+    assert part_style({"header": {}}, "header") == ""
