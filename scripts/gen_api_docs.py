@@ -32,6 +32,8 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Signing", "isis_report_lib.signing"),
     ("PDF processing", "isis_report_lib.pdf_processing"),
     ("PDF options", "isis_report_lib.pdf"),
+    ("Rendering options", "isis_report_lib.rendering"),
+    ("Text options", "isis_report_lib.text"),
     ("Errors", "isis_report_lib.errors"),
     ("Service", "isis_report_lib.service"),
     ("`.toon` parser", "isis_report_lib.toon"),

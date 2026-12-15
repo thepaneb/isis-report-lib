@@ -13,7 +13,7 @@ literal values (email clients such as Outlook largely ignore ``var()``).
 import re
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
@@ -153,3 +153,15 @@ def _inline_css(html: str) -> str:
         raise ImportError("Inline CSS requires the 'email' extra: pip install isis-report-lib[email]") from e
     no_links = re.sub(r"<link\b[^>]*>", "", html, flags=re.IGNORECASE)
     return css_inline.inline(_resolve_css_vars(no_links))
+
+
+class RenderOptions(TypedDict, total=False):
+    """Options for the HTML render (``render_html(payload, **options)``).
+
+    ``template_dir``/``template_name`` select a template and ``inline_css``
+    produces email-friendly HTML.
+    """
+
+    template_dir: str
+    template_name: str
+    inline_css: bool
