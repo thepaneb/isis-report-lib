@@ -59,8 +59,9 @@ repo state.
 - **Richer `inspect`** - **done (2026-12-15)**: reports the cipher,
   encryption version/revision, key length, metadata encryption and permission
   bits (`PdfSecurityInfo`), matching the Rust port.
-- **Document the core numbers** - the `[core]` extra and the 1M-row results
-  (XLSX 118.8 s → 12.3 s, 6.5 GiB → 0.59 GiB RSS) in the guide/site.
+- **Document the core numbers** - **done (2026-12-15)**: the guide (EN/PT) has a
+  "Native XLSX core" section with the `[core]` extra and the 100k/1M results
+  (10.13 s → 1.29 s; 118.8 s → 12.3 s; 6.5 GiB → 0.59 GiB RSS).
 
 **Medium**
 - **Typed options API** - **partially done (2026-12-15)**: `PdfOptions`
