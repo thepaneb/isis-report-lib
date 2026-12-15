@@ -47,9 +47,11 @@ repo state.
 - **PDF/A "a" and "u" profiles** (`1a/2a/2u/3a/3u`) - **done (2026-12-15)**:
   `pdf_a` accepts the full eleven-profile set and every profile passes
   veraPDF in CI, matching the Rust port.
-- **Incremental I/O** - `write_csv`/`write_workbook` to file-like objects and
-  inputs from readers with early limits (the Rust port has both). At 1M rows
-  the HTML export peaks around 1 GiB.
+- **Incremental I/O** - **partially done (2026-12-15)**: `write_csv`/
+  `write_workbook` stream to file-like objects (`write_csv` peaks at 0.3 MiB
+  vs 52 MiB for the full string at 1M rows) and the input builders already
+  accept readers. Still open: a write-only XLSX mode (openpyxl holds the whole
+  workbook) and streaming HTML.
 - **Richer `inspect`** - report the encryption version/revision, key length,
   metadata encryption and permission bits (`PdfSecurityInfo` in the Rust
   port); today it only says whether the file is encrypted.

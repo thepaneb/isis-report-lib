@@ -273,6 +273,47 @@ def generate_csv(
     return _run(agenerate_csv(payload, delimiter, bom, limits))
 
 
+def write_csv(
+    payload: dict[str, Any] | ReportPayload,
+    stream: Any,
+    delimiter: str = ",",
+    bom: bool = False,
+    limits: dict[str, int] | None = None,
+) -> None:
+    """Write CSV text to ``stream`` incrementally (sync, no browser needed).
+
+    Unlike :func:`generate_csv`, the full CSV text is never materialized, which
+    keeps the peak memory low for large reports. ``stream`` is any text
+    file-like object.
+    """
+    from isis_report_lib.exporting import collect_tables
+    from isis_report_lib.exporting import write_csv as _write_csv
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    if bom:
+        stream.write("\ufeff")
+    _write_csv(tables, summaries, meta, stream, delimiter=delimiter)
+
+
+def write_xlsx(
+    payload: dict[str, Any] | ReportPayload,
+    stream: Any,
+    limits: dict[str, int] | None = None,
+) -> None:
+    """Write an .xlsx workbook to ``stream`` (sync, no browser needed).
+
+    ``stream`` is any binary file-like object; nothing is returned.
+    """
+    from isis_report_lib.exporting import collect_tables, write_workbook
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    write_workbook(tables, summaries, meta, stream)
+
+
 async def agenerate_csv_from_toon(text: str, delimiter: str = ",", bom: bool = False, limits: dict[str, int] | None = None) -> str:
     """Generate CSV text (async) from `.toon` text."""
     return await agenerate_csv(parse_toon(text), delimiter, bom, limits)

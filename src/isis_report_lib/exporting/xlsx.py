@@ -207,19 +207,23 @@ def _argb(spec: str) -> str:
     return f"FF{hexpart}" if len(hexpart) == 6 else hexpart
 
 
-def build_workbook(
+def write_workbook(
     tables: list[Table],
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any] | None = None,
-) -> bytes:
-    """Build an .xlsx workbook (returned as bytes) from collected tables."""
+    stream: Any = None,
+) -> None:
+    """Write an .xlsx workbook to a binary file-like object from collected tables."""
+    if stream is None:
+        raise ValueError("write_workbook requires a binary stream")
     _require_openpyxl()  # friendly error when the optional dependency is missing
 
     native = _native_xlsx()
     if native is not None:
         native_bytes = _native_workbook(native, tables, summaries, meta or {})
         if native_bytes is not None:
-            return native_bytes
+            stream.write(native_bytes)
+            return
 
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.workbook import Workbook
@@ -266,7 +270,8 @@ def build_workbook(
     if not tables and not summaries:
         ws = new_sheet(meta.get("title") or "Report")
         ws["A1"] = meta.get("title") or "Report"
-        return _workbook_bytes(wb)
+        wb.save(stream)
+        return
 
     for table in tables:
         ws = new_sheet(table.key)
@@ -373,12 +378,17 @@ def build_workbook(
         ws.column_dimensions["B"].width = min(widths[1] + 2, 12)
         ws.column_dimensions["C"].width = min(widths[2] + 2, 80)
 
-    return _workbook_bytes(wb)
+    wb.save(stream)
 
 
-def _workbook_bytes(wb) -> bytes:
+def build_workbook(
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any] | None = None,
+) -> bytes:
+    """Build an .xlsx workbook (returned as bytes) from collected tables."""
     import io
 
     buffer = io.BytesIO()
-    wb.save(buffer)
+    write_workbook(tables, summaries, meta, buffer)
     return buffer.getvalue()

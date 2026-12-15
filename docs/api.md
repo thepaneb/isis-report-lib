@@ -207,6 +207,28 @@ async def arender_text_from_toon(text: str, *, sanitize: bool = True, limits: di
 
 Render a visible-only, sanitized plain-text export (async) from `.toon`.
 
+### `write_csv`
+
+```python
+def write_csv(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, stream: Any, delimiter: str = ',', bom: bool = False, limits: dict[str, int] | None = None) -> None
+```
+
+Write CSV text to `stream` incrementally (sync, no browser needed).
+
+Unlike `generate_csv`, the full CSV text is never materialized, which
+keeps the peak memory low for large reports. `stream` is any text
+file-like object.
+
+### `write_xlsx`
+
+```python
+def write_xlsx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, stream: Any, limits: dict[str, int] | None = None) -> None
+```
+
+Write an .xlsx workbook to `stream` (sync, no browser needed).
+
+`stream` is any binary file-like object; nothing is returned.
+
 ### `render_text_from_toon`
 
 ```python

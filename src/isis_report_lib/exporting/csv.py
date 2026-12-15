@@ -8,23 +8,24 @@ from isis_report_lib.exporting.values import _column_label, _guard_formula
 from isis_report_lib.models import Column, Table
 
 
-def render_csv(
+def write_csv(
     tables: list[Table],
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any] | None = None,
+    stream: Any = None,
     delimiter: str = ",",
-) -> str:
-    """Render tables + summary as CSV text (locale-formatted values)."""
+) -> None:
+    """Write tables + summary as CSV text to ``stream`` (locale-formatted values)."""
     import csv as csv_module
-    import io
     from functools import partial
 
     from isis_report_lib.formatting import format_value
 
+    if stream is None:
+        raise ValueError("write_csv requires a text stream")
     meta = meta or {}
     fmt = partial(format_value, locale=meta.get("locale", "pt-BR"), currency=meta.get("currency"))
-    out = io.StringIO()
-    writer = csv_module.writer(out, delimiter=delimiter, lineterminator="\n")
+    writer = csv_module.writer(stream, delimiter=delimiter, lineterminator="\n")
     if meta.get("title"):
         writer.writerow([f"# {meta['title']}"])
     if meta.get("source_note"):
@@ -43,6 +44,19 @@ def render_csv(
         writer.writerow(["Item", "Value"])
         for label, value, mask in summaries:
             writer.writerow([label, _guard_formula(fmt(value, mask), value)])
+
+
+def render_csv(
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any] | None = None,
+    delimiter: str = ",",
+) -> str:
+    """Render tables + summary as CSV text (locale-formatted values)."""
+    import io
+
+    out = io.StringIO()
+    write_csv(tables, summaries, meta, out, delimiter)
     return out.getvalue()
 
 
