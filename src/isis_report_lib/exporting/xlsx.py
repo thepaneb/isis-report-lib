@@ -11,7 +11,7 @@ from isis_report_lib.exporting.values import (
     _native_value,
     _number_format,
 )
-from isis_report_lib.models import Table
+from isis_report_lib.models import Column, Table
 
 
 def _require_openpyxl():
@@ -134,6 +134,7 @@ def _native_workbook(
 def _apply_data_bars(ws: Any, header_row: int, table: Table) -> None:
     """Native Excel data bars for columns whose field sets ``data_bar: true``."""
     from openpyxl.formatting.rule import DataBarRule
+    from openpyxl.utils import get_column_letter
 
     if not table.rows:
         return
@@ -144,7 +145,7 @@ def _apply_data_bars(ws: Any, header_row: int, table: Table) -> None:
         numbers = [float(v) for v in raw_values if isinstance(v, (int, float)) and not isinstance(v, bool)]
         if len(numbers) < 1 or min(numbers) >= max(numbers):
             continue
-        letter = ws.cell(row=header_row, column=col).column_letter
+        letter = get_column_letter(col)
         first, last = header_row + 1, header_row + len(table.rows)
         ws.conditional_formatting.add(
             f"{letter}{first}:{letter}{last}",
@@ -225,10 +226,213 @@ def write_workbook(
             stream.write(native_bytes)
             return
 
+    meta = meta or {}
+    if _needs_random_access(tables):
+        _write_random_access(tables, summaries, meta, stream)
+    else:
+        _write_only(tables, summaries, meta, stream)
+
+
+def _needs_random_access(tables: list[Table]) -> bool:
+    """True when a table needs openpyxl's random-access worksheet (charts)."""
+    return any(table.chart for table in tables)
+
+
+def _write_cell(
+    ws: Any,
+    value: Any,
+    *,
+    font: Any = None,
+    fill: Any = None,
+    border: Any = None,
+    number_format: str | None = None,
+    alignment: Any = None,
+) -> Any:
+    """Build a styled WriteOnlyCell."""
+    from openpyxl.cell import WriteOnlyCell
+
+    cell = WriteOnlyCell(ws, value=value)
+    if font is not None:
+        cell.font = font
+    if fill is not None:
+        cell.fill = fill
+    if border is not None:
+        cell.border = border
+    if number_format:
+        cell.number_format = number_format
+    if alignment is not None:
+        cell.alignment = alignment
+    return cell
+
+
+def _iter_rows(table: Table):
+    """Yield [(raw, column, value)] per row using the same mapping as the XLSX path."""
+    from isis_report_lib.formatting import field_text
+
+    for record in table.rows:
+        row = []
+        for column in table.columns:
+            raw = record.get(column.key)
+            mapped = field_text(raw, column.field)
+            value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
+            row.append((raw, column, _guard_formula(value, raw)))
+        yield row
+
+
+def _write_only(
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any],
+    stream: Any,
+) -> None:
+    """Write sequentially with openpyxl's write-only workbook (low memory)."""
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    from openpyxl.workbook import Workbook
+
+    from isis_report_lib.formatting import cell_style_dict, scale_fill
+
+    currency_symbol = _currency_symbol(meta)
+    wb = Workbook(write_only=True)
+    used: set[str] = set()
+    header_font = Font(bold=True, color=_argb("FFFFFF"))
+    header_fill = PatternFill("solid", fgColor=_argb("0A2F46"))
+    bold = Font(bold=True)
+    note_font = Font(italic=True, color=_argb("6B7280"))
+    thin_top = Border(top=Side(style="thin"))
+    wrap = Alignment(vertical="center", wrap_text=False)
+    title_font = Font(bold=True, size=14)
+
+    def new_sheet(name: str):
+        return wb.create_sheet(title=_sheet_name(name, used))
+
+    def style_cell(cell: Any, raw: Any, column: Column) -> None:
+        style = cell_style_dict(raw, {"cell_rules": column.rules})
+        if style:
+            cell.font = Font(
+                color=_argb(style["color"]) if style.get("color") else cell.font.color,
+                bold=bool(style.get("bold", cell.font.bold or False)),
+                italic=bool(style.get("italic", cell.font.italic or False)),
+            )
+        if style.get("background"):
+            cell.fill = PatternFill("solid", fgColor=_argb(style["background"]))
+        elif (fill := scale_fill(raw, column.field)) is not None:
+            cell.fill = PatternFill("solid", fgColor=_argb(fill))
+
+    if not tables and not summaries:
+        ws = new_sheet(meta.get("title") or "Report")
+        ws.append([meta.get("title") or "Report"])
+        wb.save(stream)
+        return
+
+    for table in tables:
+        formats = [_number_format(column.mask, currency_symbol) for column in table.columns]
+        widths = [len(_column_label(column)) for column in table.columns]
+        for row in _iter_rows(table):
+            for index, (_raw, _column, value) in enumerate(row):
+                widths[index] = max(widths[index], len(str(value if value is not None else "")))
+        ws = new_sheet(table.key)
+        for index, width in enumerate(widths):
+            ws.column_dimensions[get_column_letter(index + 1)].width = min(max(width + 2, 10), 50)
+        row_idx = 1
+        if meta.get("title"):
+            row_idx += 1
+        if meta.get("sub_title"):
+            row_idx += 1
+        header_row = row_idx
+        if table.columns:
+            # Sheet views and print settings are written with the sheet header,
+            # so they must be set before the first append.
+            ws.print_title_rows = f"{header_row}:{header_row}"
+            ws.freeze_panes = f"A{header_row + 1}"
+            ws.auto_filter.ref = f"A{header_row}:{get_column_letter(len(table.columns))}{header_row}"
+        if meta.get("title"):
+            ws.append([_write_cell(ws, meta["title"], font=title_font)])
+        if meta.get("sub_title"):
+            ws.append([_write_cell(ws, meta["sub_title"])])
+        ws.append([_write_cell(ws, _column_label(column), font=header_font, fill=header_fill, alignment=wrap) for column in table.columns])
+        if not table.rows and table.note:
+            ws.append([_write_cell(ws, table.note, font=note_font)])
+        for pos, row in enumerate(_iter_rows(table)):
+            is_total = pos in table.total_rows
+            cells = []
+            for index, (raw, column, value) in enumerate(row):
+                cell = _write_cell(ws, value)
+                if is_total:
+                    cell.font = bold
+                    cell.border = thin_top
+                style_cell(cell, raw, column)
+                number_format = formats[index]
+                if number_format and isinstance(value, (int, float)):
+                    cell.number_format = number_format
+                cell.alignment = wrap
+                cells.append(cell)
+            ws.append(cells)
+        _apply_data_bars(ws, header_row, table)
+
+    if summaries:
+        widths = [4, 5]
+        rows = []
+        for label, value, mask in summaries:
+            native = _native_value(value, mask)
+            rows.append((label, native, _number_format(mask, currency_symbol)))
+            widths[0] = max(widths[0], len(str(label)))
+            widths[1] = max(widths[1], len(str(native if native is not None else "")))
+        ws = new_sheet("Summary")
+        ws.column_dimensions["A"].width = min(widths[0] + 2, 60)
+        ws.column_dimensions["B"].width = min(widths[1] + 2, 30)
+        if meta.get("title"):
+            ws.append([_write_cell(ws, meta["title"], font=title_font)])
+        ws.append(
+            [
+                _write_cell(ws, "Item", font=header_font, fill=header_fill),
+                _write_cell(ws, "Value", font=header_font, fill=header_fill),
+            ]
+        )
+        for label, native, number_format in rows:
+            cell = _write_cell(ws, native)
+            if number_format and isinstance(native, (int, float)):
+                cell.number_format = number_format
+            ws.append([_write_cell(ws, label), cell])
+
+    note_rows: list[tuple[str, str, str]] = []
+    if meta.get("source_note"):
+        note_rows.append(("", "source", meta["source_note"]))
+    for table in tables:
+        for ref, text in table.notes:
+            note_rows.append((table.key, ref, text))
+    if note_rows:
+        widths = [5, 3, 4]
+        for table_key, ref, text in note_rows:
+            widths[0] = max(widths[0], len(table_key))
+            widths[1] = max(widths[1], len(ref))
+            widths[2] = max(widths[2], len(text))
+        ws = new_sheet("Notes")
+        ws.column_dimensions["A"].width = min(widths[0] + 2, 40)
+        ws.column_dimensions["B"].width = min(widths[1] + 2, 12)
+        ws.column_dimensions["C"].width = min(widths[2] + 2, 80)
+        ws.append(
+            [
+                _write_cell(ws, "Table", font=header_font, fill=header_fill),
+                _write_cell(ws, "Ref", font=header_font, fill=header_fill),
+                _write_cell(ws, "Note", font=header_font, fill=header_fill),
+            ]
+        )
+        for table_key, ref, text in note_rows:
+            ws.append([table_key, ref, text])
+
+    wb.save(stream)
+
+
+def _write_random_access(
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any],
+    stream: Any,
+) -> None:
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.workbook import Workbook
 
-    meta = meta or {}
     currency_symbol = _currency_symbol(meta)
 
     wb = Workbook()

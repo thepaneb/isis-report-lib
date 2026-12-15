@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Write-only XLSX fallback: the openpyxl writer streams rows through `Workbook(write_only=True)` (charts keep the random-access path); at 1M rows the peak drops from 2552 MiB to 0.9 MiB of Python heap (5.8 GiB → 350 MiB RSS)
 - Incremental writers: `write_csv`/`write_xlsx` (and `exporting.write_csv`/`write_workbook`) write to file-like objects instead of returning the full text/bytes; at 1M rows the CSV peak memory drops from 52 MiB to 0.3 MiB
 - PDF/A-1a/2a/2u/3a/3u: `pdf_a` now accepts the full PDF/A profile set (`1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f`); `a` levels add the tagged/Unicode marker on top of the existing structure and `u` levels the Unicode conformance, all validated with veraPDF in CI
 - PDF/A-1b: `pdf_a="1b"` writes PDF 1.4, the sRGB output intent and `pdfaid:part=1` XMP, adds CIDSet streams for the Type0 font subsets (used CIDs from page/form content plus the `/W` array) and drops the Info dictionary so it never diverges from XMP; it rejects attachments and PDF/UA-1
