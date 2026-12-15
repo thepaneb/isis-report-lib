@@ -503,8 +503,10 @@ def cell_style_dict(value: Any, field_def: dict[str, typing.Any]) -> dict[str, t
 First matching `cell_rules` entry as a style dict ({} when none match).
 
 Rule form: `{"gte": 1000, "lt": 5000, "color": "#C00000", "bold": True}`
-— all comparison operators in the rule must hold (AND); a rule with no
-comparison operator is a catch-all default. Style keys are any of
+- all comparison operators in the rule must hold (AND); a rule with no
+comparison operator is a catch-all default. Column-relative keys `max`,
+`min` and `above_average` compare against the field's computed
+`value_domain` (see `layout`). Style keys are any of
 `color`/`background`/`bold`/`italic`.
 
 ## Exports (XLSX/CSV)
