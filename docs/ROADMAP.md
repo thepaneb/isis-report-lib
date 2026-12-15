@@ -93,8 +93,9 @@ repo state.
 - **Memory budget in CI** - **done (2026-12-15)**: `bench.py --memory-check`
   enforces per-phase peak-heap budgets at 100k rows in the e2e job (a return
   to random-access XLSX or a 2x HTML regression fails).
-- **Great Tables/Styler parity** - review rich tabular presentation features
-  (table parts, per-cell styles) against Great Tables and pandas Styler.
+- **Great Tables/Styler parity** - **in progress (2026-12-15)**: in-cell data
+  bars now render in HTML/PDF (the XLSX already had native bars), matching
+  Styler's `.bar`; review of table-part styling and markdown cells remains.
 
 ### Architecture debt (2026-12-15)
 

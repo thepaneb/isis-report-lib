@@ -394,3 +394,10 @@ def test_build_report_multiple_detail_tables():
     assert dataset["groups"][0]["footer"] == {"total": 4000}
     assert [f["name"] for f in result["groups"]["groups"]["details"]["fees"]] == ["kind", "amount"]
     assert dataset["summary"] == {"total": 4000, "qty": 3, "amount": 9.01}
+
+
+def test_data_bar_domain_is_computed():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report([{"v": 1}, {"v": 5}], {"v": {"label": "V", "data_bar": True}})
+    assert layout["groups"]["header"][0]["data_domain"] == [1.0, 5.0]

@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- In-cell data bars for HTML/PDF: `data_bar: true` fields now get a `background-image` gradient sized by the column domain (computed like `color_domain`) while XLSX keeps the native Excel bars
 - Chart kinds `area`, `scatter`, `stacked` (multi-series via `series`) and `gauge` (half-donut with min/max/label) in the inline SVG builder; the native Excel chart now also covers `area`
 - `xlsx_options={"excel_table": True}` wraps each data table in an Excel table (ListObject with its own filter, banded rows and structured reference) with unique headers and table names; it disables the native fast path. `XlsxOptions` documents the surface.
 - `bench.py --memory-check`: per-phase peak-heap budgets at 100k rows (`bench_budgets.json` `memory`) run in the e2e job, catching XLSX/HTML memory regressions

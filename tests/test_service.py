@@ -838,3 +838,17 @@ def test_generate_pdf_default_denies_network():
         mock_pdf.return_value = b"%PDF-1.4"
         generate_pdf(PAYLOAD)
         assert mock_pdf.await_args.kwargs["allowed_hosts"] is None
+
+
+def test_render_html_data_bar_gradient():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {"title": "T"},
+            "layout": {"v": {"label": "V", "format_mask": "int", "data_bar": True}},
+            "data": [{"v": 1}, {"v": 5}],
+        }
+    )
+    assert "background-image:linear-gradient(to right, #0A2F46 0%, transparent 0%)" in html
+    assert "background-image:linear-gradient(to right, #0A2F46 100%, transparent 100%)" in html
