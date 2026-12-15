@@ -947,3 +947,29 @@ def test_native_unsupported_options():
     assert _native_unsupported(plain, {"totals_formula": True})
     validated = [Table(key="t", columns=[Column("v", "V", field={"validation": {"type": "list", "values": ["a"]}})])]
     assert _native_unsupported(validated, {})
+
+
+@pytest.mark.parametrize(
+    ("spec", "operator"),
+    [({"type": "number", "min": 1}, "greaterThanOrEqual"), ({"type": "number", "max": 9}, "lessThanOrEqual")],
+)
+def test_xlsx_data_validation_single_sided(monkeypatch, spec, operator):
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    payload = {"meta": {"title": "T"}, "layout": {"v": {"label": "V", "validation": spec}}, "data": [{"v": 1}]}
+    dataset, layout, meta = prepare_report(payload)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    sheet = load_workbook(io.BytesIO(xlsx.build_workbook(tables, summaries, meta))).active
+    assert sheet.data_validations.dataValidation[0].operator == operator
+
+
+def test_subtotal_formula_edge_cases():
+    from isis_report_lib.exporting.xlsx import _subtotal_formula
+    from isis_report_lib.models import Column
+
+    assert _subtotal_formula(Column("v", "V"), 0, 1, 0) is None
+    assert _subtotal_formula(Column("v", "V", field={"aggregate": "median"}), 0, 1, 5) is None
+    assert _subtotal_formula(Column("v", "V", field={"aggregate": "sum"}), 0, 1, 2) == "=SUBTOTAL(109,A2:A3)"
