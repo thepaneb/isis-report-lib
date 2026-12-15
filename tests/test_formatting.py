@@ -309,3 +309,4 @@ def test_data_bar_fill():
     assert data_bar_fill(5, {"data_bar": False, "data_domain": [0, 10]}) is None
     assert data_bar_fill(5, {"data_bar": True}) is None
     assert data_bar_fill(5, {"data_bar": True, "data_domain": [0, 0]}).endswith("0%, transparent 0%)")
+    assert data_bar_fill(5, {"data_bar": True, "data_domain": ["a", 10]}) is None
