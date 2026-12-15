@@ -491,7 +491,7 @@ payload = {
 | `empty_text` | flat detail list / `table` section / `meta` | message rendered instead of an empty table (`meta.empty_text` covers the whole report); exported as a note row/line in XLSX/CSV |
 | `footnote` | field def | `"text"` or `{"mark", "text"}` → superscript mark on the column label, notes listed per report/section (auto marks `*†‡§‖¶` then numbers); XLSX `Notes` sheet, CSV `# [mark]` lines |
 | `source_note` / `source` | `meta` / any section | provenance line under the report/section (`# [source]` in CSV, `Notes` sheet in XLSX) |
-| `color_scale` / `data_bar` | field def | `color_scale: {min, max}` gradient fill by value (explicit `cell_rules` win); `data_bar: true` native Excel bars (XLSX only) |
+| `color_scale` / `data_bar` | field def | `color_scale: {min, max}` gradient fill by value (explicit `cell_rules` win); `data_bar: true` in-cell bars (HTML/PDF) and native Excel bars (XLSX) |
 | `meta.summary_side` | `meta` | `top\|bottom` (default) grand-summary placement |
 | `meta.limits` | `meta` | DoS quotas `{max_rows, max_bytes}` — may only **tighten** the operator cap (defaults `1M` records / `64 MiB`; API `limits`, CLI `--max-rows/--max-bytes/--unlimited`); fail-closed `ValueError` for unknown keys/non-positive ints |
 

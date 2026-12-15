@@ -107,7 +107,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `visible` / `visible_when` escondem colunas; `cell_rules` colorem células por valor (o primeiro match vence).
 - `missing_text` nomeia `None` explicitamente; `substitutions` mapeiam valores brutos antes da formatação.
 - `footnote` (`"text"` ou `{"mark", "text"}`) anota o rótulo de uma coluna; as notas saem por relatório/seção, na aba `Notes` do XLSX e como linhas `# [mark]` no CSV.
-- `color_scale: {min, max}` cria gradientes e `data_bar: true` barras nativas do Excel para visualizar magnitude; `meta.summary_side` move o resumo geral.
+- `color_scale: {min, max}` cria gradientes e `data_bar: true` barras na célula (HTML/PDF) e nativas do Excel (XLSX) para visualizar magnitude; `meta.summary_side` move o resumo geral.
 
 Veja a tabela de parâmetros do README para a lista exaustiva.
 

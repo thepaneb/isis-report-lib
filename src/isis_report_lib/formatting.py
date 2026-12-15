@@ -401,7 +401,9 @@ def cell_style(value: Any, field_def: dict[str, Any]) -> str:
     """First matching ``cell_rules`` entry as inline CSS ("" when none match).
 
     A ``color_scale`` gradient fill applies when no rule set a background and
-    the field carries a computed ``color_domain`` (see ``layout``).
+    the field carries a computed ``color_domain``; a ``data_bar`` field with a
+    ``data_domain`` gets an in-cell bar as a background gradient (XLSX keeps
+    the native Excel data bars).
     """
     style = cell_style_dict(value, field_def)
     parts = []
@@ -410,11 +412,36 @@ def cell_style(value: Any, field_def: dict[str, Any]) -> str:
     background = style.get("background") or scale_fill(value, field_def)
     if background:
         parts.append(f"background:{background}")
+    elif (bar := data_bar_fill(value, field_def)) is not None:
+        parts.append(f"background-image:{bar}")
     if style.get("bold"):
         parts.append("font-weight:bold")
     if style.get("italic"):
         parts.append("font-style:italic")
     return ";".join(parts)
+
+
+def data_bar_fill(value: Any, field_def: dict[str, Any] | None) -> str | None:
+    """In-cell bar gradient for ``data_bar`` fields with a ``data_domain`` (else None)."""
+    if not isinstance(field_def, dict) or field_def.get("data_bar") is not True:
+        return None
+    domain = field_def.get("data_domain")
+    if not isinstance(domain, (list, tuple)) or len(domain) != 2:
+        return None
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    try:
+        low, high = float(domain[0]), float(domain[1])
+    except (TypeError, ValueError):
+        return None
+    span = high - low
+    fraction = 0.0 if span <= 0 else min(max((number - low) / span, 0.0), 1.0)
+    percent = round(fraction * 100)
+    return f"linear-gradient(to right, #0A2F46 {percent}%, transparent {percent}%)"
 
 
 def scale_fill(value: Any, field_def: dict[str, Any] | None) -> str | None:

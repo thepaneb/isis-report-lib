@@ -28,8 +28,8 @@ Report parameters (Phase 1 + running balances):
   under the report/section (``# [source]`` in CSV, ``Notes`` sheet in XLSX).
 - field ``"color_scale"``: ``{"min": color, "max": color}`` — gradient cell
   fill by value (column domain computed at build time; explicit
-  ``cell_rules`` backgrounds win). Field ``"data_bar": true`` adds native
-  Excel data bars to the column (XLSX only).
+  ``cell_rules`` backgrounds win). Field ``"data_bar": true`` adds in-cell
+  bars to the HTML/PDF and native Excel data bars to the XLSX column.
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
@@ -179,13 +179,19 @@ def color_domain(values: list[Any]) -> list[float] | None:
 
 
 def _apply_color_domains(fields: list[dict[str, Any]], rows: list[dict[str, Any]]) -> None:
-    """Attach each ``color_scale`` field's ``color_domain`` from sibling rows."""
+    """Attach each ``color_scale``/``data_bar`` field's domain from sibling rows."""
     for f in fields:
-        if not isinstance(f, dict) or "color_scale" not in f:
+        if not isinstance(f, dict):
+            continue
+        if "color_scale" not in f and f.get("data_bar") is not True:
             continue
         domain = color_domain([r.get(f["name"]) for r in rows if isinstance(r, dict)])
-        if domain is not None:
+        if domain is None:
+            continue
+        if "color_scale" in f:
             f["color_domain"] = domain
+        if f.get("data_bar") is True:
+            f["data_domain"] = domain
 
 
 def convert_layout(layout_raw: dict[str, Any]) -> dict[str, Any]:

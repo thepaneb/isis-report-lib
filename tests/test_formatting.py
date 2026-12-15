@@ -295,3 +295,17 @@ def test_locale_cache_is_isolated():
         assert format_value(1234.5, "float", locale="pt-BR") == pt
         assert format_value(1234.5, "float", locale="en-US") == en
         assert format_value(1234.5, "float", locale="de-DE") == de
+
+
+def test_data_bar_fill():
+    from isis_report_lib.formatting import data_bar_fill
+
+    field = {"data_bar": True, "data_domain": [0, 10]}
+    assert data_bar_fill(5, field) == "linear-gradient(to right, #0A2F46 50%, transparent 50%)"
+    assert data_bar_fill(-5, field).endswith("0%, transparent 0%)")
+    assert data_bar_fill(20, field).endswith("100%, transparent 100%)")
+    assert data_bar_fill(True, field) is None
+    assert data_bar_fill("x", field) is None
+    assert data_bar_fill(5, {"data_bar": False, "data_domain": [0, 10]}) is None
+    assert data_bar_fill(5, {"data_bar": True}) is None
+    assert data_bar_fill(5, {"data_bar": True, "data_domain": [0, 0]}).endswith("0%, transparent 0%)")

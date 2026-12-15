@@ -106,7 +106,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `visible` / `visible_when` hide columns; `cell_rules` tint cells by value (first match wins).
 - `missing_text` names `None` explicitly; `substitutions` map raw values before formatting.
 - `footnote` (`"text"` or `{"mark", "text"}`) annotates a column label; notes render per report/section, in the XLSX `Notes` sheet and as CSV `# [mark]` lines.
-- `color_scale: {min, max}` gradients and `data_bar: true` native Excel bars visualize magnitude; `meta.summary_side` moves the grand summary.
+- `color_scale: {min, max}` gradients and `data_bar: true` in-cell bars (HTML/PDF) and native Excel bars (XLSX) visualize magnitude; `meta.summary_side` moves the grand summary.
 
 See the README parameters table for the exhaustive list.
 
