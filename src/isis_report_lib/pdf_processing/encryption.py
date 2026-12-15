@@ -1,8 +1,9 @@
-"""AES-256 encryption options and encrypted-PDF decryption."""
+"""AES-256 encryption options, security inspection and encrypted-PDF decryption."""
 
 from __future__ import annotations
 
 import io
+from dataclasses import dataclass, field
 from typing import Any
 
 from isis_report_lib.pdf_processing.common import _MAX_PASSWORD_BYTES, _open_pdf_reader, _pypdf
@@ -65,6 +66,82 @@ def _permission_flags(permissions: dict[str, bool]) -> Any:
     if not permissions.get("print", True):
         flags &= ~UserAccessPermissions.PRINT_TO_REPRESENTATION
     return flags
+
+
+@dataclass(frozen=True)
+class PdfSecurityInfo:
+    """Encryption and permission details of an opened PDF."""
+
+    encryption: str | None = None
+    version: int | None = None
+    revision: int | None = None
+    key_length: int | None = None
+    encrypt_metadata: bool = True
+    permissions: dict[str, bool] = field(default_factory=dict)
+
+
+def _encryption_algorithm(encrypt: Any) -> str:
+    """Human-readable cipher name from the /Encrypt dictionary."""
+    from pypdf.generic import DictionaryObject
+
+    version = encrypt.get("/V", 0)
+    if version == 5:
+        return "AES-256"
+    if version == 4:
+        filters = encrypt.get("/CF")
+        filters = filters.get_object() if hasattr(filters, "get_object") else filters
+        stream_filter = str(encrypt.get("/StmF", "/Identity"))
+        if isinstance(filters, DictionaryObject) and stream_filter in filters:
+            entry: Any = filters[stream_filter]
+            if hasattr(entry, "get_object"):
+                entry = entry.get_object()
+            if isinstance(entry, DictionaryObject):
+                method = entry.get("/CFM")
+                if method == "/AESV2":
+                    return "AES-128"
+                if method == "/AESV3":
+                    return "AES-256"
+                if method == "/V2":
+                    return "RC4"
+        return "unknown"
+    if version == 2:
+        return "RC4"
+    if version == 1:
+        return "RC4-40"
+    return "unknown"
+
+
+def inspect_pdf_security(pdf_bytes: bytes, *, password: str | None = None) -> PdfSecurityInfo:
+    """Report the encryption and permission details of ``pdf_bytes``.
+
+    Encrypted PDFs are decrypted in memory with ``password`` (user or owner);
+    permission-only PDFs open without one. Unencrypted input returns an empty
+    :class:`PdfSecurityInfo` (``encryption`` is ``None``). The password is never
+    included in errors or logs.
+    """
+    from pypdf.constants import UserAccessPermissions
+    from pypdf.generic import DictionaryObject
+
+    reader, was_encrypted = _open_pdf_reader(pdf_bytes, password)
+    if not was_encrypted:
+        return PdfSecurityInfo()
+    encrypt = reader.trailer["/Encrypt"]
+    encrypt = encrypt.get_object() if hasattr(encrypt, "get_object") else encrypt
+    if not isinstance(encrypt, DictionaryObject):
+        return PdfSecurityInfo()
+    flags = encrypt.get("/P", 0)
+    permissions = {}
+    if isinstance(flags, int):
+        for name, attribute in _PERMISSION_NAMES.items():
+            permissions[name] = bool(flags & getattr(UserAccessPermissions, attribute))
+    return PdfSecurityInfo(
+        encryption=_encryption_algorithm(encrypt),
+        version=encrypt.get("/V"),
+        revision=encrypt.get("/R"),
+        key_length=encrypt.get("/Length"),
+        encrypt_metadata=bool(encrypt.get("/EncryptMetadata", True)),
+        permissions=permissions,
+    )
 
 
 def decrypt_pdf(pdf_bytes: bytes, password: str = "") -> bytes:

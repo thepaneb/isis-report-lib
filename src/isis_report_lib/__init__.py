@@ -62,9 +62,11 @@ from isis_report_lib.models import MetaInfo, ReportPayload
 from isis_report_lib.pdf_metadata import (
     FontAudit,
     PdfAttachmentInfo,
+    PdfSecurityInfo,
     audit_pdf_fonts,
     decrypt_pdf,
     extract_pdf_attachment,
+    inspect_pdf_security,
     list_pdf_attachments,
 )
 from isis_report_lib.service import DEFAULT_LIMITS, BaseReportService, TabularReportService
@@ -114,6 +116,8 @@ __all__ = [
     "audit_pdf_fonts",
     "decrypt_pdf",
     "PdfAttachmentInfo",
+    "PdfSecurityInfo",
+    "inspect_pdf_security",
     "list_pdf_attachments",
     "extract_pdf_attachment",
     "convert_layout",

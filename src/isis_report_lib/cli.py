@@ -469,6 +469,7 @@ def _human_size(size: int) -> str:
 def _cmd_inspect(args: argparse.Namespace) -> int:
     from isis_report_lib.pdf_processing.attachments import extract_pdf_attachment, list_pdf_attachments
     from isis_report_lib.pdf_processing.common import _open_pdf_reader
+    from isis_report_lib.pdf_processing.encryption import inspect_pdf_security
 
     try:
         pdf = args.input.read_bytes()
@@ -494,6 +495,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
             return 0
         reader, was_encrypted = _open_pdf_reader(pdf, password)
         attachments = list_pdf_attachments(pdf, password=password)
+        security = inspect_pdf_security(pdf, password=password)
     except (ValueError, ImportError) as e:
         print(f"isis-report: error: {e}", file=sys.stderr)
         return 2
@@ -508,6 +510,14 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
                     "version": reader.pdf_header,
                     "pages": len(reader.pages),
                     "encrypted": was_encrypted,
+                    "security": {
+                        "encryption": security.encryption,
+                        "version": security.version,
+                        "revision": security.revision,
+                        "key_length": security.key_length,
+                        "encrypt_metadata": security.encrypt_metadata,
+                        "permissions": security.permissions,
+                    },
                     "attachments": [
                         {
                             "name": info.name,
@@ -527,6 +537,20 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     print(f"PDF version: {reader.pdf_header}")
     print(f"Pages: {len(reader.pages)}")
     print(f"Encrypted: {'yes (opened with the supplied password)' if was_encrypted else 'no'}")
+    if security.encryption:
+        details = [
+            f"V{security.version}" if security.version is not None else "",
+            f"R{security.revision}" if security.revision is not None else "",
+        ]
+        if security.key_length:
+            details.append(f"{security.key_length}-bit key")
+        details.append("metadata encrypted" if security.encrypt_metadata else "metadata in clear")
+        print(f"Encryption: {security.encryption} ({', '.join(part for part in details if part)})")
+        if security.permissions:
+            allowed = [name for name, value in security.permissions.items() if value]
+            denied = [name for name, value in security.permissions.items() if not value]
+            print(f"Permissions allowed: {', '.join(allowed) or 'none'}")
+            print(f"Permissions denied: {', '.join(denied) or 'none'}")
     if not attachments:
         print("Attachments: none")
         return 0

@@ -1042,3 +1042,30 @@ def test_audit_pdf_fonts_rejects_wrong_password():
     encrypted = apply_pdf_metadata(FIXTURE.read_bytes(), encryption={"user_password": "secret"})
     with pytest.raises(ValueError, match="Incorrect PDF password"):
         audit_pdf_fonts(encrypted, password="wrong")  # noqa: S106
+
+
+def test_inspect_pdf_security_unencrypted():
+    from isis_report_lib.pdf_metadata import PdfSecurityInfo, inspect_pdf_security
+
+    info = inspect_pdf_security(FIXTURE.read_bytes())
+    assert info == PdfSecurityInfo()
+    assert info.encryption is None
+
+
+def test_inspect_pdf_security_encrypted():
+    from isis_report_lib.pdf_metadata import inspect_pdf_security
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        encryption={"user_password": "secret", "owner_password": "owner", "permissions": {"copy": False, "print": True}},
+    )
+    with pytest.raises(ValueError, match="encrypted; pass password"):
+        inspect_pdf_security(pdf)
+    info = inspect_pdf_security(pdf, password="owner")  # noqa: S106
+    assert info.encryption == "AES-256"
+    assert info.version == 5
+    assert info.revision == 6
+    assert info.key_length == 256
+    assert info.encrypt_metadata is True
+    assert info.permissions["copy"] is False
+    assert info.permissions["print"] is True

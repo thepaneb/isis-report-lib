@@ -7,19 +7,23 @@ is kept as the stable import path.
 from isis_report_lib.pdf_processing import (
     FontAudit,
     PdfAttachmentInfo,
+    PdfSecurityInfo,
     apply_pdf_metadata,
     audit_pdf_fonts,
     decrypt_pdf,
     extract_pdf_attachment,
+    inspect_pdf_security,
     list_pdf_attachments,
 )
 
 __all__ = [
     "FontAudit",
     "PdfAttachmentInfo",
+    "PdfSecurityInfo",
     "apply_pdf_metadata",
     "audit_pdf_fonts",
     "decrypt_pdf",
     "extract_pdf_attachment",
+    "inspect_pdf_security",
     "list_pdf_attachments",
 ]
