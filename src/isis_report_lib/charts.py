@@ -220,6 +220,163 @@ def pie_chart(
     return _svg(parts)
 
 
+def area_chart(
+    labels: list[str],
+    values: list[Any],
+    width: int = 600,
+    height: int = 300,
+    color: str = "#0A2F46",
+) -> str:
+    """Filled area chart as an inline SVG string."""
+    color = _svg_attr(color)
+    numbers = _check_series([str(label) for label in labels], values)
+    labels = [str(label) for label in labels]
+    top, bottom, left, right = 22, height - 30, 40, width - 10
+    lo, hi = min(0, min(numbers)), max(numbers)
+    span = (hi - lo) or 1
+    n = len(numbers)
+    step = (right - left) / (n - 1) if n > 1 else 0
+
+    def x(i: int) -> float:
+        return left + step * i
+
+    def y(v: float) -> float:
+        return bottom - (v - lo) / span * (bottom - top)
+
+    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    points = [(x(i), y(v)) for i, v in enumerate(numbers)]
+    line = " ".join(f"{px:.1f},{py:.1f}" for px, py in points)
+    baseline = y(lo)
+    parts.append(
+        f'<polygon points="{points[0][0]:.1f},{baseline:.1f} {line} {points[-1][0]:.1f},{baseline:.1f}"'
+        f' fill="{color}" fill-opacity="0.25"/>'
+    )
+    parts.append(f'<polyline points="{line}" fill="none" stroke="{color}" stroke-width="2"/>')
+    for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
+        parts.append(f'<circle cx="{x(i):.1f}" cy="{y(value):.1f}" r="3" fill="{color}"/>')
+        parts.append(f'<text x="{x(i):.1f}" y="{y(value) - 8:.1f}" text-anchor="middle" font-size="11">{value:g}</text>')
+        parts.append(f'<text x="{x(i):.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>')
+    parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#999"/>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def scatter_chart(
+    labels: list[str],
+    values: list[Any],
+    width: int = 600,
+    height: int = 300,
+    color: str = "#0A2F46",
+) -> str:
+    """Scatter/dot chart with axes as an inline SVG string (labels are x categories)."""
+    color = _svg_attr(color)
+    numbers = _check_series([str(label) for label in labels], values)
+    labels = [str(label) for label in labels]
+    top, bottom, left, right = 22, height - 30, 40, width - 10
+    lo, hi = min(0, min(numbers)), max(numbers)
+    span = (hi - lo) or 1
+    n = len(numbers)
+    step = (right - left) / (n - 1) if n > 1 else 0
+
+    def x(i: int) -> float:
+        return left + step * i
+
+    def y(v: float) -> float:
+        return bottom - (v - lo) / span * (bottom - top)
+
+    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#999"/>')
+    parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#999"/>')
+    for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
+        parts.append(f'<circle cx="{x(i):.1f}" cy="{y(value):.1f}" r="4" fill="{color}"/>')
+        parts.append(f'<text x="{x(i):.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def gauge_chart(
+    value: Any,
+    minimum: float = 0.0,
+    maximum: float = 100.0,
+    label: str = "",
+    width: int = 300,
+    height: int = 170,
+    color: str = "#0A2F46",
+) -> str:
+    """Half-donut gauge for a single value as an inline SVG string."""
+    color = _svg_attr(color)
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("Gauge value must be numeric") from None
+    lo, hi = float(minimum), float(maximum)
+    if hi <= lo:
+        raise ValueError("Gauge maximum must be greater than minimum")
+    fraction = min(max((number - lo) / (hi - lo), 0.0), 1.0)
+    cx, cy = width / 2, height - 20
+    radius = min(width / 2 - 20, height - 40)
+
+    def arc(part: float) -> str:
+        angle = math.pi * (1 - part)
+        end_x = cx + radius * math.cos(angle)
+        end_y = cy - radius * math.sin(angle)
+        return f"M {cx - radius:.1f},{cy:.1f} A {radius:.1f},{radius:.1f} 0 0,1 {end_x:.1f},{end_y:.1f}"
+
+    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    parts.append(f'<path d="{arc(1.0)}" fill="none" stroke="#e5e7eb" stroke-width="18"/>')
+    if fraction > 0:
+        parts.append(f'<path d="{arc(fraction)}" fill="none" stroke="{color}" stroke-width="18"/>')
+    parts.append(f'<text x="{cx:.1f}" y="{cy - 12:.1f}" text-anchor="middle" font-size="22" font-weight="600">{number:g}</text>')
+    if label:
+        parts.append(f'<text x="{cx:.1f}" y="{cy + 8:.1f}" text-anchor="middle" font-size="11">{escape(label)}</text>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def stacked_bar_chart(
+    labels: list[str],
+    series: list[list[Any]],
+    width: int = 600,
+    height: int = 300,
+    colors: list[str] | None = None,
+) -> str:
+    """Stacked bar chart (one segment per series) as an inline SVG string."""
+    labels = [str(label) for label in labels]
+    if not labels or not series:
+        raise ValueError("Stacked chart needs non-empty labels and series.")
+    numbers: list[list[float]] = []
+    for item in series:
+        try:
+            values = [float(value) for value in item]
+        except (TypeError, ValueError):
+            raise ValueError("Chart values must be numeric") from None
+        if len(values) != len(labels):
+            raise ValueError(f"Chart labels ({len(labels)}) and values ({len(values)}) must match in length.")
+        numbers.append(values)
+    palette = [_svg_attr(c) for c in (colors or DEFAULT_COLORS)]
+    totals = [sum(item[i] for item in numbers) for i in range(len(labels))]
+    top, bottom = 22, height - 30
+    span = max(totals) if max(totals) > 0 else 1
+    slot = width / len(labels)
+    bar_w = min(slot * 0.6, 60)
+    parts = [f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img">']
+    for i, label in enumerate(labels):
+        left = slot * i + (slot - bar_w) / 2
+        cursor = float(bottom)
+        for index, item in enumerate(numbers):
+            value = item[i]
+            if value <= 0:
+                continue
+            bar_h = value / span * (bottom - top)
+            cursor -= bar_h
+            color = palette[index % len(palette)]
+            parts.append(f'<rect x="{left:.1f}" y="{cursor:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" fill="{color}"/>')
+        parts.append(f'<text x="{slot * i + slot / 2:.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>')
+    parts.append(f'<line x1="0" y1="{bottom}" x2="{width}" y2="{bottom}" stroke="#999"/>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
 def build_chart(spec: dict[str, Any]) -> str:
     """Build a chart SVG from a section spec: ``{kind, labels, values, ...}``."""
     kind = spec.get("kind", "bar")
@@ -249,4 +406,44 @@ def build_chart(spec: dict[str, Any]) -> str:
             height=int(spec.get("height", 300)),
             color=spec.get("color", "#0A2F46"),
         )
-    raise ValueError(f"Unknown chart kind: {kind!r} (expected one of bar|line|pie|donut)")
+    if kind == "area":
+        return area_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            color=spec.get("color", "#0A2F46"),
+        )
+    if kind == "scatter":
+        return scatter_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            color=spec.get("color", "#0A2F46"),
+        )
+    if kind == "gauge":
+        values = spec.get("values", [])
+        if not values:
+            raise ValueError("Gauge chart needs a value.")
+        return gauge_chart(
+            values[0],
+            minimum=spec.get("minimum", 0),
+            maximum=spec.get("maximum", 100),
+            label=str(spec.get("label", "")),
+            width=int(spec.get("width", 300)),
+            height=int(spec.get("height", 170)),
+            color=spec.get("color", "#0A2F46"),
+        )
+    if kind == "stacked":
+        series = spec.get("series")
+        if series is None:
+            series = [spec.get("values", [])]
+        return stacked_bar_chart(
+            spec.get("labels", []),
+            series,
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            colors=spec.get("colors"),
+        )
+    raise ValueError(f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|pie|donut)")

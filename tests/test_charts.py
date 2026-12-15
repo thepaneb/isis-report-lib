@@ -65,3 +65,56 @@ def test_pie_and_donut_charts():
     assert "<circle" in donut
     with pytest.raises(ValueError, match="positive total"):
         pie_chart(["A", "B"], [0, 0])
+
+
+def test_area_chart_structure():
+    from isis_report_lib.charts import area_chart
+
+    svg = area_chart(["A", "B", "C"], [1, 3, 2])
+    assert "<polygon" in svg and "<polyline" in svg
+    assert svg.count("<circle") == 3
+
+
+def test_scatter_chart_structure():
+    from isis_report_lib.charts import scatter_chart
+
+    svg = scatter_chart(["A", "B"], [5, 10])
+    assert svg.count("<circle") == 2
+    assert svg.count("<line") == 2
+
+
+def test_gauge_chart_structure():
+    from isis_report_lib.charts import gauge_chart
+
+    svg = gauge_chart(75, minimum=0, maximum=100, label="SLA")
+    assert svg.count("<path") == 2
+    assert "75" in svg and "SLA" in svg
+    with pytest.raises(ValueError, match="maximum"):
+        gauge_chart(1, minimum=10, maximum=10)
+    with pytest.raises(ValueError, match="numeric"):
+        gauge_chart("x")
+
+
+def test_stacked_bar_chart_structure():
+    from isis_report_lib.charts import stacked_bar_chart
+
+    svg = stacked_bar_chart(["A", "B"], [[1, 2], [3, 4]])
+    assert svg.count("<rect") == 4
+    with pytest.raises(ValueError, match="must match"):
+        stacked_bar_chart(["A", "B"], [[1]])
+    with pytest.raises(ValueError, match="non-empty"):
+        stacked_bar_chart([], [])
+
+
+@pytest.mark.parametrize("kind", ["bar", "line", "area", "scatter", "stacked", "pie", "donut"])
+def test_build_chart_routes_kinds(kind):
+    svg = build_chart({"kind": kind, "labels": ["A", "B"], "values": [1, 2]})
+    assert svg.startswith("<svg")
+
+
+def test_build_chart_gauge_and_unknown():
+    assert "<path" in build_chart({"kind": "gauge", "values": [42]})
+    with pytest.raises(ValueError, match="Unknown chart kind"):
+        build_chart({"kind": "radar", "labels": ["A"], "values": [1]})
+    with pytest.raises(ValueError, match="Gauge chart needs a value"):
+        build_chart({"kind": "gauge", "values": []})

@@ -528,7 +528,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `write_xlsx(payload, stream, limits?)` / `write_csv(payload, stream, ...)` | stream the XLSX/CSV to a file-like object instead of returning bytes/text |
 | `generate_csv(payload, delimiter=",", bom=False, limits?) -> str` / `agenerate_csv` / `..._from_toon` | CSV text, no browser (`bom=True` for Excel) |
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |
-| Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`pie`/`donut` inline SVG), `image` (data URI), `toc` (linked contents) |
+| Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`pie`/`donut` inline SVG), `image` (data URI), `toc` (linked contents) |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |

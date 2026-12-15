@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Chart kinds `area`, `scatter`, `stacked` (multi-series via `series`) and `gauge` (half-donut with min/max/label) in the inline SVG builder; the native Excel chart now also covers `area`
 - `xlsx_options={"excel_table": True}` wraps each data table in an Excel table (ListObject with its own filter, banded rows and structured reference) with unique headers and table names; it disables the native fast path. `XlsxOptions` documents the surface.
 - `bench.py --memory-check`: per-phase peak-heap budgets at 100k rows (`bench_budgets.json` `memory`) run in the e2e job, catching XLSX/HTML memory regressions
 - Locale matrix tests: golden int/float/percent/currency/date strings for pt-BR, en-US, en-IN, de-DE, fr-FR, ja-JP and ar-SA, plus a cache-isolation test

@@ -87,8 +87,9 @@ repo state.
   openpyxl writers. Remaining: merged title (the write-only path cannot merge
   cells), formulas in total rows and per-field data validation (both need
   further API design).
-- **More chart kinds** - area, scatter, stacked and gauge; interactivity stays
-  HTML-only because the PDF is static.
+- **More chart kinds** - **done (2026-12-15)**: `area`, `scatter`, `stacked`
+  (multi-series) and `gauge` in the inline SVG builder, plus `area` in the
+  native Excel chart.
 - **Memory budget in CI** - **done (2026-12-15)**: `bench.py --memory-check`
   enforces per-phase peak-heap budgets at 100k rows in the e2e job (a return
   to random-access XLSX or a 2x HTML regression fails).
