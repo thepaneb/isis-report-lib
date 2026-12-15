@@ -890,3 +890,30 @@ def test_invalid_meta_style_rejected():
         render_html({**payload, "meta": {**payload["meta"], "style": {"header": {"color": "red"}}}})
     with pytest.raises(ValueError, match="meta.style.title.bold"):
         render_html({**payload, "meta": {**payload["meta"], "style": {"title": {"bold": "yes"}}}})
+
+
+def test_render_html_markdown_cell():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {"title": "T"},
+            "layout": {"v": {"label": "V", "markdown": True}},
+            "data": [{"v": "**bold** <script>alert</script>"}],
+        }
+    )
+    assert "<strong>bold</strong> &lt;script&gt;alert&lt;/script&gt;" in html
+    assert "<script>alert" not in html
+
+
+def test_markdown_stays_plain_in_csv_and_xlsx():
+    import io
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_csv, generate_xlsx
+
+    payload = {"meta": {"title": "T"}, "layout": {"v": {"label": "V", "markdown": True}}, "data": [{"v": "**bold**"}]}
+    assert "**bold**" in generate_csv(payload)
+    sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert sheet.cell(row=3, column=1).value == "**bold**"

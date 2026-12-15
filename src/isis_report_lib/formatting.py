@@ -6,6 +6,7 @@ optionally overrides the currency code (default: the locale's territory currency
 """
 
 import datetime
+import re
 from functools import lru_cache, partial
 from typing import Any
 
@@ -96,25 +97,14 @@ def field_text(value: Any, field: dict[str, Any] | None) -> str | None:
     return None
 
 
-def format_value(
+def _format_plain(
     value: Any,
     format_mask: str,
     locale: str = DEFAULT_LOCALE,
     currency: str | None = None,
     field: dict[str, Any] | None = None,
 ) -> str:
-    """Format a value according to the mask and locale.
-
-    Masks: ``str`` · ``int`` · ``float`` · ``percent`` (fraction, e.g. ``0.09`` → ``9%``) ·
-    ``currency`` · ``bool`` (``Yes``/``No``) · ``date`` (``date``/``datetime`` objects are
-    localized; strings pass through) · ``sparkline`` (list of numbers → inline
-    SVG nanoplot; ``spark_kind`` ``line``|``bar`` and ``spark_color`` field options).
-    ``None`` → ``""``.
-
-    ``field`` (the layout field definition) applies ``substitutions`` first,
-    then ``missing_text`` for ``None`` — see :func:`field_text`. Templates pass
-    the current field; direct callers may omit it (previous behavior).
-    """
+    """Format a value according to the mask and locale (no Markdown rendering)."""
     mapped = field_text(value, field)
     if mapped is not None:
         return mapped
@@ -163,12 +153,61 @@ def format_value(
     return str(value)
 
 
+_MARKDOWN_BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
+_MARKDOWN_ITALIC = re.compile(r"\*(.+?)\*", re.DOTALL)
+_MARKDOWN_CODE = re.compile(r"`(.+?)`", re.DOTALL)
+
+
+def render_markdown(text: str) -> Any:
+    """Render a safe Markdown subset for HTML cells.
+
+    The text is HTML-escaped first; only then are ``**bold**``, ``*italic*`` and
+    ``code`` spans replaced by their tags, so cell content can never inject HTML.
+    """
+    from markupsafe import Markup, escape
+
+    escaped = str(escape(text))
+    escaped = _MARKDOWN_BOLD.sub(r"<strong>\1</strong>", escaped)
+    escaped = _MARKDOWN_ITALIC.sub(r"<em>\1</em>", escaped)
+    escaped = _MARKDOWN_CODE.sub(r"<code>\1</code>", escaped)
+    return Markup(escaped)  # noqa: S704 - escaped before the fixed-tag substitutions
+
+
+def format_value(
+    value: Any,
+    format_mask: str,
+    locale: str = DEFAULT_LOCALE,
+    currency: str | None = None,
+    field: dict[str, Any] | None = None,
+    markdown: bool = False,
+) -> str:
+    """Format a value according to the mask and locale.
+
+    Masks: ``str`` · ``int`` · ``float`` · ``percent`` (fraction, e.g. ``0.09`` → ``9%``) ·
+    ``currency`` · ``bool`` (``Yes``/``No``) · ``date`` (``date``/``datetime`` objects are
+    localized; strings pass through) · ``sparkline`` (list of numbers → inline
+    SVG nanoplot; ``spark_kind`` ``line``|``bar`` and ``spark_color`` field options).
+    ``None`` → ``""``.
+
+    ``field`` (the layout field definition) applies ``substitutions`` first,
+    then ``missing_text`` for ``None`` - see :func:`field_text`. With
+    ``markdown=True`` and ``field["markdown"]`` the text is rendered as a safe
+    Markdown subset (HTML output only). Templates pass the current field;
+    direct callers may omit it (previous behavior).
+    """
+    text = _format_plain(value, format_mask, locale, currency, field)
+    if markdown and isinstance(field, dict) and field.get("markdown") is True:
+        return render_markdown(text)
+    return text
+
+
 def formatter_for(meta: dict[str, Any]):
     """Build the ``fmt(value, mask)`` helper bound to the payload's locale/currency."""
     return partial(
         format_value,
         locale=meta.get("locale", DEFAULT_LOCALE),
         currency=meta.get("currency"),
+        markdown=True,
     )
 
 
