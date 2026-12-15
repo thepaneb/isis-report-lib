@@ -438,3 +438,27 @@ def test_invalid_validation_specs(spec, message):
 
     with pytest.raises(ValueError, match=message):
         build_report([{"v": 1}], {"v": {"label": "V", "validation": spec}})
+
+
+def test_spanner_groups_columns():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report(
+        [{"qty": 1, "price": 2, "total": 3}],
+        {
+            "qty": {"label": "Qty", "spanner": "Amounts"},
+            "price": {"label": "Price", "spanner": "Amounts"},
+            "total": {"label": "Total"},
+        },
+    )
+    header = layout["groups"]["header"]
+    assert header[0]["spanner_span"] == 2
+    assert header[1]["spanner_continue"] is True
+    assert "spanner_span" not in header[2]
+
+
+def test_invalid_spanner_rejected():
+    from isis_report_lib.layout import build_report
+
+    with pytest.raises(ValueError, match="spanner"):
+        build_report([{"v": 1}], {"v": {"label": "V", "spanner": ""}})

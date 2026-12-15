@@ -973,3 +973,26 @@ def test_subtotal_formula_edge_cases():
     assert _subtotal_formula(Column("v", "V"), 0, 1, 0) is None
     assert _subtotal_formula(Column("v", "V", field={"aggregate": "median"}), 0, 1, 5) is None
     assert _subtotal_formula(Column("v", "V", field={"aggregate": "sum"}), 0, 1, 2) == "=SUBTOTAL(109,A2:A3)"
+
+
+def test_xlsx_spanner_row_is_merged(monkeypatch):
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {
+            "qty": {"label": "Qty", "spanner": "Amounts"},
+            "price": {"label": "Price", "spanner": "Amounts"},
+        },
+        "data": [{"qty": 1, "price": 2}],
+    }
+    dataset, layout, meta = prepare_report(payload)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    assert xlsx._needs_random_access(tables)
+    sheet = load_workbook(io.BytesIO(xlsx.build_workbook(tables, summaries, meta))).active
+    assert "A2:B2" in [str(rng) for rng in sheet.merged_cells.ranges]
+    assert sheet["A2"].value == "Amounts"
+    assert sheet["A3"].value == "Qty"
