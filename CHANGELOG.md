@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Mutation-testing smoke now covers the text sanitizer, media validation, signing and the `.toon` parser (advisory and local, not CI)
 - HTML accessibility: the note/secondary text color is darker (#646c79) to meet WCAG AA on striped rows, the palette contrast is asserted by a parametrized test, and an axe-core audit of a representative report (through the real browser) reports no WCAG 2.1 AA violations
 - Typed errors at the remaining boundaries: `PdfOptionError` (PDF options), `InputError` (input builders) and `SignatureError` (signing), all still `ValueError` subclasses
 - `CsvOptions`, `TextOptions` and `RenderOptions` TypedDicts documenting the CSV, plain-text and HTML option surfaces

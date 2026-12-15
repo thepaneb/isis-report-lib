@@ -1,11 +1,11 @@
-"""Local mutation-testing smoke for the text sanitizer.
+"""Local mutation-testing smoke for the security-critical modules.
 
 Usage: ``python scripts/mutation_smoke.py``
 
 Requires the dev extra (``pip install -e ".[dev]"``) or ``pip install mutmut``.
-This is advisory and intentionally not part of CI: it mutates a small,
-security-critical module and runs the focused text/security tests configured in
-``[tool.mutmut]``.
+This is advisory and intentionally not part of CI: it mutates the sanitizer,
+media validation, signing and the `.toon` parser, and runs the focused tests
+configured in ``[tool.mutmut]``.
 """
 
 import importlib.util
