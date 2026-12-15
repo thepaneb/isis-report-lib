@@ -624,6 +624,27 @@ class PdfAttachmentInfo(name: 'str', mime_type: 'str', size: 'int', description:
 
 Metadata for one embedded file, without its bytes.
 
+### `PdfSecurityInfo`
+
+```python
+class PdfSecurityInfo(encryption: 'str | None' = None, version: 'int | None' = None, revision: 'int | None' = None, key_length: 'int | None' = None, encrypt_metadata: 'bool' = True, permissions: 'dict[str, bool]' = <factory>) -> None
+```
+
+Encryption and permission details of an opened PDF.
+
+### `inspect_pdf_security`
+
+```python
+def inspect_pdf_security(pdf_bytes: 'bytes', *, password: 'str | None' = None) -> 'PdfSecurityInfo'
+```
+
+Report the encryption and permission details of `pdf_bytes`.
+
+Encrypted PDFs are decrypted in memory with `password` (user or owner);
+permission-only PDFs open without one. Unencrypted input returns an empty
+`PdfSecurityInfo` (`encryption` is `None`). The password is never
+included in errors or logs.
+
 ### `list_pdf_attachments`
 
 ```python

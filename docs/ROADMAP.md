@@ -56,9 +56,9 @@ repo state.
   → 1066 MiB of heap at 1M rows): Jinja macros materialize whole sections and
   it only helps the HTML-to-file path (Chromium needs the full document), so
   the template refactor is deprioritized.
-- **Richer `inspect`** - report the encryption version/revision, key length,
-  metadata encryption and permission bits (`PdfSecurityInfo` in the Rust
-  port); today it only says whether the file is encrypted.
+- **Richer `inspect`** - **done (2026-12-15)**: reports the cipher,
+  encryption version/revision, key length, metadata encryption and permission
+  bits (`PdfSecurityInfo`), matching the Rust port.
 - **Document the core numbers** - the `[core]` extra and the 1M-row results
   (XLSX 118.8 s → 12.3 s, 6.5 GiB → 0.59 GiB RSS) in the guide/site.
 

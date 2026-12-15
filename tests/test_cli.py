@@ -536,3 +536,16 @@ def test_cli_inspect_handles_read_and_unexpected_errors(tmp_path, monkeypatch, c
     monkeypatch.setattr(metadata, "_open_pdf_reader", boom)
     assert main(["inspect", str(path)]) == 1
     assert "failed to inspect" in capsys.readouterr().err
+
+
+def test_cli_inspect_reports_security(tmp_path, monkeypatch, capsys):
+    path = _attached_pdf(tmp_path, encryption={"user_password": "secret", "permissions": {"copy": False}})
+    monkeypatch.setenv("PDF_PASSWORD", "secret")
+    assert main(["inspect", str(path), "--password-env", "PDF_PASSWORD"]) == 0
+    out = capsys.readouterr().out
+    assert "Encryption: AES-256" in out
+    assert "copy" in out
+    assert main(["inspect", str(path), "--password-env", "PDF_PASSWORD", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["security"]["encryption"] == "AES-256"
+    assert report["security"]["permissions"]["copy"] is False
