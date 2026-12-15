@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- PDF/A-1a/2a/2u/3a/3u: `pdf_a` now accepts the full PDF/A profile set (`1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f`); `a` levels add the tagged/Unicode marker on top of the existing structure and `u` levels the Unicode conformance, all validated with veraPDF in CI
 - PDF/A-1b: `pdf_a="1b"` writes PDF 1.4, the sRGB output intent and `pdfaid:part=1` XMP, adds CIDSet streams for the Type0 font subsets (used CIDs from page/form content plus the `/W` array) and drops the Info dictionary so it never diverges from XMP; it rejects attachments and PDF/UA-1
 - Attachment reading: `list_pdf_attachments(pdf, password=...)` and `extract_pdf_attachment(pdf, name, password=...)` read embedded files from the `EmbeddedFiles` name tree and catalog `/AF` (deduped, 1024-file / 64 MiB limits); the CLI gains `isis-report inspect [--json] [--extract NAME -o OUT] [--password-env VAR]`
 - CI conformance check: `scripts/check_pdfa.py` generates reference PDF/A-2b/3b/4/4e/4f and PDF/UA-1 files and validates them with veraPDF (`verapdf/cli` Docker image) in the e2e job

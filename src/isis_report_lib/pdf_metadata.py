@@ -16,7 +16,21 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 _METADATA_KEYS = {"title", "author", "subject", "keywords", "language", "creator"}
-_PDF_A_VALUES = {"1b", "2b", "3b", "4", "4e", "4f"}
+# profile -> (pdfaid part, pdfaid conformance)
+_PDF_A_PROFILES = {
+    "1a": ("1", "A"),
+    "1b": ("1", "B"),
+    "2a": ("2", "A"),
+    "2b": ("2", "B"),
+    "2u": ("2", "U"),
+    "3a": ("3", "A"),
+    "3b": ("3", "B"),
+    "3u": ("3", "U"),
+    "4": ("4", None),
+    "4e": ("4", "E"),
+    "4f": ("4", "F"),
+}
+_PDF_A_VALUES = set(_PDF_A_PROFILES)
 _PDF_A4_VALUES = {"4", "4e", "4f"}
 _MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024
 _PDF_ATTACHMENT_MAX_COUNT = 1024
@@ -80,14 +94,7 @@ def _xmp(metadata: dict[str, str], pdf_ua: bool, pdf_a: str | None, pdf_ua2: boo
         ua = ""
     pdfa = ""
     if pdf_a:
-        part, conformance = {
-            "1b": ("1", "B"),
-            "2b": ("2", "B"),
-            "3b": ("3", "B"),
-            "4": ("4", None),
-            "4e": ("4", "E"),
-            "4f": ("4", "F"),
-        }[pdf_a]
+        part, conformance = _PDF_A_PROFILES[pdf_a]
         pdfa = f"   <pdfaid:part>{part}</pdfaid:part>\n"
         if conformance:
             pdfa += f"   <pdfaid:conformance>{conformance}</pdfaid:conformance>\n"
@@ -849,35 +856,35 @@ def apply_pdf_metadata(
     ``language`` and ``creator``. With ``pdf_ua=True`` the catalog gets
     ``/Lang``, ``/MarkInfo``, ``/ViewerPreferences`` and an XMP packet with the
     ``pdfuaid`` marker; ``pdf_ua2=True`` writes the PDF/UA-2 marker (PDF 2.0)
-    and repairs the structure tree. ``pdf_a`` accepts ``"1b"``, ``"2b"``,
-    ``"3b"``, ``"4"``, ``"4e"`` or ``"4f"`` and adds the ICC output intent plus
-    ``pdfaid`` XMP (``1b`` also adds CIDSet streams and writes PDF 1.4).
-    Attachments are embedded files; PDF/A-1b and PDF/A-2b reject them,
-    PDF/A-3b and PDF/A-4 accept them, PDF/A-4f requires one. ``encryption``
-    accepts ``user_password``, ``owner_password`` and a ``permissions``
-    mapping; it uses AES-256 and cannot be combined with PDF/A or PDF/UA.
-    PDF/A-4 cannot be combined with PDF/UA-1, PDF/A-1b cannot be combined with
-    PDF/UA-1, and PDF/UA-2 requires PDF 2.0 (PDF/A-4 or no PDF/A profile).
+    and repairs the structure tree. ``pdf_a`` accepts ``"1a"``, ``"1b"``,
+    ``"2a"``, ``"2b"``, ``"2u"``, ``"3a"``, ``"3b"``, ``"3u"``, ``"4"``,
+    ``"4e"`` or ``"4f"`` and adds the ICC output intent plus ``pdfaid`` XMP
+    (part 1 also adds CIDSet streams and writes PDF 1.4). Attachments are
+    embedded files; PDF/A-1 and PDF/A-2 reject them, PDF/A-3 and PDF/A-4
+    accept them, PDF/A-4f requires one. ``encryption`` accepts
+    ``user_password``, ``owner_password`` and a ``permissions`` mapping; it
+    uses AES-256 and cannot be combined with PDF/A or PDF/UA. PDF/A-4 cannot
+    be combined with PDF/UA-1, PDF/A-1 cannot be combined with PDF/UA-1, and
+    PDF/UA-2 requires PDF 2.0 (PDF/A-4 or no PDF/A profile).
     """
     if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool):
         raise ValueError("PDF/UA flags must be booleans")
     if pdf_ua and pdf_ua2:
         raise ValueError("PDF/UA-1 and PDF/UA-2 cannot be combined")
     if pdf_a is not None and pdf_a not in _PDF_A_VALUES:
-        raise ValueError("Unsupported PDF/A conformance (expected '1b', '2b', '3b', '4', '4e' or '4f')")
+        raise ValueError("Unsupported PDF/A conformance (expected " + ", ".join(f"'{value}'" for value in sorted(_PDF_A_VALUES)) + ")")
+    part = _PDF_A_PROFILES[pdf_a][0] if pdf_a else None
     if pdf_a in _PDF_A4_VALUES and pdf_ua:
         raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
-    if pdf_a == "1b" and pdf_ua:
-        raise ValueError("PDF/A-1b (PDF 1.4) cannot be combined with PDF/UA-1")
-    if pdf_a is not None and pdf_a not in _PDF_A4_VALUES and pdf_ua2:
+    if part == "1" and pdf_ua:
+        raise ValueError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1")
+    if part is not None and part != "4" and pdf_ua2:
         raise ValueError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
     encryption_spec = _normalize_encryption(encryption)
-    if pdf_a == "1b" and attachment_specs:
-        raise ValueError("PDF/A-1b does not allow embedded files")
-    if pdf_a == "2b" and attachment_specs:
-        raise ValueError("PDF/A-2b does not allow embedded files; use PDF/A-3b")
+    if part in ("1", "2") and attachment_specs:
+        raise ValueError(f"PDF/A-{pdf_a} does not allow embedded files; use PDF/A-3")
     if pdf_a == "4" and attachment_specs:
         raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
     if pdf_a == "4f" and not attachment_specs:
@@ -901,9 +908,9 @@ def apply_pdf_metadata(
     ):
         if key in values:
             info[name] = values[key]
-    if info and pdf_a not in _PDF_A4_VALUES and pdf_a != "1b":
+    if info and part not in ("1", "4"):
         writer.add_metadata(info)
-    if pdf_a in _PDF_A4_VALUES or pdf_a == "1b":
+    if part in ("1", "4"):
         # PDF/A-4 forbids the Info dictionary without a catalog PieceInfo;
         # PDF/A-1 XMP must mirror every Info entry, so drop it instead.
         writer.metadata = None
@@ -922,10 +929,7 @@ def apply_pdf_metadata(
         viewer[NameObject("/DisplayDocTitle")] = BooleanObject(True)
         root[NameObject("/ViewerPreferences")] = viewer
     if pdf_a:
-        if pdf_a == "1b":
-            writer.pdf_header = "%PDF-1.4"
-        else:
-            writer.pdf_header = "%PDF-2.0" if pdf_a in _PDF_A4_VALUES else "%PDF-1.7"
+        writer.pdf_header = {"1": "%PDF-1.4", "4": "%PDF-2.0"}.get(part or "", "%PDF-1.7")
         if "/Lang" not in root and "language" not in values:
             root[NameObject("/Lang")] = TextStringObject("en-US")
         _add_output_intent(writer)
@@ -938,7 +942,7 @@ def apply_pdf_metadata(
         metadata_stream[NameObject("/Subtype")] = NameObject("/XML")
     if pdf_ua2:
         _prepare_pdf_ua2(writer)
-    if pdf_a == "1b":
+    if part == "1":
         _add_cid_sets(writer)
     if pdf_a:
         writer.generate_file_identifiers()

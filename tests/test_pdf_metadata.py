@@ -473,6 +473,42 @@ def test_scan_stream_cids_ignores_malformed_input():
     assert used == {font_ref.idnum: set()}
 
 
+@pytest.mark.parametrize(
+    ("profile", "part", "conformance", "header"),
+    [
+        ("1a", "1", "A", b"%PDF-1.4"),
+        ("2a", "2", "A", b"%PDF-1.7"),
+        ("2u", "2", "U", b"%PDF-1.7"),
+        ("3a", "3", "A", b"%PDF-1.7"),
+        ("3u", "3", "U", b"%PDF-1.7"),
+    ],
+)
+def test_apply_pdf_metadata_pdfa_a_u_profiles(profile, part, conformance, header):
+    pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "T", "language": "en-US"}, pdf_a=profile)
+    assert pdf.startswith(header)
+    xmp = _reader(pdf).trailer["/Root"]["/Metadata"].get_object().get_data().decode("utf-8")
+    assert f"<pdfaid:part>{part}</pdfaid:part>" in xmp
+    assert f"<pdfaid:conformance>{conformance}</pdfaid:conformance>" in xmp
+
+
+def test_pdfa_attachment_rules_by_part():
+    attachment = [{"name": "a.xml", "data": b"<x/>"}]
+    for profile in ("1a", "1b", "2a", "2b", "2u"):
+        with pytest.raises(ValueError, match="embedded files"):
+            apply_pdf_metadata(FIXTURE.read_bytes(), pdf_a=profile, attachments=attachment)
+    for profile in ("3a", "3b", "3u"):
+        assert isinstance(apply_pdf_metadata(FIXTURE.read_bytes(), pdf_a=profile, attachments=attachment), bytes)
+
+
+def test_pdfa_a_u_conflicts_with_pdf_ua():
+    fixture = FIXTURE.read_bytes()
+    with pytest.raises(ValueError, match="PDF/UA-1"):
+        apply_pdf_metadata(fixture, pdf_a="1a", pdf_ua=True)
+    for profile in ("2a", "2u", "3a", "3u"):
+        with pytest.raises(ValueError, match="PDF 2.0"):
+            apply_pdf_metadata(fixture, pdf_a=profile, pdf_ua2=True)
+
+
 def test_apply_pdf_metadata_pdfa1b_markers_and_cid_sets():
     pdf = apply_pdf_metadata(FIXTURE.read_bytes(), {"title": "Archive", "language": "en-US"}, pdf_a="1b")
     reader = _reader(pdf)

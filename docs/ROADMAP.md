@@ -44,10 +44,9 @@ ReportLab, fpdf2, Great Tables, pandas Styler, xlsxwriter) and the current
 repo state.
 
 **High leverage**
-- **PDF/A "a" and "u" profiles** (`1a/2a/2u/3a/3u`) - the Rust port supports
-  eleven PDF/A profiles plus PDF/UA-1/2; Python has 1b/2b/3b/4/4e/4f. `u`
-  needs ToUnicode CMaps on every font; `a` needs the tagged structure we
-  already emit. Validate with veraPDF.
+- **PDF/A "a" and "u" profiles** (`1a/2a/2u/3a/3u`) - **done (2026-12-15)**:
+  `pdf_a` accepts the full eleven-profile set and every profile passes
+  veraPDF in CI, matching the Rust port.
 - **Incremental I/O** - `write_csv`/`write_workbook` to file-like objects and
   inputs from readers with early limits (the Rust port has both). At 1M rows
   the HTML export peaks around 1 GiB.
