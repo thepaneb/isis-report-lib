@@ -524,7 +524,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `agenerate_pdf(...)` | same, async |
 | `generate_many(payloads, max_concurrency=4, ..., limits?) -> list[bytes]` / `agenerate_many` | concurrent PDFs sharing the pool, results in input order (per-call `allowed_hosts`/`limits` supported) |
 | `generate_pdf_from_toon(text, ..., limits?, debug_dir?)` / `agenerate_pdf_from_toon` | PDF from `.toon` (same `allowed_hosts`/`limits`/`debug_dir` keywords) |
-| `generate_xlsx(payload, limits?) -> bytes` / `agenerate_xlsx` / `..._from_toon` | .xlsx workbook, no browser (needs `.[xlsx]` extra) |
+| `generate_xlsx(payload, limits?, xlsx_options?) -> bytes` / `agenerate_xlsx` / `..._from_toon` | .xlsx workbook, no browser (needs `.[xlsx]` extra); `xlsx_options={"excel_table": True}` wraps data in Excel tables |
 | `write_xlsx(payload, stream, limits?)` / `write_csv(payload, stream, ...)` | stream the XLSX/CSV to a file-like object instead of returning bytes/text |
 | `generate_csv(payload, delimiter=",", bom=False, limits?) -> str` / `agenerate_csv` / `..._from_toon` | CSV text, no browser (`bom=True` for Excel) |
 | `render_html(payload, inline_css=False, limits?)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`) |

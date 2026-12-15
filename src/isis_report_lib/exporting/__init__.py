@@ -2,7 +2,16 @@
 
 from isis_report_lib.exporting.csv import render_csv, write_csv
 from isis_report_lib.exporting.tables import collect_tables
-from isis_report_lib.exporting.xlsx import build_workbook, write_workbook
+from isis_report_lib.exporting.xlsx import XlsxOptions, build_workbook, write_workbook
 from isis_report_lib.models import Column, Table
 
-__all__ = ["Column", "Table", "build_workbook", "collect_tables", "render_csv", "write_csv", "write_workbook"]
+__all__ = [
+    "Column",
+    "Table",
+    "XlsxOptions",
+    "build_workbook",
+    "collect_tables",
+    "render_csv",
+    "write_csv",
+    "write_workbook",
+]
