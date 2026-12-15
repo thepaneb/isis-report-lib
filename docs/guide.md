@@ -149,7 +149,8 @@ documents instead of ignoring them.
 
 For free-form reports, pass `sections` instead of `data` + `layout`. Each
 entry is one of `table` (full tabular engine), `text`, `kpi`, `chart`
-(`bar`/`line` inline SVG) or `crosstab` (pivot with totals):
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`pie`/`donut` inline SVG) or
+`crosstab` (pivot with totals):
 
 ```python
 payload = {
@@ -167,8 +168,8 @@ generate_pdf(payload)
 
 A running balance is just a field with `"running_balance": "<source field>"` -
 cumulative sums computed in row order (e.g. bank statements). XLSX keeps each
-chart's data and adds a native Excel chart (`bar`/`line`/`pie`/`donut`); CSV
-flattens the chart to label/value rows.
+chart's data and adds a native Excel chart (`bar`/`line`/`area`/`pie`/`donut`);
+CSV flattens the chart to label/value rows.
 
 ### Images, watermark and contents
 

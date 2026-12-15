@@ -231,7 +231,7 @@ def _apply_data_bars(ws: Any, header_row: int, table: Table) -> None:
 
 def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     """Add a native Excel chart next to a chart section's data (openpyxl)."""
-    from openpyxl.chart import BarChart, DoughnutChart, LineChart, PieChart, Reference
+    from openpyxl.chart import AreaChart, BarChart, DoughnutChart, LineChart, PieChart, Reference
 
     if not table.chart or not table.rows:
         return
@@ -240,6 +240,8 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     categories = Reference(ws, min_col=1, min_row=header_row + 1, max_row=header_row + len(table.rows))
     if kind == "line":
         chart: Any = LineChart()
+    elif kind == "area":
+        chart = AreaChart()
     elif kind == "pie":
         chart = PieChart()
     elif kind == "donut":

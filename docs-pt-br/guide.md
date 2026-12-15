@@ -149,7 +149,7 @@ documentos right-to-left, em vez de ignorá-los.
 
 Para relatórios livres, passe `sections` em vez de `data` + `layout`. Cada
 entrada é uma de `table` (motor tabular completo), `text`, `kpi`, `chart`
-(`bar`/`line` em SVG inline) ou `crosstab` (pivô com totais):
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`pie`/`donut` em SVG inline) ou `crosstab` (pivô com totais):
 
 ```python
 payload = {
@@ -168,7 +168,7 @@ generate_pdf(payload)
 Saldo corrente é só um campo com `"running_balance": "<source field>"` — somas
 cumulativas na ordem das linhas (ex.: extratos bancários). O XLSX mantém os
 dados de cada gráfico e adiciona um gráfico nativo do Excel
-(`bar`/`line`/`pie`/`donut`); o CSV achata o gráfico em linhas label/value.
+(`bar`/`line`/`area`/`pie`/`donut`); o CSV achata o gráfico em linhas label/value.
 
 ### Imagens, marca d'água e sumário
 
