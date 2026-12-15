@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Locale matrix tests: golden int/float/percent/currency/date strings for pt-BR, en-US, en-IN, de-DE, fr-FR, ja-JP and ar-SA, plus a cache-isolation test
 - Typed errors: `isis_report_lib.errors` with `ReportError` (subclass of `ValueError`) and specific classes (`PayloadError`, `QuotaExceededError`, `FormattingError`, `TemplateError`, ...), applied to payload/quota, locale and template failures
 - `PdfOptions` TypedDict documenting every `pdf_options` key for editors and type checkers
 - Security inspection: `inspect_pdf_security(pdf, password=...)` returns a `PdfSecurityInfo` (cipher, encryption version/revision, key length, metadata encryption, permission bits) and `isis-report inspect` prints it (text and `--json`)

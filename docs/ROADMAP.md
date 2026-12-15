@@ -76,8 +76,9 @@ repo state.
   contributing) remain English-only.
 - **Refresh the comparison page** - last reviewed in November 2026; it does
   not mention PDF/A + PDF/UA + encryption or the native XLSX core.
-- **Locale matrix tests** - cover the locale matrix the Rust port keeps
-  (13 locales) instead of the current spot checks.
+- **Locale matrix tests** - **done (2026-12-15)**: a golden matrix (pt-BR,
+  en-US, en-IN, de-DE, fr-FR, ja-JP, ar-SA) covers int/float/percent/currency/
+  date and asserts alternating locales do not leak cached patterns.
 
 **Exploratory**
 - **Richer Excel output** - formulas, named ranges, data validation, merged

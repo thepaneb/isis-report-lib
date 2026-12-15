@@ -261,3 +261,37 @@ def test_cell_style_compound_rule():
     field = {"cell_rules": [{"gte": 1000, "lt": 5000, "color": "#C00000"}, {"bold": True}]}
     assert cell_style_dict(2000, field) == {"color": "#C00000"}
     assert cell_style_dict(9000, field) == {"bold": True}  # catch-all default
+
+
+@pytest.mark.parametrize(
+    ("locale", "integer", "decimal", "percent", "currency", "date"),
+    [
+        ("pt-BR", "1.234.567", "1.234,50", "9,10%", "R$\xa01.234,50", "1 de dez. de 2024"),
+        ("en-US", "1,234,567", "1,234.50", "9.10%", "$1,234.50", "Dec 1, 2024"),
+        ("en-IN", "1,234,567", "1,234.50", "9.10%", "\u20b91,234.50", "1 Dec 2024"),
+        ("de-DE", "1.234.567", "1.234,50", "9,10%", "1.234,50\xa0\u20ac", "01.12.2024"),
+        ("fr-FR", "1\u202f234\u202f567", "1\u202f234,50", "9,10%", "1\u202f234,50\xa0\u20ac", "1 déc. 2024"),
+        ("ja-JP", "1,234,567", "1,234.50", "9.10%", "\uffe51,234", "2024/12/01"),
+        ("ar-SA", "1,234,567", "1,234.50", "9.10%", "\u200f1,234.50\xa0\u0631.\u0633.\u200f", "01\u200f/12\u200f/2024"),
+    ],
+)
+def test_locale_matrix(locale, integer, decimal, percent, currency, date):
+    """Golden matrix across locales: catches cache cross-talk and CLDR drift."""
+    import datetime
+
+    assert format_value(1234567, "int", locale=locale) == integer
+    assert format_value(1234.5, "float", locale=locale) == decimal
+    assert format_value(0.091, "percent", locale=locale) == percent
+    assert format_value(1234.5, "currency", locale=locale) == currency
+    assert format_value(datetime.date(2024, 12, 1), "date", locale=locale) == date
+
+
+def test_locale_cache_is_isolated():
+    """Alternating locales must not leak cached patterns into each other."""
+    pt = format_value(1234.5, "float", locale="pt-BR")
+    en = format_value(1234.5, "float", locale="en-US")
+    de = format_value(1234.5, "float", locale="de-DE")
+    for _ in range(50):
+        assert format_value(1234.5, "float", locale="pt-BR") == pt
+        assert format_value(1234.5, "float", locale="en-US") == en
+        assert format_value(1234.5, "float", locale="de-DE") == de
