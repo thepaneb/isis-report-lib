@@ -18,6 +18,8 @@ from typing import Any
 from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 
+from isis_report_lib.errors import TemplateError
+
 _envs: dict[str | None, SandboxedEnvironment] = {}
 
 
@@ -40,7 +42,7 @@ def get_jinja_env(template_dir: str | Path | None = None) -> SandboxedEnvironmen
     key = str(template_dir) if template_dir is not None else None
     if key not in _envs:
         if template_dir is not None and not Path(template_dir).is_dir():
-            raise ValueError(f"Template directory not found: {template_dir!r}")
+            raise TemplateError(f"Template directory not found: {template_dir!r}")
         searchpath = [str(template_dir), _templates_dir()] if template_dir is not None else [_templates_dir()]
         # Autoescape is ON and the environment is sandboxed: report data is untrusted
         # and templates must not reach Python internals (defense in depth for SSTI).
@@ -75,7 +77,7 @@ async def arender_report_html(
         template = env.get_template(template_name)
         html = template.render(dataset=dataset, layout=layout, meta=meta, fmt=formatter_for(meta), cellstyle=cell_style, zip=zip)
     except SecurityError as e:
-        raise ValueError(f"Template {template_name!r} uses blocked constructs: {e}") from e
+        raise TemplateError(f"Template {template_name!r} uses blocked constructs: {e}") from e
     return _inline_css(html) if inline_css else html
 
 
@@ -97,7 +99,7 @@ def render_report_html(
         template = env.get_template(template_name)
         html = template.render(dataset=dataset, layout=layout, meta=meta, fmt=formatter_for(meta), cellstyle=cell_style, zip=zip)
     except SecurityError as e:
-        raise ValueError(f"Template {template_name!r} uses blocked constructs: {e}") from e
+        raise TemplateError(f"Template {template_name!r} uses blocked constructs: {e}") from e
     return _inline_css(html) if inline_css else html
 
 

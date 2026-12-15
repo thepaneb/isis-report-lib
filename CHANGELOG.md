@@ -9,6 +9,8 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Typed errors: `isis_report_lib.errors` with `ReportError` (subclass of `ValueError`) and specific classes (`PayloadError`, `QuotaExceededError`, `FormattingError`, `TemplateError`, ...), applied to payload/quota, locale and template failures
+- `PdfOptions` TypedDict documenting every `pdf_options` key for editors and type checkers
 - Security inspection: `inspect_pdf_security(pdf, password=...)` returns a `PdfSecurityInfo` (cipher, encryption version/revision, key length, metadata encryption, permission bits) and `isis-report inspect` prints it (text and `--json`)
 - Write-only XLSX fallback: the openpyxl writer streams rows through `Workbook(write_only=True)` (charts keep the random-access path); at 1M rows the peak drops from 2552 MiB to 0.9 MiB of Python heap (5.8 GiB → 350 MiB RSS)
 - Incremental writers: `write_csv`/`write_xlsx` (and `exporting.write_csv`/`write_workbook`) write to file-like objects instead of returning the full text/bytes; at 1M rows the CSV peak memory drops from 52 MiB to 0.3 MiB

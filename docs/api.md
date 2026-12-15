@@ -667,6 +667,109 @@ Return the embedded file `name` (matches the name-tree key, `/UF` or `/F`).
 Raises `ValueError` when the attachment is missing or exceeds the 64 MiB
 extraction limit. The password is never included in errors or logs.
 
+## PDF options
+
+### `PdfOptions`
+
+```python
+class PdfOptions
+```
+
+Keyword options accepted by `pdf_options` (see `get_pdf_from_html`).
+
+Every key is optional; unsupported or conflicting combinations raise
+`ValueError` (`PdfOptionError`).
+
+## Errors
+
+### `ReportError`
+
+```python
+class ReportError
+```
+
+Base class for isis-report-lib errors (also a `ValueError`).
+
+### `PayloadError`
+
+```python
+class PayloadError
+```
+
+Invalid report payload shape or values.
+
+### `LayoutError`
+
+```python
+class LayoutError
+```
+
+Invalid layout definition or unsupported report parameter.
+
+### `QuotaExceededError`
+
+```python
+class QuotaExceededError
+```
+
+The payload exceeded an operator quota (records, bytes or nesting).
+
+### `FormattingError`
+
+```python
+class FormattingError
+```
+
+Unknown locale or invalid mask/format configuration.
+
+### `ExportError`
+
+```python
+class ExportError
+```
+
+Invalid XLSX/CSV export options.
+
+### `PdfError`
+
+```python
+class PdfError
+```
+
+PDF rendering, post-processing or backend failure.
+
+### `PdfOptionError`
+
+```python
+class PdfOptionError
+```
+
+Unsupported or conflicting PDF options (PDF/A, PDF/UA, encryption, ...).
+
+### `TemplateError`
+
+```python
+class TemplateError
+```
+
+Invalid or blocked Jinja template.
+
+### `InputError`
+
+```python
+class InputError
+```
+
+Invalid input source or adapter option.
+
+### `SignatureError`
+
+```python
+class SignatureError
+```
+
+Invalid signing key, algorithm or configuration.
+
 ## Service
 
 ### `BaseReportService`

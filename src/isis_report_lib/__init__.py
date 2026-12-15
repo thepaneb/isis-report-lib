@@ -29,6 +29,19 @@ from isis_report_lib.api import (
     write_xlsx,
 )
 from isis_report_lib.crosstab import Crosstab, build_crosstab
+from isis_report_lib.errors import (
+    ExportError,
+    FormattingError,
+    InputError,
+    LayoutError,
+    PayloadError,
+    PdfError,
+    PdfOptionError,
+    QuotaExceededError,
+    ReportError,
+    SignatureError,
+    TemplateError,
+)
 from isis_report_lib.export import collect_tables
 from isis_report_lib.formatting import (
     cell_style,
@@ -59,6 +72,7 @@ from isis_report_lib.layout import (
     template_header_layout,
 )
 from isis_report_lib.models import MetaInfo, ReportPayload
+from isis_report_lib.pdf import PdfOptions
 from isis_report_lib.pdf_metadata import (
     FontAudit,
     PdfAttachmentInfo,
@@ -88,6 +102,18 @@ except PackageNotFoundError:
 __all__ = [
     "MetaInfo",
     "ReportPayload",
+    "PdfOptions",
+    "ReportError",
+    "PayloadError",
+    "LayoutError",
+    "QuotaExceededError",
+    "FormattingError",
+    "ExportError",
+    "PdfError",
+    "PdfOptionError",
+    "TemplateError",
+    "InputError",
+    "SignatureError",
     "ToonParser",
     "parse_toon",
     "format_value",
