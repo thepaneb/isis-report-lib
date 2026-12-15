@@ -117,6 +117,56 @@ adapters), but growth left clean-code debts:
 - **Consolidate local imports**: they avoid cycles but hide the dependency
   graph; keep them only where a real boundary requires it.
 
+### Evolution survey 2 (2026-12-15)
+
+Second survey after `1.2.0` and the first survey's items landed; these are the
+fronts that are still open or new.
+
+**Internationalization**
+- **Footer labels for more locales** - `FOOTER_STRINGS` only has pt/en while
+  formatting covers many locales (es/fr/de/ja/ar, RTL included).
+- **RTL in WeasyPrint** stays rejected (documented).
+
+**Presentation**
+- **Column spanners** (multi-level header groups) - the layout groups rows,
+  not headers (Great Tables `tab_spanner`).
+- **Optional interactive HTML** (sort/filter): the no-JS policy applies to the
+  PDF browser context, not to an HTML page handed to the user.
+- **More chart kinds**: heatmap, radar, waterfall.
+- **Merged cells in XLSX** remain blocked by the write-only path.
+
+**Output formats**
+- Only PDF, HTML, XLSX, CSV and text exist. Candidates: **Markdown**, a
+  **JSON** dataset export and **Parquet** (optional pyarrow) for analytics.
+
+**Contract and typing**
+- Typed options for CSV, text and the service (PDF/XLSX are done).
+- Extend the exception hierarchy to the PDF-option, input and signing
+  boundaries (payload/quota/formatting/template are done).
+
+**Performance and memory**
+- The two measured ceilings remain: Babel formatting (~50% of HTML/CSV) and
+  HTML streaming (no gain without a template refactor).
+- **A 1M-row benchmark job** (weekly) on top of the 100k CI budgets.
+- **Split `xlsx.py` (692 lines) and `layout.py` (594)** next.
+
+**Accessibility**
+- **Audit the generated HTML** (WCAG: scope, captions, landmarks, contrast)
+  and add an automated check (axe/pa11y) to CI; PDF/UA is already covered.
+
+**Quality and security**
+- **Broaden mutation testing** beyond the sanitizer smoke (media, signing,
+  toon)?
+- No threat-model document beyond the ASVS self-assessment.
+
+**Documentation**
+- PT-BR still English-only for `api` (generated), ASVS, STANDARDS, ROADMAP and
+  contributing.
+
+**Distribution**
+- Manual: release posts (15/12 and 17/12), Python Weekly and the post
+  registration in `paneb-editorial`.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
