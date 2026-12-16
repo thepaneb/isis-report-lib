@@ -385,6 +385,164 @@ def stacked_bar_chart(
     return _svg(parts)
 
 
+def _fill_text_color(fill: str) -> str:
+    """Pick readable text (#ffffff or #111111) for a hex fill."""
+    value = fill.lstrip("#")
+    if len(value) != 6:
+        return "#111111"
+    red, green, blue = (int(value[index : index + 2], 16) / 255 for index in (0, 2, 4))
+    luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    return "#ffffff" if luminance < 0.5 else "#111111"
+
+
+def heatmap_chart(
+    rows: list[str],
+    values: list[list[Any]],
+    col_labels: list[str] | None = None,
+    width: int = 600,
+    height: int | None = None,
+    min_color: str = "#f1f5f9",
+    max_color: str = "#0A2F46",
+) -> str:
+    """Heatmap grid (one row per label, cells colored by value) as inline SVG."""
+    from isis_report_lib.formatting import color_scale_fill
+
+    row_labels = [str(label) for label in rows]
+    matrix: list[list[float]] = []
+    for item in values:
+        try:
+            matrix.append([float(value) for value in item])
+        except (TypeError, ValueError):
+            raise ValueError("Heatmap values must be numeric rows") from None
+    if not row_labels or not matrix:
+        raise ValueError("Heatmap needs non-empty rows and values.")
+    columns = len(matrix[0])
+    if columns == 0 or any(len(item) != columns for item in matrix):
+        raise ValueError("Heatmap rows must have the same non-zero length.")
+    numbers = [value for item in matrix for value in item]
+    lo, hi = min(numbers), max(numbers)
+    column_labels = [str(label) for label in col_labels] if col_labels else []
+    left, top, cell_h = 110, 24 if not column_labels else 40, 24
+    cell_w = max((width - left - 10) / columns, 8)
+    total_h = height or (top + max(len(row_labels), len(matrix)) * cell_h + 10)
+    parts = [
+        f'<svg width="{width}" height="{total_h}" viewBox="0 0 {width} {total_h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Heatmap">'
+    ]
+    for index, label in enumerate(column_labels[:columns]):
+        parts.append(
+            f'<text x="{left + index * cell_w + cell_w / 2:.1f}" y="{top - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>'
+        )
+    for r, label in enumerate(row_labels):
+        y = top + r * cell_h
+        parts.append(f'<text x="{left - 6}" y="{y + 16}" text-anchor="end" font-size="11">{escape(label)}</text>')
+        for c in range(columns):
+            if r >= len(matrix):
+                continue
+            value = matrix[r][c]
+            fill = max_color if hi <= lo else color_scale_fill(value, lo, hi, min_color, max_color)
+            parts.append(f'<rect x="{left + c * cell_w:.1f}" y="{y}" width="{cell_w:.1f}" height="{cell_h}" fill="{_svg_attr(fill)}"/>')
+            parts.append(
+                f'<text x="{left + c * cell_w + cell_w / 2:.1f}" y="{y + 16}" text-anchor="middle" font-size="10"'
+                f' fill="{_fill_text_color(fill)}">{value:g}</text>'
+            )
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def radar_chart(
+    labels: list[str],
+    values: list[Any],
+    width: int = 400,
+    height: int = 400,
+    color: str = "#0A2F46",
+    levels: int = 4,
+) -> str:
+    """Radar/spider chart (one series, at least three axes) as inline SVG."""
+    color = _svg_attr(color)
+    numbers = _check_series([str(label) for label in labels], values)
+    labels = [str(label) for label in labels]
+    if len(numbers) < 3:
+        raise ValueError("Radar chart needs at least three axes.")
+    cx, cy = width / 2, height / 2
+    radius = min(width, height) / 2 - 45
+    lo, hi = min(0, min(numbers)), max(numbers)
+    span = (hi - lo) or 1
+    count = len(numbers)
+
+    def point(index: int, scale: float) -> tuple[float, float]:
+        angle = -math.pi / 2 + 2 * math.pi * index / count
+        return cx + radius * scale * math.cos(angle), cy + radius * scale * math.sin(angle)
+
+    parts = [
+        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Radar chart">'
+    ]
+    for level in range(1, levels + 1):
+        ring = " ".join(f"{x:.1f},{y:.1f}" for x, y in (point(index, level / levels) for index in range(count)))
+        parts.append(f'<polygon points="{ring}" fill="none" stroke="#e5e7eb"/>')
+    for index, label in enumerate(labels):
+        x, y = point(index, 1.0)
+        parts.append(f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{x:.1f}" y2="{y:.1f}" stroke="#e5e7eb"/>')
+        lx, ly = point(index, 1.12)
+        anchor = "middle" if abs(lx - cx) < 5 else ("start" if lx > cx else "end")
+        parts.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anchor}" font-size="11">{escape(label)}</text>')
+    data = " ".join(f"{x:.1f},{y:.1f}" for x, y in (point(index, (value - lo) / span) for index, value in enumerate(numbers)))
+    parts.append(f'<polygon points="{data}" fill="{color}" fill-opacity="0.3" stroke="{color}" stroke-width="2"/>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def waterfall_chart(
+    labels: list[str],
+    values: list[Any],
+    width: int = 600,
+    height: int = 300,
+    color: str = "#1B7A3D",
+    negative_color: str = "#B03A3A",
+) -> str:
+    """Waterfall chart of deltas (running total) as inline SVG."""
+    positive = _svg_attr(color)
+    negative = _svg_attr(negative_color)
+    numbers = _check_series([str(label) for label in labels], values)
+    labels = [str(label) for label in labels]
+    running = 0.0
+    bars: list[tuple[float, float]] = []
+    for value in numbers:
+        start = running
+        running += value
+        bars.append((start, running))
+    bounds = [value for bar in bars for value in bar] + [0.0]
+    lo, hi = min(bounds), max(bounds)
+    span = (hi - lo) or 1
+    top, bottom, left, right = 22, height - 30, 40, width - 10
+    plot_h = bottom - top
+    n = len(bars)
+    slot = (right - left) / n
+    bar_w = min(slot * 0.6, 60)
+
+    def y(value: float) -> float:
+        return bottom - (value - lo) / span * plot_h
+
+    parts = [
+        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Waterfall chart">'
+    ]
+    previous = None
+    for index, (start, end) in enumerate(bars):
+        x = left + slot * index + (slot - bar_w) / 2
+        top_y, bottom_y = sorted((y(start), y(end)))
+        fill = positive if end >= start else negative
+        parts.append(f'<rect x="{x:.1f}" y="{top_y:.1f}" width="{bar_w:.1f}" height="{max(bottom_y - top_y, 1):.1f}" fill="{fill}"/>')
+        parts.append(f'<text x="{x + bar_w / 2:.1f}" y="{top_y - 4:.1f}" text-anchor="middle" font-size="11">{end - start:+g}</text>')
+        parts.append(f'<text x="{x + bar_w / 2:.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(labels[index])}</text>')
+        if previous is not None:
+            parts.append(
+                f'<line x1="{previous:.1f}" y1="{y(start):.1f}" x2="{x:.1f}" y2="{y(start):.1f}" stroke="#999" stroke-dasharray="3"/>'
+            )
+        previous = x + bar_w
+    parts.append(f'<line x1="{left}" y1="{y(0):.1f}" x2="{right}" y2="{y(0):.1f}" stroke="#999"/>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
 def build_chart(spec: dict[str, Any]) -> str:
     """Build a chart SVG from a section spec: ``{kind, labels, values, ...}``."""
     kind = spec.get("kind", "bar")
@@ -454,4 +612,33 @@ def build_chart(spec: dict[str, Any]) -> str:
             height=int(spec.get("height", 300)),
             colors=spec.get("colors"),
         )
-    raise ValueError(f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|pie|donut)")
+    if kind == "heatmap":
+        return heatmap_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            col_labels=spec.get("col_labels"),
+            width=int(spec.get("width", 600)),
+            height=spec.get("height"),
+            min_color=spec.get("min_color", "#f1f5f9"),
+            max_color=spec.get("max_color", "#0A2F46"),
+        )
+    if kind == "radar":
+        return radar_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 400)),
+            height=int(spec.get("height", 400)),
+            color=spec.get("color", "#0A2F46"),
+        )
+    if kind == "waterfall":
+        return waterfall_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            color=spec.get("color", "#1B7A3D"),
+            negative_color=spec.get("negative_color", "#B03A3A"),
+        )
+    raise ValueError(
+        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut)"
+    )

@@ -42,7 +42,7 @@ def test_build_chart_dispatch_and_options():
     svg = build_chart({"kind": "line", "labels": ["a"], "values": [1], "color": "#FF0000", "width": 400, "height": 200})
     assert 'width="400"' in svg and "#FF0000" in svg
     with pytest.raises(ValueError, match="Unknown chart kind"):
-        build_chart({"kind": "radar", "labels": ["a"], "values": [1]})
+        build_chart({"kind": "sankey", "labels": ["a"], "values": [1]})
     with pytest.raises(ValueError, match="Unknown bar orientation"):
         build_chart({"kind": "bar", "labels": ["a"], "values": [1], "orientation": "diagonal"})
 
@@ -115,6 +115,43 @@ def test_build_chart_routes_kinds(kind):
 def test_build_chart_gauge_and_unknown():
     assert "<path" in build_chart({"kind": "gauge", "values": [42]})
     with pytest.raises(ValueError, match="Unknown chart kind"):
-        build_chart({"kind": "radar", "labels": ["A"], "values": [1]})
+        build_chart({"kind": "sankey", "labels": ["A"], "values": [1]})
     with pytest.raises(ValueError, match="Gauge chart needs a value"):
         build_chart({"kind": "gauge", "values": []})
+
+
+def test_heatmap_chart_structure():
+    from isis_report_lib.charts import heatmap_chart
+
+    svg = heatmap_chart(["A", "B"], [[1, 2], [3, 4]], col_labels=["x", "y"])
+    assert svg.count("<rect") == 4
+    assert "A" in svg and "x" in svg
+    with pytest.raises(ValueError, match="same"):
+        heatmap_chart(["A"], [[1, 2], [3]])
+    with pytest.raises(ValueError, match="numeric"):
+        heatmap_chart(["A"], [["x"]])
+
+
+def test_radar_chart_structure():
+    from isis_report_lib.charts import radar_chart
+
+    svg = radar_chart(["A", "B", "C"], [1, 3, 2])
+    assert svg.count("<polygon") >= 2
+    with pytest.raises(ValueError, match="three axes"):
+        radar_chart(["A", "B"], [1, 2])
+
+
+def test_waterfall_chart_structure():
+    from isis_report_lib.charts import waterfall_chart
+
+    svg = waterfall_chart(["Start", "Up", "Down"], [10, 5, -3])
+    assert svg.count("<rect") == 3
+    assert "+5" in svg and "-3" in svg
+
+
+def test_build_chart_routes_new_kinds():
+    from isis_report_lib.charts import build_chart
+
+    assert "<rect" in build_chart({"kind": "heatmap", "labels": ["A"], "values": [[1, 2]]})
+    assert "<polygon" in build_chart({"kind": "radar", "labels": ["A", "B", "C"], "values": [1, 2, 3]})
+    assert "<rect" in build_chart({"kind": "waterfall", "labels": ["A", "B"], "values": [1, -2]})

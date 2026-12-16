@@ -171,7 +171,7 @@ The openpyxl fallback itself writes in write-only mode, so it stays at ~0.9 MiB 
 
 For free-form reports, pass `sections` instead of `data` + `layout`. Each
 entry is one of `table` (full tabular engine), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`pie`/`donut` inline SVG) or
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` inline SVG) or
 `crosstab` (pivot with totals):
 
 ```python
