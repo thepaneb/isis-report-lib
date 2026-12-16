@@ -195,8 +195,10 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 - **Merged cells in XLSX** - blocked by the write-only path.
 
 **Engineering and quality**
-- **Reproducible output** - XLSX and PDF embed timestamps; a deterministic
-  option helps caching and diffing.
+- **Reproducible output** - **XLSX done (2026-12-16)**: `xlsx_options=
+  {"reproducible": True}` rewrites the zip with fixed timestamps and document
+  dates (byte-stable output). PDF remains: Chromium embeds dates and a random
+  `/ID` in both the Info dictionary and the XMP stream.
 - **Remaining splits** - `xlsx.py` and `layout.py`.
 - **Weekly 1M benchmark** in CI.
 - **Threat model** document beyond the ASVS self-assessment.
