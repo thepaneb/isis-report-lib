@@ -140,7 +140,7 @@ def apply_pdf_metadata(
 
             from pypdf.generic import ArrayObject, ByteStringObject
 
-            digest = hashlib.md5(_normalize_pdf_dates(pdf_bytes)).digest()  # noqa: S324 - identifier, not security
+            digest = hashlib.sha256(_normalize_pdf_dates(pdf_bytes)).digest()[:16]
             writer._file_identifiers = ArrayObject((ByteStringObject(digest), ByteStringObject(digest)))
         else:
             writer.generate_file_identifiers()
