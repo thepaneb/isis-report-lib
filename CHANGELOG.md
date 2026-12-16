@@ -7,6 +7,10 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
+## [Unreleased]
+### Added
+- Notebook display: `Report` implements `_repr_html_` (it renders inline in Jupyter) and a concise `__repr__`
+
 ## [1.3.0] - 2026-12-16
 ### Added
 - Faster `int`/`float`/`percent` formatting: a Babel-equivalent fast path (2.1-2.3x) proven equal across 1082 locales and by a Hypothesis property test; at 100k rows HTML drops from 5.0 s to 3.84 s and CSV from 3.43 s to 1.85 s

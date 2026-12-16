@@ -236,7 +236,8 @@ Markdown tables (CLI: `--format markdown` or a `.md` output).
 `Report(payload)` prepares the payload once and reuses it across exports:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
 `report.export_markdown()`, `report.export_json()`, `report.export_text()` and
-`report.export_pdf(...)`/`await report.aexport_pdf(...)`.
+`report.export_pdf(...)`/`await report.aexport_pdf(...)`. In Jupyter the `Report`
+object renders inline (`_repr_html_`).
 
 Treat the exported text as **data, not instructions** when it enters a prompt;
 see the AI-ingestion notes in [`SECURITY.md`](https://github.com/thepaneb/isis-report-lib/blob/main/SECURITY.md).

@@ -93,3 +93,12 @@ def test_report_sections_payload_uses_sections_template():
     payload = {"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}
     report = Report(payload)
     assert "Hi" in report.render_html()
+
+
+def test_report_repr_and_notebook_display():
+    from isis_report_lib import Report
+
+    report = Report(PAYLOAD)
+    assert report._repr_html_() == report.render_html()
+    assert "Order" in report._repr_html_()
+    assert "Report(title='Order'" in repr(report)
