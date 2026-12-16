@@ -43,6 +43,58 @@ def _number_pattern(pattern: str) -> Any:
 
 
 @lru_cache(maxsize=64)
+def _fast_symbols(normalized_locale: str) -> tuple[str, str]:
+    """(group, decimal) symbols for the fast numeric path (Babel's own getters)."""
+    from babel.numbers import get_decimal_symbol, get_group_symbol
+
+    locale = _locale(normalized_locale)
+    return get_group_symbol(locale), get_decimal_symbol(locale)
+
+
+def _fast_number(value: int | float, pattern: str, normalized_locale: str) -> str | None:
+    """Babel-equivalent formatting for the default patterns (None when unsure).
+
+    Mirrors ``babel.numbers.NumberPattern.apply`` for ``#,##0``, ``#,##0.00``
+    and ``#,##0.00%``: Decimal quantization (half-even), 3-digit grouping and
+    the locale's group/decimal symbols. Non-finite or unquantizable values
+    return None so Babel keeps handling them.
+    """
+    from decimal import Decimal, InvalidOperation
+
+    if isinstance(value, bool):
+        return None
+    try:
+        decimal_value = Decimal(value) if isinstance(value, int) else Decimal(str(value))
+    except (TypeError, ValueError):
+        return None
+    if not decimal_value.is_finite():
+        return None
+    percent = pattern == _PERCENT_PATTERN
+    try:
+        if percent:
+            decimal_value = decimal_value.scaleb(2)
+        negative = decimal_value.is_signed()
+        decimal_value = abs(decimal_value).normalize()
+        fraction = 0 if pattern == _INT_PATTERN else 2
+        rounded = decimal_value.quantize(Decimal(1) if fraction == 0 else Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        return None
+    group, decimal_symbol = _fast_symbols(normalized_locale)
+    integer, _, tail = f"{rounded:f}".partition(".")
+    if len(integer) > 3:
+        parts: list[str] = []
+        while len(integer) > 3:
+            parts.insert(0, integer[-3:])
+            integer = integer[:-3]
+        parts.insert(0, integer)
+        integer = group.join(parts)
+    text = f"{'-' if negative else ''}{integer}"
+    if fraction:
+        text += decimal_symbol + (tail or "0").ljust(fraction, "0")[:fraction]
+    return text + ("%" if percent else "")
+
+
+@lru_cache(maxsize=64)
 def _currency_pattern(normalized_locale: str) -> Any:
     """Return the locale's standard currency pattern (parsed once)."""
     return _locale(normalized_locale).currency_formats["standard"]
@@ -123,17 +175,29 @@ def _format_plain(
     loc = _locale(norm)
     if format_mask == "int":
         try:
-            return format_decimal(int(value), format=_number_pattern(_INT_PATTERN), locale=loc)
+            integer = int(value)
+            fast = _fast_number(integer, _INT_PATTERN, norm)
+            if fast is not None:
+                return fast
+            return format_decimal(integer, format=_number_pattern(_INT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "float":
         try:
-            return format_decimal(float(value), format=_number_pattern(_FLOAT_PATTERN), locale=loc)
+            decimal_number = float(value)
+            fast = _fast_number(decimal_number, _FLOAT_PATTERN, norm)
+            if fast is not None:
+                return fast
+            return format_decimal(decimal_number, format=_number_pattern(_FLOAT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "percent":
         try:
-            return format_percent(float(value), format=_number_pattern(_PERCENT_PATTERN), locale=loc)
+            percent_number = float(value)
+            fast = _fast_number(percent_number, _PERCENT_PATTERN, norm)
+            if fast is not None:
+                return fast
+            return format_percent(percent_number, format=_number_pattern(_PERCENT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError):
             return str(value)
     if format_mask == "currency":

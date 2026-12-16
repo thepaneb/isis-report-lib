@@ -74,3 +74,42 @@ def test_parse_toon_fails_closed_as_value_error(text):
 def test_render_html_escapes_payload_text(title):
     html = render_html({"meta": {"title": title}, "data": []})
     assert "<script>" not in html
+
+
+FAST_LOCALES = ["pt-BR", "en-US", "en-IN", "de-DE", "fr-FR", "ja-JP", "ar-SA", "af", "ru-RU", "hi-IN"]
+
+
+@pytest.mark.parametrize("locale", FAST_LOCALES)
+@settings(max_examples=60, deadline=None)
+@given(
+    st.one_of(
+        st.integers(min_value=-(10**12), max_value=10**12),
+        st.floats(min_value=-(10**12), max_value=10**12, allow_nan=False, allow_infinity=False),
+        st.decimals(min_value=-(10**6), max_value=10**6, places=3, allow_nan=False, allow_infinity=False),
+    )
+)
+def test_fast_number_matches_babel(locale, value):
+    """The fast numeric path is byte-identical to Babel for the default patterns."""
+    from babel.numbers import format_decimal
+
+    from isis_report_lib.formatting import (
+        _FLOAT_PATTERN,
+        _INT_PATTERN,
+        _PERCENT_PATTERN,
+        _fast_number,
+        _locale,
+        _number_pattern,
+        normalize_locale,
+    )
+
+    normalized = normalize_locale(locale)
+    loc = _locale(normalized)
+    for pattern, raw in (
+        (_INT_PATTERN, int(value)),
+        (_FLOAT_PATTERN, float(value)),
+        (_PERCENT_PATTERN, float(value)),
+    ):
+        fast = _fast_number(raw, pattern, normalized)
+        if fast is None:
+            continue
+        assert fast == format_decimal(raw, format=_number_pattern(pattern), locale=loc), (pattern, raw)

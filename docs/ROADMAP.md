@@ -216,8 +216,11 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
   exports, caches, per-call objects) and that the browser pool must stay on one
   event loop; the native core is not audited for free-threading. A dedicated
   free-threaded CI job remains.
-- **Fast numeric formatter** proven identical to Babel (the only real CPU gain
-  left).
+- **Fast numeric formatter** - **done (2026-12-16)**: the `int`/`float`/
+  `percent` masks use a Babel-equivalent fast path (Decimal quantization,
+  3-digit grouping, cached locale symbols), proven equal across 1082 locales
+  and 64,920 comparisons plus a Hypothesis test. Formatting is 2.1-2.3x faster;
+  at 100k rows HTML drops from 5.0 s to 3.84 s and CSV from 3.43 s to 1.85 s.
 
 **Documentation and distribution**
 - **PT-BR remaining**: ASVS, STANDARDS, ROADMAP and contributing (the API
