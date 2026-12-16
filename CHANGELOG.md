@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Faster `int`/`float`/`percent` formatting: a Babel-equivalent fast path (2.1-2.3x) proven equal across 1082 locales and by a Hypothesis property test; at 100k rows HTML drops from 5.0 s to 3.84 s and CSV from 3.43 s to 1.85 s
 - `docs/thread-safety.md`: what is safe to share across threads (pure exports, caches, per-call objects), that the browser pool must stay on one event loop, and the free-threaded (3.13t/3.14t) caveats; backed by a concurrency test of the CSV/reproducible XLSX/HTML exports
 - PDF reproducible output: `pdf_options={"reproducible": True}` normalizes the PDF and XMP timestamps and derives a stable trailer `/ID` from the normalized input, so identical inputs render identical bytes (set a fixed `meta.printed_at`; incompatible with encryption)
 - Threat model: `docs/threat-model.md` lists assets, trust zones, actors, 14 threats with their controls and residual risk, plus what is out of scope and which risks are accepted
