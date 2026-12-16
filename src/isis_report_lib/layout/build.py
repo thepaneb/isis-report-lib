@@ -1,7 +1,5 @@
 """The build_report pipeline: aggregates, running balance and layout building."""
 
-from __future__ import annotations
-
 from typing import Any
 
 from isis_report_lib.layout.convert import _child_records, _is_group_node, split_layout_node
