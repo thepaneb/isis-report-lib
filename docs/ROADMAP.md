@@ -266,7 +266,10 @@ one mixes new fronts with carried-over leftovers.
   template refactor).
 
 **Quality and security**
-- **Free-threaded CI job** (3.13t/3.14t) to validate the documented audit.
+- **Free-threaded CI job** - **done (2026-12-17)**: an advisory
+  `free-threaded (3.14t)` job runs the pure export tests on a GIL-free build
+  with a per-test timeout (the browser pool and native core stay unsupported
+  there).
 - **Automated axe/pa11y** in CI (the axe audit was manual).
 - **Property tests for `exporting`/`pdf_processing`** (currently concentrated in
   formatting/layout/TOON/security).

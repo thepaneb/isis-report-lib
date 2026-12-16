@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Advisory `free-threaded (3.14t)` CI job running the pure export tests on a GIL-free build (per-test timeout; the browser pool and native core stay unsupported there)
 - `from_parquet(source)` reads a Parquet file (path or file object) into a payload (optional `[arrow]` extra), and `isis-report generate --json` prints the result or error as JSON
 - Notebook display: `Report` implements `_repr_html_` (it renders inline in Jupyter) and a concise `__repr__`
 
