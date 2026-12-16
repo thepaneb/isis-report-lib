@@ -641,7 +641,7 @@ def test_native_xlsx_matches_openpyxl(monkeypatch):
     dataset, layout, meta = prepare_report(PAYLOAD)
     tables, summaries = collect_tables(dataset, layout)
     native = _workbook_cells(export.build_workbook(tables, summaries, meta))
-    monkeypatch.setattr(export, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     reference = _workbook_cells(export.build_workbook(tables, summaries, meta))
     assert native.keys() == reference.keys()
     for name in reference:
@@ -740,7 +740,7 @@ def test_build_workbook_returns_native_bytes(monkeypatch):
     from isis_report_lib.models import Column, Table
 
     stub = _NativeStub()
-    monkeypatch.setattr(export, "_native_xlsx", lambda: stub)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: stub)
     table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": "x"}])
     assert export.build_workbook([table], [], {}) == b"native"
     assert len(stub.calls) == 1
@@ -809,7 +809,7 @@ def _workbook_layout(data: bytes) -> dict:
 def test_write_only_matches_random_access(monkeypatch):
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     dataset, layout, meta = prepare_report(PAYLOAD)
     tables, summaries = collect_tables(dataset, layout, meta)
     random_access = io.BytesIO()
@@ -848,7 +848,7 @@ def test_excel_table_in_both_writers(monkeypatch):
 
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     dataset, layout, meta = prepare_report(PAYLOAD)
     tables, summaries = collect_tables(dataset, layout, meta)
     for writer in (xlsx._write_only, xlsx._write_random_access):
@@ -868,7 +868,7 @@ def test_xlsx_header_style_from_meta(monkeypatch):
 
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     data = xlsx.build_workbook(
         *collect_tables(
             *prepare_report(
@@ -900,7 +900,7 @@ def test_xlsx_totals_formula(monkeypatch):
 
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     dataset, layout, meta = prepare_report(PAYLOAD)
     tables, summaries = collect_tables(dataset, layout, meta)
     data = xlsx.build_workbook(tables, summaries, {"title": "T"}, {"totals_formula": True})
@@ -917,7 +917,7 @@ def test_xlsx_data_validation(monkeypatch):
 
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     payload = {
         "meta": {"title": "T"},
         "layout": {
@@ -958,7 +958,7 @@ def test_xlsx_data_validation_single_sided(monkeypatch, spec, operator):
 
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     payload = {"meta": {"title": "T"}, "layout": {"v": {"label": "V", "validation": spec}}, "data": [{"v": 1}]}
     dataset, layout, meta = prepare_report(payload)
     tables, summaries = collect_tables(dataset, layout, meta)
@@ -980,7 +980,7 @@ def test_xlsx_spanner_row_is_merged(monkeypatch):
 
     import isis_report_lib.exporting.xlsx as xlsx
 
-    monkeypatch.setattr(xlsx, "_native_xlsx", lambda: None)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
     payload = {
         "meta": {"title": "T"},
         "layout": {

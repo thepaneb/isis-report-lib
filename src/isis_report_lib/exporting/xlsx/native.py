@@ -1,0 +1,154 @@
+"""Optional native XLSX core bridge (isis-report-core)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from isis_report_lib.exporting.values import (
+    _column_label,
+    _currency_symbol,
+    _guard_formula,
+    _native_value,
+    _number_format,
+)
+from isis_report_lib.exporting.xlsx.styles import _sheet_name
+from isis_report_lib.models import Column, Table
+
+_SUBTOTAL_CODES = {"sum": 109, "avg": 101, "count": 103, "min": 105, "max": 104}
+
+
+def _subtotal_formula(column: Column, col_index: int, header_row: int, total_pos: int) -> str | None:
+    """Live SUBTOTAL formula for a total row (None when unsupported).
+
+    The range starts at the first data row; Excel's SUBTOTAL ignores the
+    nested SUBTOTAL results, so group totals never double-count.
+    """
+    from openpyxl.utils import get_column_letter
+
+    aggregate = (column.field or {}).get("aggregate")
+    code = _SUBTOTAL_CODES.get(aggregate) if aggregate else None
+    if code is None or total_pos < 1:
+        return None
+    letter = get_column_letter(col_index + 1)
+    first = header_row + 1
+    last = header_row + total_pos
+    if last < first:
+        return None
+    return f"=SUBTOTAL({code},{letter}{first}:{letter}{last})"
+
+
+def _native_unsupported(tables: list[Table], options: dict[str, Any]) -> bool:
+    """True when an option or field feature is not covered by the native core."""
+    if options.get("excel_table") or options.get("totals_formula"):
+        return True
+    return any(column.field.get("validation") for table in tables for column in table.columns)
+
+
+def _native_xlsx() -> Any:
+    """Return the optional native XLSX writer, or ``None`` when it is not built."""
+    try:
+        import importlib
+
+        return importlib.import_module("isis_report_core")
+    except ImportError:
+        return None
+
+
+def _native_workbook(
+    native: Any,
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any],
+) -> bytes | None:
+    """Write the workbook with the native core, or return ``None`` to fall back.
+
+    The fast path covers the simple table case only: no charts, data bars,
+    cell rules, color scales, date values or empty-table notes. Everything
+    else stays on openpyxl.
+    """
+    from isis_report_lib.formatting import field_text
+
+    if not tables and not summaries:
+        return None
+    if meta.get("style"):
+        # Location-based styling lives in the openpyxl writer.
+        return None
+    currency_symbol = _currency_symbol(meta)
+    used: set[str] = set()
+    sheets: list[dict[str, Any]] = []
+    for table in tables:
+        if table.chart or (not table.rows and table.note):
+            return None
+        for column in table.columns:
+            field_def = column.field if isinstance(column.field, dict) else {}
+            if column.rules or field_def.get("data_bar") or field_def.get("color_scale") or field_def.get("spanner"):
+                return None
+        rows: list[list[Any]] = []
+        for record in table.rows:
+            row: list[Any] = []
+            for column in table.columns:
+                raw = record.get(column.key)
+                mapped = field_text(raw, column.field)
+                value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
+                value = _guard_formula(value, raw)
+                if value is not None and not isinstance(value, (bool, int, float, str)):
+                    return None
+                row.append(value)
+            rows.append(row)
+        sheets.append(
+            {
+                "name": _sheet_name(table.key, used),
+                "title": meta.get("title"),
+                "sub_title": meta.get("sub_title"),
+                "header": [_column_label(column) for column in table.columns],
+                "rows": rows,
+                "total_rows": [index in table.total_rows for index in range(len(rows))],
+                "number_formats": [_number_format(column.mask, currency_symbol) for column in table.columns],
+                "repeat_header": True,
+                "freeze_header": True,
+                "auto_filter": True,
+                "width_mins": [10] * len(table.columns),
+                "width_maxes": [50] * len(table.columns),
+            }
+        )
+    if summaries:
+        rows = []
+        cell_formats = []
+        for index, (label, value, mask) in enumerate(summaries):
+            native_value = _native_value(value, mask)
+            rows.append([label, native_value])
+            number_format = _number_format(mask, currency_symbol)
+            if number_format and isinstance(native_value, (int, float)) and not isinstance(native_value, bool):
+                cell_formats.append([index, 1, number_format])
+        sheets.append(
+            {
+                "name": _sheet_name("Summary", used),
+                "title": meta.get("title"),
+                "header": ["Item", "Value"],
+                "rows": rows,
+                "cell_formats": cell_formats,
+                "width_mins": [4, 5],
+                "width_maxes": [60, 30],
+            }
+        )
+    note_rows: list[tuple[str, str, str]] = []
+    if meta.get("source_note"):
+        note_rows.append(("", "source", str(meta["source_note"])))
+    for table in tables:
+        for ref, text in table.notes:
+            note_rows.append((table.key, ref, text))
+    if note_rows:
+        sheets.append(
+            {
+                "name": _sheet_name("Notes", used),
+                "header": ["Table", "Ref", "Note"],
+                "rows": [[key, ref, text] for key, ref, text in note_rows],
+                "width_mins": [5, 3, 4],
+                "width_maxes": [40, 12, 80],
+            }
+        )
+    try:
+        return native.write_workbook(sheets)
+    except ValueError:
+        # Unsupported value/format at the boundary: keep the openpyxl output.
+        return None
