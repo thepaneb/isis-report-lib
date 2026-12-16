@@ -272,6 +272,33 @@ jobs:
       - name: PDF smoke
         run: python -m pytest tests/test_pdf_e2e.py -q -k starts_with_pdf_magic
 
+  free-threaded:
+    name: free-threaded (3.14t)
+    # Advisory: checks the pure export paths on a GIL-free build. The browser
+    # pool and the native core are not supported there (docs/thread-safety.md).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.14t"
+
+      - name: Install
+        # No hash-pinned lock here: it targets the stable interpreter, and the
+        # native extras (playwright, pypdf, css-inline) may lack free-threaded
+        # wheels. The pure paths need the runtime deps plus pytest.
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest pytest-asyncio pytest-timeout hypothesis
+
+      - name: Pure export tests
+        # A per-test timeout keeps a hang from blocking the runner.
+        run: python -m pytest tests/test_concurrency.py tests/test_layout.py tests/test_toon.py tests/test_properties.py -q --timeout=120 -m "not browser"
+
   weasyprint:
     name: weasyprint (${{ matrix.os }})
     # Experimental no-browser backend: advisory, not part of `gate`. Installs

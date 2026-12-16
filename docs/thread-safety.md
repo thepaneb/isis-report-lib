@@ -51,5 +51,6 @@ On free-threaded CPython the GIL no longer serializes our code:
 
 `tests/test_concurrency.py` runs the CSV, reproducible XLSX and HTML exports
 from several threads and compares them with the single-threaded output. That
-proves logical thread safety, not absence of data races; a free-threaded build
-would need a dedicated CI job to stress it.
+proves logical thread safety, not absence of data races; an advisory CI job
+(`free-threaded (3.14t)`) runs the pure export tests on a GIL-free build with a
+per-test timeout.
