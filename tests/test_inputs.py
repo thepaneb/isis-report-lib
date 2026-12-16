@@ -437,3 +437,77 @@ def test_from_jsonl_recursion_error_raises_with_line_number(monkeypatch):
     monkeypatch.setattr(inputs.json, "loads", deeply_nested)
     with pytest.raises(ValueError, match="nested too deeply"):
         inputs.from_jsonl(io.StringIO('{"a": 1}\n'))
+
+
+def test_from_excel(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    from datetime import date
+
+    from isis_report_lib.inputs import from_excel
+
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = "Sales"
+    sheet.append(["Name", "Qty", "Price", "When"])
+    sheet.append(["Pen", 2, 1.5, date(2026, 1, 1)])
+    sheet.append([None, None, None, None])
+    sheet.append(["Book", 1, 9.0, date(2026, 2, 2)])
+    other = workbook.create_sheet("Other")
+    other.append(["Name"])
+    other.append(["Only"])
+    path = tmp_path / "data.xlsx"
+    workbook.save(path)
+
+    payload = from_excel(path)
+    assert [row["Name"] for row in payload["data"]] == ["Pen", "Book"]
+    assert payload["data"][0]["Qty"] == 2
+    assert payload["data"][0]["Price"] == 1.5
+    assert str(payload["data"][0]["When"]).startswith("2026-01-01")
+    assert from_excel(path, sheet="Other")["data"] == [{"Name": "Only"}]
+    assert from_excel(path, sheet=1)["data"] == [{"Name": "Only"}]
+    assert len(from_excel(path, limit=1)["data"]) == 1
+    with open(path, "rb") as handle:
+        assert from_excel(handle)["data"][0]["Name"] == "Pen"
+
+
+def test_from_excel_header_row_and_duplicate_names(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+
+    from isis_report_lib.inputs import from_excel
+
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.append(["Report title"])
+    sheet.append(["Name", "Name", None])
+    sheet.append(["a", "b", "c"])
+    path = tmp_path / "second.xlsx"
+    workbook.save(path)
+
+    payload = from_excel(path, header_row=2)
+    assert payload["data"] == [{"Name": "a", "Name (2)": "b", "column_3": "c"}]
+
+
+def test_from_excel_errors(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+
+    from isis_report_lib import InputError
+    from isis_report_lib.inputs import from_excel
+
+    path = tmp_path / "data.xlsx"
+    workbook = openpyxl.Workbook()
+    workbook.active.append(["A"])
+    workbook.save(path)
+    with pytest.raises(InputError, match="header_row"):
+        from_excel(path, header_row=0)
+    with pytest.raises(InputError, match="limit"):
+        from_excel(path, limit=0)
+    with pytest.raises(InputError, match="sheet"):
+        from_excel(path, sheet=[])
+    with pytest.raises(InputError, match="Sheet not found"):
+        from_excel(path, sheet="Nope")
+    with pytest.raises(InputError, match="out of range"):
+        from_excel(path, sheet=9)
+    corrupt = tmp_path / "bad.xlsx"
+    corrupt.write_bytes(b"not a zip")
+    with pytest.raises(InputError, match="Cannot read"):
+        from_excel(corrupt)
