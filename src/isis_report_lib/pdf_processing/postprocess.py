@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 from typing import Any
 
 from isis_report_lib.pdf_processing.attachments import _normalize_attachments
@@ -10,6 +11,17 @@ from isis_report_lib.pdf_processing.common import _PDF_A4_VALUES, _PDF_A_PROFILE
 from isis_report_lib.pdf_processing.compliance import _add_cid_sets, _prepare_pdf_ua2
 from isis_report_lib.pdf_processing.encryption import _normalize_encryption, _permission_flags
 from isis_report_lib.pdf_processing.metadata import _add_output_intent, _normalize_metadata, _xmp
+
+_REPRO_DATE = re.compile(rb"D(?::|\\072)\d{14}(?:Z|(?:[+-]|\\053|\\055)\d{2}(?:'|\\047)\d{2}(?:'|\\047))?")
+_REPRO_XMP_DATE = re.compile(
+    rb"(<(?:xmp:)?(?:CreateDate|ModifyDate|MetadataDate)>)[^<]*(</(?:xmp:)?(?:CreateDate|ModifyDate|MetadataDate)>)"
+)
+
+
+def _normalize_pdf_dates(data: bytes) -> bytes:
+    """Replace PDF and XMP timestamps with a fixed epoch (reproducible output)."""
+    data = _REPRO_DATE.sub(b"D:20000101000000Z", data)
+    return _REPRO_XMP_DATE.sub(rb"\g<1>2000-01-01T00:00:00Z\g<2>", data)
 
 
 def apply_pdf_metadata(
@@ -20,6 +32,7 @@ def apply_pdf_metadata(
     attachments: list[dict[str, Any]] | None = None,
     encryption: dict[str, Any] | None = None,
     pdf_ua2: bool = False,
+    reproducible: bool = False,
 ) -> bytes:
     """Return ``pdf_bytes`` with Info metadata, PDF/UA, PDF/A and/or encryption.
 
@@ -37,9 +50,13 @@ def apply_pdf_metadata(
     uses AES-256 and cannot be combined with PDF/A or PDF/UA. PDF/A-4 cannot
     be combined with PDF/UA-1, PDF/A-1 cannot be combined with PDF/UA-1, and
     PDF/UA-2 requires PDF 2.0 (PDF/A-4 or no PDF/A profile).
+
+    ``reproducible=True`` normalizes the PDF and XMP timestamps and derives a
+    stable trailer ``/ID`` from the normalized input, so the same input renders
+    the same bytes. It cannot be combined with ``encryption`` (random keys).
     """
-    if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool):
-        raise ValueError("PDF/UA flags must be booleans")
+    if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool) or not isinstance(reproducible, bool):
+        raise ValueError("PDF/UA and reproducible flags must be booleans")
     if pdf_ua and pdf_ua2:
         raise ValueError("PDF/UA-1 and PDF/UA-2 cannot be combined")
     if pdf_a is not None and pdf_a not in _PDF_A_VALUES:
@@ -62,7 +79,9 @@ def apply_pdf_metadata(
         raise ValueError("PDF/A-4f requires at least one embedded file")
     if encryption_spec and (pdf_a or pdf_ua or pdf_ua2):
         raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
-    if not values and not pdf_ua and not pdf_ua2 and not pdf_a and not attachment_specs and not encryption_spec:
+    if encryption_spec and reproducible:
+        raise ValueError("PDF encryption is not reproducible (random keys); drop reproducible=True")
+    if not values and not pdf_ua and not pdf_ua2 and not pdf_a and not attachment_specs and not encryption_spec and not reproducible:
         return pdf_bytes
     pypdf = _pypdf()
     from pypdf.generic import BooleanObject, DictionaryObject, NameObject, TextStringObject
@@ -116,7 +135,15 @@ def apply_pdf_metadata(
     if part == "1":
         _add_cid_sets(writer)
     if pdf_a:
-        writer.generate_file_identifiers()
+        if reproducible:
+            import hashlib
+
+            from pypdf.generic import ArrayObject, ByteStringObject
+
+            digest = hashlib.md5(_normalize_pdf_dates(pdf_bytes)).digest()  # noqa: S324 - identifier, not security
+            writer._file_identifiers = ArrayObject((ByteStringObject(digest), ByteStringObject(digest)))
+        else:
+            writer.generate_file_identifiers()
     for spec in attachment_specs:
         embedded = writer.add_attachment(spec["name"], spec["data"])
         embedded.subtype = NameObject("/" + spec["mime_type"])
@@ -142,4 +169,5 @@ def apply_pdf_metadata(
 
     out = io.BytesIO()
     writer.write(out)
-    return out.getvalue()
+    data = out.getvalue()
+    return _normalize_pdf_dates(data) if reproducible else data

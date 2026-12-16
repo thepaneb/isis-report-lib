@@ -199,10 +199,11 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 - **Merged cells in XLSX** - blocked by the write-only path.
 
 **Engineering and quality**
-- **Reproducible output** - **XLSX done (2026-12-16)**: `xlsx_options=
+- **Reproducible output** - **done (2026-12-16)**: `xlsx_options=
   {"reproducible": True}` rewrites the zip with fixed timestamps and document
-  dates (byte-stable output). PDF remains: Chromium embeds dates and a random
-  `/ID` in both the Info dictionary and the XMP stream.
+  dates, and `pdf_options={"reproducible": True}` normalizes PDF/XMP
+  timestamps and derives a stable trailer `/ID` (use a fixed
+  `meta.printed_at`; incompatible with encryption).
 - **Remaining splits** - **done (2026-12-16)**: `exporting/xlsx` is a package
   (`options`, `native`, `styles`, `writers`) and `layout` is a package
   (`rows`, `fields`, `convert`, `build`), both behind unchanged import paths.

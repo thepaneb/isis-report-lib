@@ -1104,3 +1104,20 @@ def test_inspect_pdf_security_rc4():
     assert info.encryption == "RC4"
     assert info.version == 2
     assert info.permissions
+
+
+def test_apply_pdf_metadata_reproducible():
+    from isis_report_lib.pdf_processing.postprocess import _normalize_pdf_dates
+
+    assert _normalize_pdf_dates(b"/CreationDate (D:20261216174042+00'00')") == b"/CreationDate (D:20000101000000Z)"
+    assert _normalize_pdf_dates(b"/CreationDate (D\\07220261216174042\\05300\\04700\\047)") == b"/CreationDate (D:20000101000000Z)"
+    assert (
+        _normalize_pdf_dates(b"<xmp:CreateDate>2026-12-16T17:40:42Z</xmp:CreateDate>")
+        == b"<xmp:CreateDate>2000-01-01T00:00:00Z</xmp:CreateDate>"
+    )
+    first = apply_pdf_metadata(FIXTURE.read_bytes(), pdf_a="2b", reproducible=True)
+    second = apply_pdf_metadata(FIXTURE.read_bytes(), pdf_a="2b", reproducible=True)
+    assert first == second
+    assert _reader(first).trailer["/ID"] == _reader(second).trailer["/ID"]
+    with pytest.raises(ValueError, match="not reproducible"):
+        apply_pdf_metadata(FIXTURE.read_bytes(), reproducible=True, encryption={"user_password": "u"})
