@@ -1,0 +1,212 @@
+"""Field normalization, footnotes and value domains."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from isis_report_lib.layout.rows import evaluate_condition
+
+AGGREGATIONS = ("sum", "count", "avg", "min", "max", "median", "distinct")
+
+
+def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a field definition with defaults (label=name, alignment=left)."""
+    out: dict[str, Any] = {
+        "name": name,
+        "label": field_def.get("label", name),
+        "format_mask": field_def.get("format_mask", "str"),
+        "alignment": field_def.get("alignment", "left"),
+    }
+    if field_def.get("cell_rules"):
+        out["cell_rules"] = field_def["cell_rules"]
+    if "missing_text" in field_def:
+        out["missing_text"] = field_def["missing_text"]
+    if "substitutions" in field_def:
+        out["substitutions"] = field_def["substitutions"]
+    if "footnote" in field_def:
+        from isis_report_lib.formatting import normalize_footnote
+
+        out["footnote"] = normalize_footnote(field_def["footnote"], f"field {name!r}")
+    if "footnote_mark" in field_def:
+        out["footnote_mark"] = field_def["footnote_mark"]
+    if "color_scale" in field_def:
+        from isis_report_lib.formatting import normalize_color_scale
+
+        out["color_scale"] = normalize_color_scale(field_def["color_scale"], f"field {name!r}")
+    if "data_bar" in field_def:
+        if not isinstance(field_def["data_bar"], bool):
+            raise ValueError(f"Invalid data_bar for field {name!r} (must be true/false): {field_def['data_bar']!r}")
+        out["data_bar"] = field_def["data_bar"]
+    if field_def.get("aggregate"):
+        if field_def["aggregate"] not in AGGREGATIONS:
+            raise ValueError(f"Invalid aggregate for field {name!r} (expected one of {AGGREGATIONS}): {field_def['aggregate']!r}")
+        out["aggregate"] = field_def["aggregate"]
+    if "markdown" in field_def:
+        if not isinstance(field_def["markdown"], bool):
+            raise ValueError(f"Invalid markdown for field {name!r} (must be true/false): {field_def['markdown']!r}")
+        out["markdown"] = field_def["markdown"]
+    if "validation" in field_def:
+        from isis_report_lib.formatting import normalize_validation
+
+        out["validation"] = normalize_validation(field_def["validation"], f"field {name!r} validation")
+    if "spanner" in field_def:
+        spanner = field_def["spanner"]
+        if not isinstance(spanner, str) or not spanner.strip():
+            raise ValueError(f"Invalid spanner for field {name!r} (must be a non-empty string): {spanner!r}")
+        out["spanner"] = spanner.strip()
+    return out
+
+
+def collect_footnotes(fragment: dict[str, Any]) -> list[tuple[str, str]]:
+    """Collect ``(mark, text)`` footnotes from a normalized layout fragment.
+
+    Walks header, detail tables, nested groups, footer and summary in render
+    order. Entries without an assigned mark are skipped so rendering never
+    shows a dangling reference (marks come from ``assign_report_footnotes``).
+    """
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+
+    def take(fields: Any) -> None:
+        if not isinstance(fields, list):
+            return
+        for f in fields:
+            note = f.get("footnote") if isinstance(f, dict) else None
+            if isinstance(note, dict) and note.get("mark") and note.get("mark") not in seen:
+                seen.add(note["mark"])
+                found.append((note["mark"], note.get("text", "")))
+
+    def visit(frag: Any) -> None:
+        if not isinstance(frag, dict):
+            return
+        take(frag.get("header"))
+        details = frag.get("details")
+        if isinstance(details, dict):
+            for key in details:
+                take(details[key])
+        groups = frag.get("groups")
+        if isinstance(groups, dict):
+            visit(groups)
+        take(frag.get("footer"))
+
+    if isinstance(fragment, dict):
+        visit(fragment.get("groups", fragment))
+        take(fragment.get("summary"))
+    return found
+
+
+def assign_report_footnotes(layout: dict[str, Any], sections: list[dict[str, Any]] | None = None) -> None:
+    """Fill footnote marks across a prepared report (shared numbering, render order).
+
+    Mutates only normalized structures owned by the pipeline (fresh copies).
+    """
+    from isis_report_lib.formatting import assign_footnote_marks
+
+    state: dict[str, Any] = {"used": set(), "by_text": {}, "auto": 0}
+
+    def visit(frag: Any) -> None:
+        if not isinstance(frag, dict):
+            return
+        if isinstance(frag.get("header"), list):
+            assign_footnote_marks(frag["header"], state)
+        details = frag.get("details")
+        if isinstance(details, dict):
+            for key in details:
+                if isinstance(details[key], list):
+                    assign_footnote_marks(details[key], state)
+        groups = frag.get("groups")
+        if isinstance(groups, dict):
+            visit(groups)
+        if isinstance(frag.get("footer"), list):
+            assign_footnote_marks(frag["footer"], state)
+
+    if isinstance(layout, dict):
+        visit(layout.get("groups", layout))
+        if isinstance(layout.get("summary"), list):
+            assign_footnote_marks(layout["summary"], state)
+    for section in sections or []:
+        if not isinstance(section, dict):
+            continue
+        stype = section.get("type", "table")
+        if stype == "table" and isinstance(section.get("layout"), dict):
+            visit(section["layout"].get("groups", section["layout"]))
+            if isinstance(section["layout"].get("summary"), list):
+                assign_footnote_marks(section["layout"]["summary"], state)
+        elif stype == "crosstab" and section.get("crosstab") is not None:
+            ct = section["crosstab"]
+            assign_footnote_marks([ct.row_field, ct.col_field, ct.measure_field], state)
+        elif stype == "kpi" and isinstance(section.get("items"), list):
+            assign_footnote_marks([i for i in section["items"] if isinstance(i, dict)], state)
+
+
+def color_domain(values: list[Any]) -> list[float] | None:
+    """Min/max over numeric values (bools/None skipped); None when empty."""
+    numbers = [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    if not numbers:
+        return None
+    return [min(numbers), max(numbers)]
+
+
+_RELATIVE_RULE_KEYS = ("max", "min", "above_average")
+
+
+def _has_relative_rule(rules: Any) -> bool:
+    """True when a cell_rules list uses column-relative keys."""
+    return isinstance(rules, list) and any(isinstance(rule, dict) and any(key in rule for key in _RELATIVE_RULE_KEYS) for rule in rules)
+
+
+def _apply_spanner_spans(fields: list[dict[str, Any]]) -> None:
+    """Mark consecutive columns sharing a ``spanner`` with its span count."""
+    index = 0
+    while index < len(fields):
+        spanner = fields[index].get("spanner")
+        if not spanner:
+            index += 1
+            continue
+        end = index
+        while end + 1 < len(fields) and fields[end + 1].get("spanner") == spanner:
+            end += 1
+        fields[index]["spanner_span"] = end - index + 1
+        for position in range(index + 1, end + 1):
+            fields[position]["spanner_continue"] = True
+        index = end + 1
+
+
+def _apply_color_domains(fields: list[dict[str, Any]], rows: list[dict[str, Any]]) -> None:
+    """Attach each ``color_scale``/``data_bar``/relative-rule field's domain from sibling rows."""
+    for f in fields:
+        if not isinstance(f, dict):
+            continue
+        if "color_scale" not in f and f.get("data_bar") is not True and not _has_relative_rule(f.get("cell_rules")):
+            continue
+        values = [r.get(f["name"]) for r in rows if isinstance(r, dict)]
+        domain = color_domain(values)
+        if domain is None:
+            continue
+        if "color_scale" in f:
+            f["color_domain"] = domain
+        if f.get("data_bar") is True:
+            f["data_domain"] = domain
+        if _has_relative_rule(f.get("cell_rules")):
+            numbers = [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            f["value_domain"] = [domain[0], domain[1], sum(numbers) / len(numbers)]
+
+
+def _visible_fields(field_defs: dict[str, Any], rows: list[dict[str, Any]]) -> list[str]:
+    return [k for k, v in field_defs.items() if field_visible(v, rows)]
+
+
+def field_visible(field_def: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
+    """Decide column visibility (``visible`` / ``visible_when`` with any/all scope)."""
+    if field_def.get("visible") is False:
+        return False
+    condition = field_def.get("visible_when")
+    if not condition:
+        return True
+    if not isinstance(condition, dict) or "field" not in condition:
+        raise ValueError(f"Invalid visible_when condition: {condition!r}")
+    scope = condition.get("scope", "any")
+    if scope not in ("any", "all"):
+        raise ValueError(f"Invalid visible_when scope: {scope!r}")
+    matches = [evaluate_condition(r, condition) for r in rows if isinstance(r, dict)]
+    return any(matches) if scope == "any" else all(matches)
