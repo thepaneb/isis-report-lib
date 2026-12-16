@@ -67,6 +67,7 @@ from isis_report_lib.inputs import (
     from_excel,
     from_json,
     from_jsonl,
+    from_parquet,
     from_polars,
     payload_schema,
 )
@@ -145,6 +146,7 @@ __all__ = [
     "from_excel",
     "from_json",
     "from_jsonl",
+    "from_parquet",
     "from_polars",
     "payload_schema",
     "SignatureInfo",

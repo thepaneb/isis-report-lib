@@ -511,3 +511,20 @@ def test_from_excel_errors(tmp_path):
     corrupt.write_bytes(b"not a zip")
     with pytest.raises(InputError, match="Cannot read"):
         from_excel(corrupt)
+
+
+def test_from_parquet(tmp_path):
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from isis_report_lib.inputs import from_parquet
+
+    rows = [{"name": "Pen", "qty": 2, "price": 1.5}, {"name": "Book", "qty": None, "price": 9.0}]
+    path = tmp_path / "data.parquet"
+    pq.write_table(pa.Table.from_pylist(rows), path)
+    payload = from_parquet(path, meta={"title": "T"})
+    assert payload["meta"] == {"title": "T"}
+    assert payload["data"][0] == {"name": "Pen", "qty": 2, "price": 1.5}
+    with open(path, "rb") as handle:
+        assert from_parquet(handle)["data"][1]["name"] == "Book"

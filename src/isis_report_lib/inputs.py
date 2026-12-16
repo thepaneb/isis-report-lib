@@ -330,6 +330,26 @@ def from_excel(
     return _with_meta_layout({"data": records}, meta, layout)
 
 
+def from_parquet(
+    source: Any,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a payload from a Parquet file (path or binary file object).
+
+    Columns become fields; nulls and ``NaN`` become ``None`` and dates,
+    datetimes and decimals pass through. Requires the optional ``[arrow]``
+    extra (pyarrow). Input builders are synchronous by design.
+    """
+    try:
+        import pyarrow.parquet as parquet
+    except ImportError as e:
+        raise ImportError("Parquet input requires the 'arrow' extra: pip install isis-report-lib[arrow]") from e
+    table = parquet.read_table(source)
+    records = [{str(key): _clean_arrow_value(value) for key, value in row.items()} for row in table.to_pylist()]
+    return _with_meta_layout({"data": records}, meta, layout)
+
+
 def from_json(
     source: str | Path | Any,
     meta: dict[str, Any] | None = None,

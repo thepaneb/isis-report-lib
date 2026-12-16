@@ -70,6 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument("--page-format", default="A4", help="PDF page format (default: A4).")
     gen.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
     gen.add_argument("--bom", action="store_true", help="Prepend a UTF-8 BOM to CSV output (for Excel).")
+    gen.add_argument("--json", action="store_true", help="Print the result (or error) as JSON.")
     gen.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes (email-friendly HTML).")
     gen.add_argument("--delimiter", default=",", help="CSV delimiter for input and output (default: ',').")
     gen.add_argument("--template-dir", type=Path, default=None, help="Directory with custom .jinja templates.")
@@ -306,12 +307,21 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             )
     except (FileNotFoundError, ValueError, ImportError) as e:
         # Missing optional deps (Playwright/openpyxl) are user-fixable, not crashes.
-        print(f"isis-report: error: {e}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        else:
+            print(f"isis-report: error: {e}", file=sys.stderr)
         return 2
     except Exception as e:  # noqa: BLE001 - report any generation failure as exit 1
-        print(f"isis-report: failed to generate report: {e}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+        else:
+            print(f"isis-report: failed to generate report: {e}", file=sys.stderr)
         return 1
-    print(str(output))
+    if args.json:
+        print(json.dumps({"output": str(output), "format": output_format}, ensure_ascii=False))
+    else:
+        print(str(output))
     return 0
 
 

@@ -457,6 +457,18 @@ Input builders are synchronous by design (like `from_csv` and
 `from_json`): they parse local data and do not use the event loop or
 the browser.
 
+### `from_parquet`
+
+```python
+def from_parquet(source: Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from a Parquet file (path or binary file object).
+
+Columns become fields; nulls and `NaN` become `None` and dates,
+datetimes and decimals pass through. Requires the optional `[arrow]`
+extra (pyarrow). Input builders are synchronous by design.
+
 ### `from_polars`
 
 ```python

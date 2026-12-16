@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `from_parquet(source)` reads a Parquet file (path or file object) into a payload (optional `[arrow]` extra), and `isis-report generate --json` prints the result or error as JSON
 - Notebook display: `Report` implements `_repr_html_` (it renders inline in Jupyter) and a concise `__repr__`
 
 ## [1.3.0] - 2026-12-16
