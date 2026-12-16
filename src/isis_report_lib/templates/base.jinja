@@ -354,5 +354,6 @@
     {% set summary_style = partstyle('summary') %}{% if summary_style %}.summary { {{ summary_style }} }{% endif %}
 </style>
 {% endif %}
+{% if interactive %}{% include 'interactive.jinja' %}{% endif %}
 </body>
 </html>

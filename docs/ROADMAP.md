@@ -189,8 +189,9 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
   stderr as text.
 
 **Presentation**
-- **Optional interactive HTML** (sort/filter): the no-JS policy is for the PDF
-  browser context.
+- **Optional interactive HTML** - **done (2026-12-16)**: `interactive=True`
+  (CLI `--interactive`) adds a dependency-free sort/filter script to the HTML
+  output only; the PDF path stays script-free.
 - **Heatmap/radar/waterfall charts** - the remaining kinds.
 - **Merged cells in XLSX** - blocked by the write-only path.
 

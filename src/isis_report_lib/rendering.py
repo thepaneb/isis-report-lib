@@ -62,11 +62,13 @@ async def arender_report_html(
     template_name: str = "tabular.jinja",
     template_dir: str | Path | None = None,
     inline_css: bool = False,
+    interactive: bool = False,
 ) -> str:
     """Render the report HTML (async for API parity; Jinja itself is sync).
 
     ``inline_css=True`` inlines the stylesheet into ``style`` attributes
-    (email-client friendly; needs the ``email`` extra).
+    (email-client friendly; needs the ``email`` extra). ``interactive=True``
+    adds the optional sort/filter script (HTML only - never used for PDF).
     """
     from jinja2.sandbox import SecurityError
 
@@ -82,6 +84,7 @@ async def arender_report_html(
             fmt=formatter_for(meta),
             cellstyle=cell_style,
             partstyle=lambda location: part_style(meta.get("style"), location),
+            interactive=interactive,
             zip=zip,
         )
     except SecurityError as e:
@@ -96,6 +99,7 @@ def render_report_html(
     template_name: str = "tabular.jinja",
     template_dir: str | Path | None = None,
     inline_css: bool = False,
+    interactive: bool = False,
 ) -> str:
     """Synchronous version of the HTML rendering (see :func:`arender_report_html`)."""
     from jinja2.sandbox import SecurityError
@@ -112,6 +116,7 @@ def render_report_html(
             fmt=formatter_for(meta),
             cellstyle=cell_style,
             partstyle=lambda location: part_style(meta.get("style"), location),
+            interactive=interactive,
             zip=zip,
         )
     except SecurityError as e:
