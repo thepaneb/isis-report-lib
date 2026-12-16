@@ -157,6 +157,8 @@ def test_weasyprint_rejects_pdf_ua_and_metadata():
         render_weasyprint("<html/>", {"attachments": [{"name": "a", "data": b"x"}]})
     with pytest.raises(ValueError, match="encryption"):
         render_weasyprint("<html/>", {"encryption": {"user_password": "u"}})
+    with pytest.raises(ValueError, match="reproducible"):
+        render_weasyprint("<html/>", {"reproducible": True})
     with pytest.raises(ValueError, match="metadata"):
         render_weasyprint("<html/>", {"metadata": {"title": "T"}})
 

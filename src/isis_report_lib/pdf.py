@@ -559,6 +559,9 @@ async def get_pdf_from_html(
     pdf_a = options.pop("pdf_a", None)
     attachments = options.pop("attachments", None)
     encryption = options.pop("encryption", None)
+    reproducible = options.pop("reproducible", False)
+    if not isinstance(reproducible, bool):
+        raise PdfOptionError("Invalid reproducible flag (expected a boolean)")
     if pdf_a not in (None, "1a", "1b", "2a", "2b", "2u", "3a", "3b", "3u", "4", "4e", "4f"):
         raise PdfOptionError("Unsupported PDF/A conformance (expected '1a', '1b', '2a', '2b', '2u', '3a', '3b', '3u', '4', '4e' or '4f')")
     pdf_kwargs, timeout = _normalize_pdf_options(options)
@@ -586,7 +589,7 @@ async def get_pdf_from_html(
             pdf_bytes = await _render_pdf(page, pdf_kwargs, timeout)
         finally:
             await page.close()
-    if pdf_ua or pdf_ua2 or metadata is not None or pdf_a or attachments or encryption:
+    if pdf_ua or pdf_ua2 or metadata is not None or pdf_a or attachments or encryption or reproducible:
         return apply_pdf_metadata(
             pdf_bytes,
             metadata,
@@ -595,6 +598,7 @@ async def get_pdf_from_html(
             attachments=attachments,
             encryption=encryption,
             pdf_ua2=bool(pdf_ua2),
+            reproducible=reproducible,
         )
     return pdf_bytes
 

@@ -112,6 +112,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `meta.style` define cor, fundo, negrito e itálico por local do documento: `header`, `title`, `subtitle` e `summary` (HTML e XLSX).
 - Campo `markdown: true` renderiza um subset seguro de Markdown (`**negrito**`, `*itálico*`, `` `código` ``) em HTML/PDF; o texto é escapado antes e CSV/XLSX mantêm o texto puro.
 - `xlsx_options={"totals_formula": True}` grava fórmulas `SUBTOTAL` vivas nas linhas de total, e o campo `validation: {type: "list"|"number", ...}` adiciona validação de dados do Excel à coluna. `xlsx_options={"reproducible": True}` fixa os timestamps do zip e as datas do documento para saída byte-estável.
+- `pdf_options={"reproducible": True}` normaliza os timestamps do PDF/XMP e deriva um `/ID` estável no trailer (defina um `meta.printed_at` fixo; incompatível com criptografia).
 - Campo `spanner: "Grupo"` coloca colunas consecutivas sob um rótulo de cabeçalho compartilhado (cabeçalho multi-nível) em HTML/PDF e XLSX.
 
 Veja a tabela de parâmetros do README para a lista exaustiva.

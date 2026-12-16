@@ -52,6 +52,8 @@ def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
         raise ValueError("WeasyPrint backend does not support PDF attachments")
     if options.get("encryption"):
         raise ValueError("WeasyPrint backend does not support PDF encryption")
+    if options.get("reproducible"):
+        raise ValueError("WeasyPrint backend does not support reproducible output")
     if options.get("metadata"):
         raise ValueError("WeasyPrint backend does not support PDF metadata overrides")
     for key in ("page_ranges", "scale", "timeout"):

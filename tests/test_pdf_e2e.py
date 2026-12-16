@@ -173,6 +173,18 @@ async def test_pdf_ua2_markers_and_structure():
 
 
 @needs_chromium
+async def test_pdf_reproducible_output():
+    import asyncio
+
+    payload = {**PAYLOAD, "meta": {**PAYLOAD["meta"], "printed_at": "2026-01-01 00:00"}}
+    first = await agenerate_pdf(payload, pdf_options={"reproducible": True})
+    await asyncio.sleep(1.1)  # a different wall-clock second
+    second = await agenerate_pdf(payload, pdf_options={"reproducible": True})
+    assert first == second
+    assert b"D:20000101000000Z" in first
+
+
+@needs_chromium
 async def test_pdf_encryption_aes256():
     import io
 
