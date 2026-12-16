@@ -1,0 +1,182 @@
+"""Cell styles, Excel tables, validations and native charts."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from isis_report_lib.models import Column, Table
+
+
+def _unique_headers(labels: list[str]) -> list[str]:
+    """Make header labels unique (Excel tables require distinct column names)."""
+    seen: dict[str, int] = {}
+    headers = []
+    for label in labels:
+        base = label.strip() or "Column"
+        count = seen.get(base, 0) + 1
+        seen[base] = count
+        headers.append(base if count == 1 else f"{base} ({count})")
+    return headers
+
+
+def _table_name(base: str, used: set[str]) -> str:
+    """Sanitize a table name to Excel's ListObject rules and dedupe it."""
+    clean = "".join(char if char.isalnum() or char in "._" else "_" for char in base).strip("_") or "Table"
+    if not (clean[0].isalpha() or clean[0] == "_"):
+        clean = f"T_{clean}"
+    clean = clean[:200]
+    name = clean
+    index = 2
+    while name.lower() in used:
+        name = f"{clean[:195]}_{index}"
+        index += 1
+    used.add(name.lower())
+    return name
+
+
+def _add_validation(ws: Any, header_row: int, column: Column, col_index: int, rows: int) -> None:
+    """Apply a field's ``validation`` spec to its data cells."""
+    spec = (column.field or {}).get("validation")
+    if not spec or rows < 1:
+        return
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    if spec["type"] == "list":
+        validation = DataValidation(type="list", formula1='"' + ",".join(spec["values"]) + '"', allow_blank=True)
+    else:
+        low, high = spec.get("min"), spec.get("max")
+        if low is not None and high is not None:
+            validation = DataValidation(type="decimal", operator="between", formula1=str(low), formula2=str(high), allow_blank=True)
+        elif low is not None:
+            validation = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1=str(low), allow_blank=True)
+        else:
+            validation = DataValidation(type="decimal", operator="lessThanOrEqual", formula1=str(high), allow_blank=True)
+    letter = get_column_letter(col_index + 1)
+    validation.add(f"{letter}{header_row + 1}:{letter}{header_row + rows}")
+    if hasattr(ws, "add_data_validation"):
+        ws.add_data_validation(validation)
+    else:  # write-only worksheet: append to the validation list directly
+        ws.data_validations.append(validation)
+
+
+def _add_excel_table(ws: Any, header_row: int, headers: list[str], rows: int, name: str) -> None:
+    """Wrap the header + data range in an Excel table (ListObject)."""
+    import warnings
+
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.filters import AutoFilter
+    from openpyxl.worksheet.table import Table as ExcelTable
+    from openpyxl.worksheet.table import TableColumn, TableStyleInfo
+
+    ref = f"A{header_row}:{get_column_letter(len(headers))}{header_row + rows}"
+    table = ExcelTable(displayName=name, ref=ref)
+    table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium9", showRowStripes=True)
+    table.tableColumns = [TableColumn(id=index, name=header) for index, header in enumerate(headers, start=1)]
+    table.autoFilter = AutoFilter(ref=ref)
+    with warnings.catch_warnings():
+        # openpyxl warns because write-only sheets have no cells to read the
+        # column names from; we set tableColumns above.
+        warnings.filterwarnings("ignore", message="In write-only mode you must add table columns manually")
+        ws.add_table(table)
+
+
+def _apply_data_bars(ws: Any, header_row: int, table: Table) -> None:
+    """Native Excel data bars for columns whose field sets ``data_bar: true``."""
+    from openpyxl.formatting.rule import DataBarRule
+    from openpyxl.utils import get_column_letter
+
+    if not table.rows:
+        return
+    for col, column in enumerate(table.columns, start=1):
+        if not isinstance(column.field, dict) or column.field.get("data_bar") is not True:
+            continue
+        raw_values = [record.get(column.key) for record in table.rows]
+        numbers = [float(v) for v in raw_values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if len(numbers) < 1 or min(numbers) >= max(numbers):
+            continue
+        letter = get_column_letter(col)
+        first, last = header_row + 1, header_row + len(table.rows)
+        ws.conditional_formatting.add(
+            f"{letter}{first}:{letter}{last}",
+            DataBarRule(start_type="num", start_value=min(numbers), end_type="num", end_value=max(numbers), color="FF0A2F46"),
+        )
+
+
+def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
+    """Add a native Excel chart next to a chart section's data (openpyxl)."""
+    from openpyxl.chart import AreaChart, BarChart, DoughnutChart, LineChart, PieChart, Reference
+
+    if not table.chart or not table.rows:
+        return
+    kind = table.chart.get("kind", "bar")
+    data = Reference(ws, min_col=2, min_row=header_row, max_row=header_row + len(table.rows))
+    categories = Reference(ws, min_col=1, min_row=header_row + 1, max_row=header_row + len(table.rows))
+    if kind == "line":
+        chart: Any = LineChart()
+    elif kind == "area":
+        chart = AreaChart()
+    elif kind == "pie":
+        chart = PieChart()
+    elif kind == "donut":
+        chart = DoughnutChart()
+    else:
+        chart = BarChart()
+        if table.chart.get("orientation") == "horizontal":
+            chart.type = "bar"
+    chart.add_data(data, titles_from_data=True)
+    chart.set_categories(categories)
+    chart.title = str(table.chart.get("title") or table.key)
+    chart.height = 8
+    chart.width = 16
+    chart.style = 10
+    color = table.chart.get("color")
+    if isinstance(color, str) and len(color.lstrip("#")) in (3, 6) and kind in ("bar", "line"):
+        for series in chart.series:
+            if kind == "line":
+                series.graphicalProperties.line.solidFill = _argb(color)
+                series.graphicalProperties.line.width = 22000
+            else:
+                series.graphicalProperties.solidFill = _argb(color)
+    ws.add_chart(chart, f"D{header_row}")
+
+
+def _sheet_name(base: str, used: set[str]) -> str:
+    """Sanitize an Excel sheet name (≤31 chars, no \\ / * ? : [ ]) and dedupe."""
+    clean = "".join(c if c not in "\\/*?:[]" else "-" for c in base).strip() or "Sheet"
+    name, i = clean[:31], 2
+    while name in used:
+        suffix = f"_{i}"
+        name, i = clean[: 31 - len(suffix)] + suffix, i + 1
+    used.add(name)
+    return name
+
+
+def _argb(spec: str) -> str:
+    """Normalize a ``#rrggbb``/``rrggbb`` color to openpyxl's ``AARRGGBB`` (opaque)."""
+    hexpart = spec.lstrip("#")
+    if len(hexpart) == 3:
+        hexpart = "".join(c * 2 for c in hexpart)
+    return f"FF{hexpart}" if len(hexpart) == 6 else hexpart
+
+
+def _xlsx_part_styles(meta: dict[str, Any]) -> tuple[Any, Any, Any]:
+    """(header font, header fill, title font) honoring ``meta.style``."""
+    from openpyxl.styles import Font, PatternFill
+
+    styles = meta.get("style") or {}
+    header = styles.get("header") or {}
+    title = styles.get("title") or {}
+    header_font = Font(
+        bold=header.get("bold", True),
+        italic=header.get("italic", False),
+        color=_argb(header.get("color", "FFFFFF")),
+    )
+    header_fill = PatternFill("solid", fgColor=_argb(header.get("background", "0A2F46")))
+    title_font = Font(
+        bold=title.get("bold", True),
+        italic=title.get("italic", False),
+        size=14,
+        color=_argb(title["color"]) if title.get("color") else None,
+    )
+    return header_font, header_fill, title_font
