@@ -590,7 +590,7 @@ def test_sections_rejects_garbage():
     with pytest.raises(ValueError, match="Invalid kpi item"):
         render_html({"meta": {"title": "T"}, "sections": [{"type": "kpi", "items": [{"value": 1}]}]})
     with pytest.raises(ValueError, match="Unknown chart kind"):
-        render_html({"meta": {"title": "T"}, "sections": [{"type": "chart", "chart": {"kind": "radar"}}]})
+        render_html({"meta": {"title": "T"}, "sections": [{"type": "chart", "chart": {"kind": "sankey"}}]})
 
 
 def test_running_balance_in_detail_table():
