@@ -200,9 +200,9 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
   {"reproducible": True}` rewrites the zip with fixed timestamps and document
   dates (byte-stable output). PDF remains: Chromium embeds dates and a random
   `/ID` in both the Info dictionary and the XMP stream.
-- **Remaining splits** - **xlsx.py done (2026-12-16)**: it is now the
-  `exporting/xlsx` package (`options`, `native`, `styles`, `writers`);
-  `layout.py` remains.
+- **Remaining splits** - **done (2026-12-16)**: `exporting/xlsx` is a package
+  (`options`, `native`, `styles`, `writers`) and `layout` is a package
+  (`rows`, `fields`, `convert`, `build`), both behind unchanged import paths.
 - **Weekly 1M benchmark** in CI.
 - **Threat model** document beyond the ASVS self-assessment.
 - **Free-threaded Python (3.13t/3.14t)** - the browser pool and global caches

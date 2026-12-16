@@ -29,6 +29,7 @@ release last.
 - The CLI refuses to write the output over the input file (previously possible with an explicit `--format` matching the input extension)
 - Mutation-testing smoke now covers the text sanitizer, media validation, signing and the `.toon` parser (advisory and local, not CI)
 - Internal: `exporting/xlsx.py` was split into the `exporting/xlsx` package (`options`, `native`, `styles`, `writers`); the public API and the `isis_report_lib.exporting.xlsx` import path are unchanged
+- Internal: `layout.py` was split into the `layout` package (`rows`, `fields`, `convert`, `build`); the public API and the `isis_report_lib.layout` import path are unchanged
 - PT-BR docs: the comparison, security and support pages are translated and linked from the PT-BR navigation
 - Internal: `pdf_metadata.py` was split into the `pdf_processing` package (`common`, `metadata`, `compliance`, `encryption`, `attachments`, `fonts`, `postprocess`); the public API and the `isis_report_lib.pdf_metadata` import path are unchanged
 - Internal: `export.py` was split into the `exporting` package (`tables`, `values`, `csv`, `xlsx`) and `Column`/`Table` moved to `models.py`; the public API and the `isis_report_lib.export` import path are unchanged
