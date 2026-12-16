@@ -1,7 +1,5 @@
 """Field normalization, footnotes and value domains."""
 
-from __future__ import annotations
-
 from typing import Any
 
 from isis_report_lib.layout.rows import evaluate_condition

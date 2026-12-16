@@ -1,7 +1,5 @@
 """Payload conversion and layout inference."""
 
-from __future__ import annotations
-
 from typing import Any
 
 from isis_report_lib.layout.fields import format_field
