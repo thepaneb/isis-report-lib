@@ -412,6 +412,21 @@ already-built relation (`from_duckdb(conn.table("sales"))`). Columns come
 from the result metadata; nulls and `NaN` become `None`. Requires the
 optional `[duckdb]` extra. Input builders are synchronous by design.
 
+### `from_excel`
+
+```python
+def from_excel(source: str | pathlib.Path | Any, sheet: str | int | None = None, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None, header_row: int = 1, limit: int | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from an Excel workbook (path or binary file object).
+
+`sheet` selects a sheet by name or index (default: the active sheet),
+`header_row` is the 1-based row with the column names and `limit` caps
+the data rows read (an early quota for large sheets). Empty rows are
+skipped, duplicate column names are suffixed and values keep their Excel
+types (numbers, dates, booleans, strings). Requires the optional `[xlsx]`
+extra (openpyxl).
+
 ### `from_json`
 
 ```python

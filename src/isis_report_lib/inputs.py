@@ -240,6 +240,96 @@ def from_csv(
     return _with_meta_layout({"data": records}, meta, layout)
 
 
+def from_excel(
+    source: str | Path | Any,
+    sheet: str | int | None = None,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+    header_row: int = 1,
+    limit: int | None = None,
+) -> dict[str, Any]:
+    """Build a payload from an Excel workbook (path or binary file object).
+
+    ``sheet`` selects a sheet by name or index (default: the active sheet),
+    ``header_row`` is the 1-based row with the column names and ``limit`` caps
+    the data rows read (an early quota for large sheets). Empty rows are
+    skipped, duplicate column names are suffixed and values keep their Excel
+    types (numbers, dates, booleans, strings). Requires the optional ``[xlsx]``
+    extra (openpyxl).
+    """
+    import zipfile
+
+    try:
+        import openpyxl
+        from openpyxl.utils.exceptions import InvalidFileException
+    except ImportError as e:
+        raise ImportError("Excel input requires the 'xlsx' extra: pip install isis-report-lib[xlsx]") from e
+
+    if isinstance(header_row, bool) or not isinstance(header_row, int) or header_row < 1:
+        raise InputError(f"Invalid header_row (must be a positive integer): {header_row!r}")
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+        raise InputError(f"Invalid limit (must be a positive integer): {limit!r}")
+    if sheet is not None and not isinstance(sheet, (str, int)):
+        raise InputError(f"Invalid sheet (must be a name or index): {sheet!r}")
+
+    close = False
+    if isinstance(source, (str, Path)):
+        handle = open(source, "rb")
+        close = True
+    else:
+        handle = source
+    try:
+        try:
+            workbook = openpyxl.load_workbook(handle, read_only=True, data_only=True)
+        except (InvalidFileException, zipfile.BadZipFile, OSError, KeyError) as e:
+            raise InputError(f"Cannot read the Excel workbook: {e}") from e
+        try:
+            worksheet: Any
+            if sheet is None:
+                worksheet = workbook.active
+            elif isinstance(sheet, int):
+                try:
+                    worksheet = workbook.worksheets[sheet]
+                except IndexError:
+                    raise InputError(f"Sheet index out of range: {sheet!r}") from None
+            else:
+                try:
+                    worksheet = workbook[sheet]
+                except KeyError:
+                    raise InputError(f"Sheet not found: {sheet!r}") from None
+            if worksheet is None:
+                raise InputError("The Excel workbook has no sheets")
+            header: list[str] | None = None
+            seen: dict[str, int] = {}
+            records: list[dict[str, Any]] = []
+            for index, row in enumerate(worksheet.iter_rows(values_only=True), start=1):
+                if index < header_row:
+                    continue
+                if index == header_row:
+                    header = []
+                    for position, value in enumerate(row):
+                        name = str(value) if value is not None and str(value).strip() else f"column_{position + 1}"
+                        count = seen.get(name, 0) + 1
+                        seen[name] = count
+                        header.append(name if count == 1 else f"{name} ({count})")
+                    continue
+                if header is None or all(value is None for value in row):
+                    continue
+                if limit is not None and len(records) >= limit:
+                    break
+                record: dict[str, Any] = {}
+                for position, name in enumerate(header):
+                    value = row[position] if position < len(row) else None
+                    record[name] = None if isinstance(value, float) and math.isnan(value) else value
+                records.append(record)
+        finally:
+            workbook.close()
+    finally:
+        if close:
+            handle.close()
+    return _with_meta_layout({"data": records}, meta, layout)
+
+
 def from_json(
     source: str | Path | Any,
     meta: dict[str, Any] | None = None,
