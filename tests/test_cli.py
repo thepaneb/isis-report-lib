@@ -587,3 +587,10 @@ def test_generate_refuses_to_overwrite_the_input(tmp_path, capsys):
     src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
     assert main(["generate", str(src), "--format", "json"]) == 2
     assert "overwrite the input" in capsys.readouterr().err
+
+
+def test_render_interactive_html(tmp_path, capsys):
+    src = _write(tmp_path, "in.toon", TOON)
+    dst = tmp_path / "out.html"
+    assert main(["render", str(src), "-o", str(dst), "--interactive"]) == 0
+    assert "Filter table rows" in dst.read_text(encoding="utf-8")

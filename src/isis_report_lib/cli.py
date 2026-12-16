@@ -110,6 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     ren.add_argument("--template-name", default="tabular.jinja", help="Template file to render (default: tabular.jinja).")
     ren.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
     ren.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes (email-friendly HTML).")
+    ren.add_argument("--interactive", action="store_true", help="Add the sort/filter script to HTML output.")
     ren.add_argument("--delimiter", default=",", help="CSV delimiter for input (default: ',').")
     _add_quota_args(ren)
     ren.set_defaults(func=_cmd_render)
@@ -357,6 +358,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
                 args.template_name,
                 args.inline_css,
                 limits=limits,
+                interactive=args.interactive,
             )
     except (FileNotFoundError, ValueError) as e:
         print(f"isis-report: error: {e}", file=sys.stderr)

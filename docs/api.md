@@ -197,15 +197,18 @@ Write one report table as Parquet to `stream` (sync, needs `[arrow]`).
 ### `arender_html`
 
 ```python
-async def arender_html(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', inline_css: bool = False, limits: dict[str, int] | None = None) -> str
+async def arender_html(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', inline_css: bool = False, limits: dict[str, int] | None = None, interactive: bool = False) -> str
 ```
 
 Render only the intermediate HTML (async, no Playwright).
 
+`interactive=True` adds the optional sort/filter script; it is for HTML
+output only (the PDF path never sets it).
+
 ### `render_html`
 
 ```python
-def render_html(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', inline_css: bool = False, limits: dict[str, int] | None = None) -> str
+def render_html(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', inline_css: bool = False, limits: dict[str, int] | None = None, interactive: bool = False) -> str
 ```
 
 Render only the intermediate HTML (sync, no Playwright).
@@ -213,7 +216,7 @@ Render only the intermediate HTML (sync, no Playwright).
 ### `render_html_from_toon`
 
 ```python
-def render_html_from_toon(text: str, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', inline_css: bool = False, limits: dict[str, int] | None = None) -> str
+def render_html_from_toon(text: str, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', inline_css: bool = False, limits: dict[str, int] | None = None, interactive: bool = False) -> str
 ```
 
 Render HTML (sync) from `.toon` text.

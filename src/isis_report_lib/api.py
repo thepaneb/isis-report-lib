@@ -138,8 +138,13 @@ async def arender_html(
     template_name: str = "tabular.jinja",
     inline_css: bool = False,
     limits: dict[str, int] | None = None,
+    interactive: bool = False,
 ) -> str:
-    """Render only the intermediate HTML (async, no Playwright)."""
+    """Render only the intermediate HTML (async, no Playwright).
+
+    ``interactive=True`` adds the optional sort/filter script; it is for HTML
+    output only (the PDF path never sets it).
+    """
     from isis_report_lib.service import prepare_report
 
     data = _normalize_payload(payload)
@@ -150,7 +155,13 @@ async def arender_html(
     if "sections" in data and template_name == "tabular.jinja":
         template_name = "sections.jinja"
     return await arender_report_html(
-        dataset=dataset, layout=layout, meta=meta, template_name=template_name, template_dir=template_dir, inline_css=inline_css
+        dataset=dataset,
+        layout=layout,
+        meta=meta,
+        template_name=template_name,
+        template_dir=template_dir,
+        inline_css=inline_css,
+        interactive=interactive,
     )
 
 
@@ -160,9 +171,10 @@ def render_html(
     template_name: str = "tabular.jinja",
     inline_css: bool = False,
     limits: dict[str, int] | None = None,
+    interactive: bool = False,
 ) -> str:
     """Render only the intermediate HTML (sync, no Playwright)."""
-    return _run(arender_html(payload, template_dir, template_name, inline_css, limits))
+    return _run(arender_html(payload, template_dir, template_name, inline_css, limits, interactive))
 
 
 def render_html_from_toon(
@@ -171,9 +183,10 @@ def render_html_from_toon(
     template_name: str = "tabular.jinja",
     inline_css: bool = False,
     limits: dict[str, int] | None = None,
+    interactive: bool = False,
 ) -> str:
     """Render HTML (sync) from `.toon` text."""
-    return render_html(parse_toon(text), template_dir, template_name, inline_css, limits)
+    return render_html(parse_toon(text), template_dir, template_name, inline_css, limits, interactive)
 
 
 async def agenerate_xlsx(

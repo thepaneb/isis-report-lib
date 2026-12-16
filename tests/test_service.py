@@ -962,3 +962,26 @@ def test_render_html_spanner_row():
     assert '<tr class="spanners">' in html
     assert '<th colspan="2" scope="colgroup">Amounts</th>' in html
     assert '<th aria-hidden="true"></th>' in html
+
+
+def test_render_html_interactive_adds_script():
+    from isis_report_lib import render_html
+
+    payload = {"meta": {"title": "T"}, "layout": {"v": {"label": "V"}}, "data": [{"v": 1}]}
+    assert "<script>" not in render_html(payload)
+    interactive = render_html(payload, interactive=True)
+    assert "Filter table rows" in interactive
+    assert "aria-sort" in interactive
+
+
+def test_interactive_html_escapes_payload_scripts():
+    from isis_report_lib import render_html
+
+    payload = {
+        "meta": {"title": "</script><script>alert(1)</script>"},
+        "layout": {"v": {"label": "V"}},
+        "data": [{"v": 1}],
+    }
+    html = render_html(payload, interactive=True)
+    assert "<script>alert(1)</script>" not in html
+    assert html.count("<script>") == 1
