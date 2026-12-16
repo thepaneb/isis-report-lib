@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Threat model: `docs/threat-model.md` lists assets, trust zones, actors, 14 threats with their controls and residual risk, plus what is out of scope and which risks are accepted
 - Chart kinds `heatmap` (colored grid with per-cell values), `radar` (spider with rings, at least three axes) and `waterfall` (running total with positive/negative bars and connectors) in the inline SVG builder; the native Excel chart also covers `radar`
 - `Weekly benchmark` workflow: 1M-row timing and peak-memory report on main every Monday (and on demand), posted to the job summary and kept as a 90-day artifact
 - Optional interactive HTML: `render_html(payload, interactive=True)` (CLI `render --interactive`) adds a small dependency-free script that sorts a table by clicking (or Enter/Space on) a header and filters its rows; it is never used for PDF output
