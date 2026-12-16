@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
-## [Unreleased]
+## [1.3.0] - 2026-12-16
 ### Added
 - Faster `int`/`float`/`percent` formatting: a Babel-equivalent fast path (2.1-2.3x) proven equal across 1082 locales and by a Hypothesis property test; at 100k rows HTML drops from 5.0 s to 3.84 s and CSV from 3.43 s to 1.85 s
 - `docs/thread-safety.md`: what is safe to share across threads (pure exports, caches, per-call objects), that the browser pool must stay on one event loop, and the free-threaded (3.13t/3.14t) caveats; backed by a concurrency test of the CSV/reproducible XLSX/HTML exports
