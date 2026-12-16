@@ -9,19 +9,24 @@ release last.
 
 ## [Unreleased]
 ### Added
-- Mutation-testing smoke now covers the text sanitizer, media validation, signing and the `.toon` parser (advisory and local, not CI)
-- HTML accessibility: the note/secondary text color is darker (#646c79) to meet WCAG AA on striped rows, the palette contrast is asserted by a parametrized test, and an axe-core audit of a representative report (through the real browser) reports no WCAG 2.1 AA violations
-- Typed errors at the remaining boundaries: `PdfOptionError` (PDF options), `InputError` (input builders) and `SignatureError` (signing), all still `ValueError` subclasses
-- `CsvOptions`, `TextOptions` and `RenderOptions` TypedDicts documenting the CSV, plain-text and HTML option surfaces
-- JSON and Parquet output: `generate_json`/`generate_json_from_toon` export the tables, summary and selected metadata as JSON, and `write_parquet` writes one table as Parquet (optional `[arrow]` extra); the CLI accepts `--format json`/`parquet` and `.json`/`.parquet` outputs (it now refuses to overwrite the input file)
 - Markdown output: `generate_markdown`/`generate_markdown_from_toon` (and `exporting.render_markdown`) render the report as GitHub-flavored Markdown tables; the CLI accepts `--format markdown` or a `.md` output
-- HTML accessibility: chart SVGs carry an `aria-label`, spanner header cells use `scope="colgroup"` (empty spacers are `aria-hidden`), and a structural test checks `lang`/`title`/`main`, image alt text, header scopes and heading order in CI
+- JSON and Parquet output: `generate_json`/`generate_json_from_toon` export the tables, summary and selected metadata as JSON, and `write_parquet` writes one table as Parquet (optional `[arrow]` extra); the CLI accepts `--format json`/`parquet` and `.json`/`.parquet` outputs
 - Column spanners: field `spanner: "Group"` renders a multi-level header (grouped columns) in HTML/PDF and merged header cells in XLSX (which then uses the random-access writer)
-- Multilingual PDF footer labels: pt, en, es, fr, de, it and nl (English fallback), shared by the Chromium footer template and the WeasyPrint footer
+- Column-relative `cell_rules`: `{"max": true}`, `{"min": true}` and `{"above_average": true}` compare against the column's computed `value_domain` (like Styler `highlight_max`/`highlight_min`), in HTML and XLSX
 - `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows (nested totals never double-count), and field `validation` adds Excel data validation (`{type: "list", values}` or `{type: "number", min?, max?}`); both disable the native fast path
 - Field `markdown: true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF: the text is escaped before the fixed tags are applied, and CSV/XLSX keep the plain text
+- Multilingual PDF footer labels: pt, en, es, fr, de, it and nl (English fallback), shared by the Chromium footer template and the WeasyPrint footer
+- `CsvOptions`, `TextOptions` and `RenderOptions` TypedDicts documenting the CSV, plain-text and HTML option surfaces
+- Typed errors at the remaining boundaries: `PdfOptionError` (PDF options), `InputError` (input builders) and `SignatureError` (signing), all still `ValueError` subclasses
+
+### Changed
 - `meta.style`: location-based styling for `header`, `title`, `subtitle` and `summary` (`color`, `background`, `bold`, `italic`) in HTML and XLSX, like Great Tables `tab_style`; the native XLSX fast path steps aside when it is set
-- Column-relative `cell_rules`: `{"max": true}`, `{"min": true}` and `{"above_average": true}` compare against the column's computed `value_domain` (like Styler `highlight_max`/`highlight_min`), in HTML and XLSX
+- HTML accessibility: chart SVGs carry an `aria-label`, spanner header cells use `scope="colgroup"` (empty spacers are `aria-hidden`), the note/secondary text color is darker (#646c79) to meet WCAG AA on striped rows, an axe-core audit of a representative report found no WCAG 2.1 AA violations, and structural/contrast tests enforce it in CI
+- The CLI refuses to write the output over the input file (previously possible with an explicit `--format` matching the input extension)
+- Mutation-testing smoke now covers the text sanitizer, media validation, signing and the `.toon` parser (advisory and local, not CI)
+- PT-BR docs: the comparison, security and support pages are translated and linked from the PT-BR navigation
+- Internal: `pdf_metadata.py` was split into the `pdf_processing` package (`common`, `metadata`, `compliance`, `encryption`, `attachments`, `fonts`, `postprocess`); the public API and the `isis_report_lib.pdf_metadata` import path are unchanged
+- Internal: `export.py` was split into the `exporting` package (`tables`, `values`, `csv`, `xlsx`) and `Column`/`Table` moved to `models.py`; the public API and the `isis_report_lib.export` import path are unchanged
 
 ## [1.2.0] - 2026-12-15
 ### Added
