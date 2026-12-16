@@ -137,6 +137,7 @@ isis-report generate examples/sales_order.toon -o report.md
 isis-report generate examples/sales_order.toon -o report.txt
 isis-report generate input.toon --format text   # or markdown | json | xlsx | csv | html | pdf
 isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
+isis-report generate input.toon -o report.pdf --json   # machine-readable result/error
 
 # Intermediate HTML or plain text without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
@@ -541,7 +542,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `render_html(payload, inline_css=False, limits?, interactive=False)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`); `interactive=True` adds the sort/filter script (HTML only, never the PDF path) |
 | Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` inline SVG), `image` (data URI), `toc` (linked contents) |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
-| `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
+| `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |

@@ -594,3 +594,18 @@ def test_render_interactive_html(tmp_path, capsys):
     dst = tmp_path / "out.html"
     assert main(["render", str(src), "-o", str(dst), "--interactive"]) == 0
     assert "Filter table rows" in dst.read_text(encoding="utf-8")
+
+
+def test_generate_json_report(tmp_path, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.csv"
+    assert main(["generate", str(src), "-o", str(dst), "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result == {"output": str(dst), "format": "csv"}
+    assert dst.exists()
+
+
+def test_generate_json_error(tmp_path, capsys):
+    assert main(["generate", str(tmp_path / "missing.json"), "--json"]) == 2
+    error = json.loads(capsys.readouterr().err)
+    assert "error" in error

@@ -56,6 +56,7 @@ generate_pdf(from_csv("sales.csv", delimiter=";"))   # light int/float/bool coer
 generate_pdf(from_json("payload.json"))              # list -> data; full payload passes through
 generate_pdf(from_jsonl("data.jsonl"))               # newline-delimited JSON objects
 generate_pdf(from_excel("sales.xlsx", sheet="Sheet1"))  # first row as header; needs the xlsx extra
+generate_pdf(from_parquet("data.parquet"))           # needs the arrow extra
 generate_pdf(from_dataframe(df, meta={"title": "Sales"}))  # needs the pandas extra
 generate_pdf(from_polars(pl_df, meta={"title": "Sales"}))  # needs the polars extra
 generate_pdf(from_arrow(table, meta={"title": "Sales"}))   # needs the arrow extra
