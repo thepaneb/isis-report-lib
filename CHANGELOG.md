@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `xlsx_options={"reproducible": True}` rewrites the XLSX zip with fixed entry timestamps and document dates, making the workbook byte-stable for caching and diffing
 - `from_excel(source, sheet?, header_row=1, limit?)` reads an `.xlsx` workbook (path or binary file object) into a payload: header row, duplicate-name suffixing, empty-row skipping, early row limit and typed values (needs the optional `[xlsx]` extra)
 - `Report` facade: one prepared payload (shaping, layout and domains computed once) with `render_html`, `export_pdf`/`aexport_pdf`, `export_xlsx`, `export_csv`, `export_markdown`, `export_json` and `export_text`; `Report.from_toon` builds it from `.toon`
 - Markdown output: `generate_markdown`/`generate_markdown_from_toon` (and `exporting.render_markdown`) render the report as GitHub-flavored Markdown tables; the CLI accepts `--format markdown` or a `.md` output

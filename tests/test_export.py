@@ -1049,3 +1049,24 @@ def test_write_parquet_roundtrip():
         write_parquet([], io.BytesIO())
     with pytest.raises(ValueError, match="stream"):
         write_parquet(tables, None)
+
+
+def test_xlsx_reproducible_output():
+    import zipfile
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"v": {"label": "V", "format_mask": "int"}},
+        "data": [{"v": 1}, {"v": 2}],
+    }
+    first = generate_xlsx(
+        {"meta": payload["meta"], "layout": payload["layout"], "data": payload["data"]}, xlsx_options={"reproducible": True}
+    )
+    second = generate_xlsx(
+        {"meta": payload["meta"], "layout": payload["layout"], "data": payload["data"]}, xlsx_options={"reproducible": True}
+    )
+    assert first == second
+    with zipfile.ZipFile(io.BytesIO(first)) as archive:
+        assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
+        core = archive.read("docProps/core.xml").decode("utf-8")
+        assert "1970-01-01T00:00:00Z" in core

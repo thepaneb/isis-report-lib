@@ -110,7 +110,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `color_scale: {min, max}` gradients and `data_bar: true` in-cell bars (HTML/PDF) and native Excel bars (XLSX) visualize magnitude; `meta.summary_side` moves the grand summary.
 - `meta.style` sets color, background, bold and italic per document location: `header`, `title`, `subtitle` and `summary` (HTML and XLSX).
 - Field `markdown: true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF; the text is escaped first and CSV/XLSX keep the plain text.
-- `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows, and field `validation: {type: "list"|"number", ...}` adds Excel data validation to the column.
+- `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows, and field `validation: {type: "list"|"number", ...}` adds Excel data validation to the column. `xlsx_options={"reproducible": True}` fixes the zip timestamps and document dates for byte-stable output.
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
 
 See the README parameters table for the exhaustive list.
