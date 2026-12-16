@@ -172,6 +172,45 @@ fronts that are still open or new.
 - Manual: release posts (15/12 and 17/12), Python Weekly and the post
   registration in `paneb-editorial`.
 
+### Evolution survey 3 (2026-12-15)
+
+Third survey after the second survey's items landed. The source has no
+TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
+`formatting.py` (545), `cli.py` (539), `pdf.py` (529) and `compliance.py` (506).
+
+**API and ergonomics**
+- **`Report` facade** - the Rust port has `Report::builder`/`Report::from_value`
+  with export methods; Python only has free functions.
+- **Excel input** - `from_excel` is missing while CSV/JSON/JSONL/TOON/DataFrame/
+  Polars/Arrow/DuckDB/DB-API exist (openpyxl is already optional).
+- **JSON CLI errors** - `inspect` has `--json`, but CLI failures only go to
+  stderr as text.
+
+**Presentation**
+- **Optional interactive HTML** (sort/filter): the no-JS policy is for the PDF
+  browser context.
+- **Heatmap/radar/waterfall charts** - the remaining kinds.
+- **Merged cells in XLSX** - blocked by the write-only path.
+
+**Engineering and quality**
+- **Reproducible output** - XLSX and PDF embed timestamps; a deterministic
+  option helps caching and diffing.
+- **Remaining splits** - `xlsx.py` and `layout.py`.
+- **Weekly 1M benchmark** in CI.
+- **Threat model** document beyond the ASVS self-assessment.
+- **Free-threaded Python (3.13t/3.14t)** - the browser pool and global caches
+  need an audit before claiming support.
+- **Fast numeric formatter** proven identical to Babel (the only real CPU gain
+  left).
+
+**Documentation and distribution**
+- **PT-BR remaining**: ASVS, STANDARDS, ROADMAP and contributing (the API
+  reference is generated in English by design).
+- **Publish 1.3.0** and the manual editorial items.
+
+**Suggested priority:** `Report` facade, `from_excel`, interactive HTML,
+reproducible output, 1.3.0.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
