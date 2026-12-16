@@ -609,3 +609,16 @@ def test_generate_json_error(tmp_path, capsys):
     assert main(["generate", str(tmp_path / "missing.json"), "--json"]) == 2
     error = json.loads(capsys.readouterr().err)
     assert "error" in error
+
+
+def test_generate_json_unexpected_error(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(cli, "generate_pdf", boom)
+    assert main(["generate", str(src), "-o", str(tmp_path / "out.pdf"), "--json"]) == 1
+    assert json.loads(capsys.readouterr().err) == {"error": "boom"}

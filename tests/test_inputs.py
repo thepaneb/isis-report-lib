@@ -528,3 +528,13 @@ def test_from_parquet(tmp_path):
     assert payload["data"][0] == {"name": "Pen", "qty": 2, "price": 1.5}
     with open(path, "rb") as handle:
         assert from_parquet(handle)["data"][1]["name"] == "Book"
+
+
+def test_from_parquet_without_pyarrow(monkeypatch):
+    import sys
+
+    from isis_report_lib.inputs import from_parquet
+
+    monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
+    with pytest.raises(ImportError, match="arrow"):
+        from_parquet("data.parquet")
