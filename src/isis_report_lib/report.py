@@ -1,0 +1,145 @@
+"""Object-oriented facade over one prepared report payload.
+
+``Report`` prepares the payload once (shaping, layout, formatting domains) and
+reuses that preparation for every export, mirroring the Rust port's
+``Report::builder``. The PDF export goes through the regular service pipeline
+because it needs the browser.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from isis_report_lib.models import ReportPayload
+
+
+class Report:
+    """A validated payload with cached preparation and export methods.
+
+    Example::
+
+        report = Report(payload)
+        html = report.render_html()
+        workbook = report.export_xlsx({"excel_table": True})
+
+    ``limits`` is the operator quota cap; the payload may only tighten it.
+    """
+
+    def __init__(self, payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> None:
+        from isis_report_lib.api import _normalize_payload
+        from isis_report_lib.service import prepare_report
+
+        self._payload = _normalize_payload(payload)
+        self._limits = limits
+        self._prepared = prepare_report(self._payload, limits=limits)
+
+    @classmethod
+    def from_toon(cls, text: str, limits: dict[str, int] | None = None) -> Report:
+        """Build a report from `.toon` text."""
+        from isis_report_lib.toon import parse_toon
+
+        return cls(parse_toon(text), limits)
+
+    @property
+    def meta(self) -> dict[str, Any]:
+        """Display metadata of the prepared report (title, locale, printed_at, ...)."""
+        return self._prepared[2]
+
+    def _tables(self) -> tuple[list[Any], list[tuple[str, Any, str]]]:
+        from isis_report_lib.exporting import collect_tables
+
+        dataset, layout, meta = self._prepared
+        return collect_tables(dataset, layout, meta)
+
+    def render_html(
+        self,
+        template_dir: Any = None,
+        template_name: str = "tabular.jinja",
+        inline_css: bool = False,
+    ) -> str:
+        """Render the intermediate HTML (no browser)."""
+        from isis_report_lib.rendering import render_report_html
+
+        dataset, layout, meta = self._prepared
+        name = template_name
+        if "sections" in self._payload and template_name == "tabular.jinja":
+            name = "sections.jinja"
+        return render_report_html(dataset, layout, meta, name, template_dir, inline_css)
+
+    def export_xlsx(self, xlsx_options: dict[str, Any] | None = None) -> bytes:
+        """Build the XLSX workbook."""
+        from isis_report_lib.exporting import build_workbook
+
+        tables, summaries = self._tables()
+        return build_workbook(tables, summaries, self._prepared[2], xlsx_options)
+
+    def export_csv(self, delimiter: str = ",", bom: bool = False) -> str:
+        """Render the CSV text (optionally with a UTF-8 BOM)."""
+        from isis_report_lib.exporting import render_csv
+
+        tables, summaries = self._tables()
+        text = render_csv(tables, summaries, self._prepared[2], delimiter=delimiter)
+        return "\ufeff" + text if bom else text
+
+    def export_markdown(self) -> str:
+        """Render GitHub-flavored Markdown tables."""
+        from isis_report_lib.exporting import render_markdown
+
+        tables, summaries = self._tables()
+        return render_markdown(tables, summaries, self._prepared[2])
+
+    def export_json(self) -> str:
+        """Export the tables and summary as a JSON document."""
+        from isis_report_lib.exporting import render_json
+
+        tables, summaries = self._tables()
+        return render_json(tables, summaries, self._prepared[2])
+
+    def export_text(self, sanitize: bool = True) -> str:
+        """Visible-only plain-text export for LLM/RAG ingestion."""
+        from isis_report_lib.text import sanitize_text, wrap_report_text
+
+        text = self.export_csv()
+        return wrap_report_text(sanitize_text(text) if sanitize else text)
+
+    def export_pdf(
+        self,
+        pdf_options: dict[str, Any] | None = None,
+        template_dir: Any = None,
+        template_name: str = "tabular.jinja",
+        allowed_hosts: list[str] | None = None,
+        debug_dir: Any = None,
+    ) -> bytes:
+        """Render the PDF through the regular pipeline (Chromium backend)."""
+        from isis_report_lib.api import generate_pdf
+
+        return generate_pdf(
+            self._payload,
+            pdf_options,
+            template_dir,
+            template_name,
+            allowed_hosts=allowed_hosts,
+            limits=self._limits,
+            debug_dir=debug_dir,
+        )
+
+    async def aexport_pdf(
+        self,
+        pdf_options: dict[str, Any] | None = None,
+        template_dir: Any = None,
+        template_name: str = "tabular.jinja",
+        allowed_hosts: list[str] | None = None,
+        debug_dir: Any = None,
+    ) -> bytes:
+        """Async PDF export (reuses the browser pool)."""
+        from isis_report_lib.api import agenerate_pdf
+
+        return await agenerate_pdf(
+            self._payload,
+            pdf_options,
+            template_dir,
+            template_name,
+            allowed_hosts=allowed_hosts,
+            limits=self._limits,
+            debug_dir=debug_dir,
+        )

@@ -545,6 +545,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |
 | `inspect_pdf_security(pdf, password?)` | `PdfSecurityInfo`: cipher, encryption version/revision, key length, metadata encryption and permission bits |
 | `TabularReportService(pdf_options?, limits?, debug_dir?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |
+| `Report(payload, limits?)` | prepared payload with cached shaping: `render_html`, `export_pdf`/`aexport_pdf`, `export_xlsx`, `export_csv`, `export_markdown`, `export_json`, `export_text` |
 
 ## Tests
 

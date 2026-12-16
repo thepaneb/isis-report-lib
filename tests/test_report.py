@@ -1,0 +1,95 @@
+"""Tests for the Report facade (preparation reuse and export parity)."""
+
+import pytest
+
+from isis_report_lib import (
+    Report,
+    generate_csv,
+    generate_json,
+    generate_markdown,
+    render_html,
+    render_text,
+)
+
+PAYLOAD = {
+    "meta": {"title": "Order", "mode": "exact", "locale": "en-US"},
+    "layout": {
+        "company": {"label": "Company", "format_mask": "str"},
+        "orders": {
+            "order": {"label": "Code", "format_mask": "int"},
+            "total": {"label": "Total", "format_mask": "float", "aggregate": "sum"},
+            "items": {"qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"}},
+        },
+    },
+    "data": [{"company": "ACME", "orders": [{"order": 1, "total": 10.0, "items": [{"qty": 2}, {"qty": 3}]}]}],
+}
+
+
+def test_report_export_parity():
+    report = Report(PAYLOAD)
+    assert report.render_html() == render_html(PAYLOAD)
+    assert report.export_csv() == generate_csv(PAYLOAD)
+    assert report.export_markdown() == generate_markdown(PAYLOAD)
+    assert report.export_json() == generate_json(PAYLOAD)
+    assert report.export_text() == render_text(PAYLOAD)
+    assert report.export_csv(bom=True).startswith("\ufeff")
+    assert report.export_xlsx()
+
+
+def test_report_prepares_once(monkeypatch):
+    import isis_report_lib.service as service
+
+    calls = []
+    original = service.prepare_report
+
+    def counting(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(service, "prepare_report", counting)
+    report = Report(PAYLOAD)
+    report.render_html()
+    report.export_csv()
+    report.export_xlsx()
+    assert len(calls) == 1
+
+
+def test_report_from_toon_and_meta():
+    from isis_report_lib import generate_csv_from_toon
+    from isis_report_lib.toon import parse_toon
+
+    text = "meta:\n  title: Order\n  mode: exact\ndata[1]:\n  - product: Pen\n"
+    report = Report.from_toon(text)
+    assert report.meta["title"] == "Order"
+    assert report.export_csv() == generate_csv_from_toon(text)
+    assert Report(parse_toon(text)).export_csv() == report.export_csv()
+
+
+def test_report_pdf_uses_the_pipeline(monkeypatch):
+    import isis_report_lib.api as api
+
+    seen = {}
+
+    def fake_generate_pdf(
+        payload, pdf_options=None, template_dir=None, template_name="tabular.jinja", allowed_hosts=None, limits=None, debug_dir=None
+    ):
+        seen.update({"payload": payload, "pdf_options": pdf_options, "limits": limits})
+        return b"%PDF-fake"
+
+    monkeypatch.setattr(api, "generate_pdf", fake_generate_pdf)
+    report = Report(PAYLOAD, limits={"max_rows": 100})
+    assert report.export_pdf({"format": "A4"}) == b"%PDF-fake"
+    assert seen["pdf_options"] == {"format": "A4"}
+    assert seen["limits"] == {"max_rows": 100}
+
+
+def test_report_rejects_invalid_payload():
+
+    with pytest.raises(ValueError):
+        Report({"meta": "bad"})
+
+
+def test_report_sections_payload_uses_sections_template():
+    payload = {"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}
+    report = Report(payload)
+    assert "Hi" in report.render_html()

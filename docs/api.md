@@ -909,6 +909,88 @@ dict(iterable) -> new dictionary initialized as if via:
 dict(**kwargs) -> new dictionary initialized with the name=value pairs
     in the keyword argument list.  For example:  dict(one=1, two=2)
 
+## Report facade
+
+### `Report`
+
+```python
+class Report(payload: 'dict[str, Any] | ReportPayload', limits: 'dict[str, int] | None' = None) -> 'None'
+```
+
+A validated payload with cached preparation and export methods.
+
+Example::
+
+    report = Report(payload)
+    html = report.render_html()
+    workbook = report.export_xlsx({"excel_table": True})
+
+`limits` is the operator quota cap; the payload may only tighten it.
+
+#### `render_html`
+
+```python
+def render_html(self, template_dir: 'Any' = None, template_name: 'str' = 'tabular.jinja', inline_css: 'bool' = False) -> 'str'
+```
+
+Render the intermediate HTML (no browser).
+
+#### `export_xlsx`
+
+```python
+def export_xlsx(self, xlsx_options: 'dict[str, Any] | None' = None) -> 'bytes'
+```
+
+Build the XLSX workbook.
+
+#### `export_csv`
+
+```python
+def export_csv(self, delimiter: 'str' = ',', bom: 'bool' = False) -> 'str'
+```
+
+Render the CSV text (optionally with a UTF-8 BOM).
+
+#### `export_markdown`
+
+```python
+def export_markdown(self) -> 'str'
+```
+
+Render GitHub-flavored Markdown tables.
+
+#### `export_json`
+
+```python
+def export_json(self) -> 'str'
+```
+
+Export the tables and summary as a JSON document.
+
+#### `export_text`
+
+```python
+def export_text(self, sanitize: 'bool' = True) -> 'str'
+```
+
+Visible-only plain-text export for LLM/RAG ingestion.
+
+#### `export_pdf`
+
+```python
+def export_pdf(self, pdf_options: 'dict[str, Any] | None' = None, template_dir: 'Any' = None, template_name: 'str' = 'tabular.jinja', allowed_hosts: 'list[str] | None' = None, debug_dir: 'Any' = None) -> 'bytes'
+```
+
+Render the PDF through the regular pipeline (Chromium backend).
+
+#### `aexport_pdf`
+
+```python
+async def aexport_pdf(self, pdf_options: 'dict[str, Any] | None' = None, template_dir: 'Any' = None, template_name: 'str' = 'tabular.jinja', allowed_hosts: 'list[str] | None' = None, debug_dir: 'Any' = None) -> 'bytes'
+```
+
+Async PDF export (reuses the browser pool).
+
 ## `.toon` parser
 
 ### `ToonParser`
