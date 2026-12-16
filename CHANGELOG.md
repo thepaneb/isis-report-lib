@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `Weekly benchmark` workflow: 1M-row timing and peak-memory report on main every Monday (and on demand), posted to the job summary and kept as a 90-day artifact
 - Optional interactive HTML: `render_html(payload, interactive=True)` (CLI `render --interactive`) adds a small dependency-free script that sorts a table by clicking (or Enter/Space on) a header and filters its rows; it is never used for PDF output
 - `xlsx_options={"reproducible": True}` rewrites the XLSX zip with fixed entry timestamps and document dates, making the workbook byte-stable for caching and diffing
 - `from_excel(source, sheet?, header_row=1, limit?)` reads an `.xlsx` workbook (path or binary file object) into a payload: header row, duplicate-name suffixing, empty-row skipping, early row limit and typed values (needs the optional `[xlsx]` extra)

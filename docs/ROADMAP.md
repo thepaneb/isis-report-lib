@@ -203,7 +203,9 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 - **Remaining splits** - **done (2026-12-16)**: `exporting/xlsx` is a package
   (`options`, `native`, `styles`, `writers`) and `layout` is a package
   (`rows`, `fields`, `convert`, `build`), both behind unchanged import paths.
-- **Weekly 1M benchmark** in CI.
+- **Weekly 1M benchmark** - **done (2026-12-16)**: a `Weekly benchmark`
+  workflow runs the 1M-row timing and memory benches on Mondays (and on
+  demand), posting the report to the job summary and a 90-day artifact.
 - **Threat model** document beyond the ASVS self-assessment.
 - **Free-threaded Python (3.13t/3.14t)** - the browser pool and global caches
   need an audit before claiming support.
