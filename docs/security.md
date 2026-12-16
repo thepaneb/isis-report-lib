@@ -43,6 +43,9 @@ See the [support policy](support.md) for the supported release window
 - Error messages and logs name fields/paths and expected types, never payload
   values.
 
+See the [threat model](threat-model.md) for the assets, trust zones, actors and
+per-threat controls.
+
 ## AI-assisted use and report ingestion
 
 The library does **not** use AI at runtime. Reports are data, not instructions.

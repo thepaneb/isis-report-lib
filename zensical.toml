@@ -18,6 +18,7 @@ nav = [
   { "API reference" = "api.md" },
   { "Standards" = "STANDARDS.md" },
   { "Security model (ASVS)" = "ASVS.md" },
+  { "Threat model" = "threat-model.md" },
   { "Contributing" = "contributing.md" },
   { "Roadmap" = "ROADMAP.md" },
   { "ADRs" = "adr/index.md" },

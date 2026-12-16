@@ -162,7 +162,9 @@ fronts that are still open or new.
 - **Broaden mutation testing** - **done (2026-12-15)**: `[tool.mutmut]` now
   mutates the text sanitizer, media validation, signing and the `.toon` parser
   with their focused tests (advisory and local, not CI).
-- No threat-model document beyond the ASVS self-assessment.
+- **Threat model** - **done (2026-12-16)**: `docs/threat-model.md` covers
+  assets, trust zones, actors, 14 threats with controls and residual risk,
+  out-of-scope items and accepted risks.
 
 **Documentation**
 - PT-BR still English-only for `api` (generated), ASVS, STANDARDS, ROADMAP and
