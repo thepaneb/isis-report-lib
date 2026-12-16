@@ -236,8 +236,8 @@ Fourth survey after `1.3.0`: the earlier surveys are essentially done, so this
 one mixes new fronts with carried-over leftovers.
 
 **Integration and ergonomics (new)**
-- **Notebook display** - `Report` has no `_repr_html_`/`_repr_pdf_`, so it does
-  not render inline in Jupyter.
+- **Notebook display** - **done (2026-12-16)**: `Report._repr_html_` renders inline
+  in Jupyter (plus a concise `__repr__`).
 - **JSON CLI output** (`--json` for output and errors) - still open from
   survey 3; only `inspect` has it.
 - **Symmetric inputs** - `from_excel` exists but not `from_parquet` (pyarrow is

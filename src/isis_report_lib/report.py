@@ -45,6 +45,14 @@ class Report:
         """Display metadata of the prepared report (title, locale, printed_at, ...)."""
         return self._prepared[2]
 
+    def __repr__(self) -> str:
+        meta = self.meta
+        return f"Report(title={meta.get('title') or 'Report'!r}, locale={meta.get('locale')!r})"
+
+    def _repr_html_(self) -> str:
+        """Render the report inline in Jupyter (HTML display hook)."""
+        return self.render_html()
+
     def _tables(self) -> tuple[list[Any], list[tuple[str, Any, str]]]:
         from isis_report_lib.exporting import collect_tables
 
