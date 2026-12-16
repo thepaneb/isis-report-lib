@@ -370,3 +370,16 @@ def test_invalid_markdown_option_rejected():
 
     with pytest.raises(ValueError, match="markdown"):
         build_report([{"v": 1}], {"v": {"label": "V", "markdown": "yes"}})
+
+
+def test_fast_number_edge_cases():
+    from isis_report_lib.formatting import _FLOAT_PATTERN, _INT_PATTERN, _fast_number, format_value, normalize_locale
+
+    normalized = normalize_locale("pt-BR")
+    assert _fast_number(True, _INT_PATTERN, normalized) is None
+    assert _fast_number(float("inf"), _FLOAT_PATTERN, normalized) is None
+    assert _fast_number(float("nan"), _FLOAT_PATTERN, normalized) is None
+    assert _fast_number(1e308, _FLOAT_PATTERN, normalized) is None
+    assert format_value(float("inf"), "float") == "\u221e"
+    assert format_value(float("-inf"), "percent") == "-\u221e%"
+    assert format_value(float("nan"), "float") == "NaN,00"

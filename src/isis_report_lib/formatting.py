@@ -180,7 +180,7 @@ def _format_plain(
             if fast is not None:
                 return fast
             return format_decimal(integer, format=_number_pattern(_INT_PATTERN), locale=loc)
-        except (ValueError, TypeError, NumberFormatError):
+        except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "float":
         try:
@@ -189,7 +189,7 @@ def _format_plain(
             if fast is not None:
                 return fast
             return format_decimal(decimal_number, format=_number_pattern(_FLOAT_PATTERN), locale=loc)
-        except (ValueError, TypeError, NumberFormatError):
+        except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "percent":
         try:
@@ -198,13 +198,13 @@ def _format_plain(
             if fast is not None:
                 return fast
             return format_percent(percent_number, format=_number_pattern(_PERCENT_PATTERN), locale=loc)
-        except (ValueError, TypeError, NumberFormatError):
+        except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "currency":
         code = currency or default_currency(norm)
         try:
             return format_currency(float(value), code, format=_currency_pattern(norm), locale=loc)
-        except (ValueError, TypeError, NumberFormatError):
+        except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "bool":
         if isinstance(value, str):
