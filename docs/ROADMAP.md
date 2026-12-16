@@ -211,8 +211,11 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
   workflow runs the 1M-row timing and memory benches on Mondays (and on
   demand), posting the report to the job summary and a 90-day artifact.
 - **Threat model** document beyond the ASVS self-assessment.
-- **Free-threaded Python (3.13t/3.14t)** - the browser pool and global caches
-  need an audit before claiming support.
+- **Free-threaded Python (3.13t/3.14t)** - **audited and documented
+  (2026-12-16)**: `docs/thread-safety.md` states what is thread-safe (pure
+  exports, caches, per-call objects) and that the browser pool must stay on one
+  event loop; the native core is not audited for free-threading. A dedicated
+  free-threaded CI job remains.
 - **Fast numeric formatter** proven identical to Babel (the only real CPU gain
   left).
 

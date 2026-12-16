@@ -19,6 +19,7 @@ nav = [
   { "Standards" = "STANDARDS.md" },
   { "Security model (ASVS)" = "ASVS.md" },
   { "Threat model" = "threat-model.md" },
+  { "Thread safety" = "thread-safety.md" },
   { "Contributing" = "contributing.md" },
   { "Roadmap" = "ROADMAP.md" },
   { "ADRs" = "adr/index.md" },

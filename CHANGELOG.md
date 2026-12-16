@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `docs/thread-safety.md`: what is safe to share across threads (pure exports, caches, per-call objects), that the browser pool must stay on one event loop, and the free-threaded (3.13t/3.14t) caveats; backed by a concurrency test of the CSV/reproducible XLSX/HTML exports
 - PDF reproducible output: `pdf_options={"reproducible": True}` normalizes the PDF and XMP timestamps and derives a stable trailer `/ID` from the normalized input, so identical inputs render identical bytes (set a fixed `meta.printed_at`; incompatible with encryption)
 - Threat model: `docs/threat-model.md` lists assets, trust zones, actors, 14 threats with their controls and residual risk, plus what is out of scope and which risks are accepted
 - Chart kinds `heatmap` (colored grid with per-cell values), `radar` (spider with rings, at least three axes) and `waterfall` (running total with positive/negative bars and connectors) in the inline SVG builder; the native Excel chart also covers `radar`
