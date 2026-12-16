@@ -90,6 +90,7 @@ from isis_report_lib.pdf_metadata import (
     list_pdf_attachments,
 )
 from isis_report_lib.rendering import RenderOptions
+from isis_report_lib.report import Report
 from isis_report_lib.service import DEFAULT_LIMITS, BaseReportService, TabularReportService
 from isis_report_lib.signing import (
     HMAC_MIN_KEY_BYTES,
@@ -166,6 +167,7 @@ __all__ = [
     "template_header_layout",
     "BaseReportService",
     "TabularReportService",
+    "Report",
     "DEFAULT_LIMITS",
     "Crosstab",
     "build_crosstab",

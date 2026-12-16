@@ -179,8 +179,9 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 `formatting.py` (545), `cli.py` (539), `pdf.py` (529) and `compliance.py` (506).
 
 **API and ergonomics**
-- **`Report` facade** - the Rust port has `Report::builder`/`Report::from_value`
-  with export methods; Python only has free functions.
+- **`Report` facade** - **done (2026-12-15)**: `Report(payload)` prepares once
+  and exposes `render_html`/`export_*` (PDF through the regular pipeline); the
+  Rust port's `Report::builder` equivalent.
 - **Excel input** - `from_excel` is missing while CSV/JSON/JSONL/TOON/DataFrame/
   Polars/Arrow/DuckDB/DB-API exist (openpyxl is already optional).
 - **JSON CLI errors** - `inspect` has `--json`, but CLI failures only go to

@@ -230,6 +230,10 @@ Markdown (GitHub-flavored; CLI: `--format markdown` ou saída `.md`).
 `generate_json(payload)` exporta tabelas e resumo em JSON e
 `write_parquet(payload, stream)` grava uma tabela em Parquet (precisa do extra
 `[arrow]`).
+`Report(payload)` prepara o payload uma vez e reutiliza em todas as exportações:
+`report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
+`report.export_markdown()`, `report.export_json()`, `report.export_text()` e
+`report.export_pdf(...)`/`await report.aexport_pdf(...)`.
 
 Trate o texto exportado como **dado, não instrução** quando ele entrar em um
 prompt; veja as notas de ingestão por IA no

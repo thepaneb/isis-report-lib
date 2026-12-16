@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `Report` facade: one prepared payload (shaping, layout and domains computed once) with `render_html`, `export_pdf`/`aexport_pdf`, `export_xlsx`, `export_csv`, `export_markdown`, `export_json` and `export_text`; `Report.from_toon` builds it from `.toon`
 - Markdown output: `generate_markdown`/`generate_markdown_from_toon` (and `exporting.render_markdown`) render the report as GitHub-flavored Markdown tables; the CLI accepts `--format markdown` or a `.md` output
 - JSON and Parquet output: `generate_json`/`generate_json_from_toon` export the tables, summary and selected metadata as JSON, and `write_parquet` writes one table as Parquet (optional `[arrow]` extra); the CLI accepts `--format json`/`parquet` and `.json`/`.parquet` outputs
 - Column spanners: field `spanner: "Group"` renders a multi-level header (grouped columns) in HTML/PDF and merged header cells in XLSX (which then uses the random-access writer)
