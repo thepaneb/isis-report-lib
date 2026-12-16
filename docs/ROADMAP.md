@@ -230,6 +230,55 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 **Suggested priority:** `Report` facade, `from_excel`, interactive HTML,
 reproducible output, 1.3.0.
 
+### Evolution survey 4 (2026-12-16)
+
+Fourth survey after `1.3.0`: the earlier surveys are essentially done, so this
+one mixes new fronts with carried-over leftovers.
+
+**Integration and ergonomics (new)**
+- **Notebook display** - `Report` has no `_repr_html_`/`_repr_pdf_`, so it does
+  not render inline in Jupyter.
+- **JSON CLI output** (`--json` for output and errors) - still open from
+  survey 3; only `inspect` has it.
+- **Symmetric inputs** - `from_excel` exists but not `from_parquet` (pyarrow is
+  already optional) or `from_markdown`.
+- **Jinja component library** - reusable macros (cover, signature block,
+  disclaimer, KPI) shipped for `template_dir`.
+
+**Outputs and presentation**
+- **JSONL** (one record per line) alongside the JSON document, for streaming
+  consumers.
+- **Native Excel charts** for `scatter`/`stacked`/`waterfall` (only
+  `area`/`radar` have a native pair today).
+- **Merged cells in XLSX** - still blocked by the write-only path.
+- **Native Excel sparklines** - openpyxl cannot; it would need xlsxwriter.
+
+**PDF and conformance**
+- **Typed AFRelationship for attachments** - every attachment is `/Data` today;
+  PDF/A-3 also defines `Source`, `Alternative`, `Supplement` and `Schema`.
+- **Harden PDF/UA-2 against a corpus** of complex documents (the Rust roadmap
+  points the same way).
+
+**Performance**
+- **Extend the native core** to more features (cell rules, dates, data bars) to
+  shrink the fallback surface.
+- **HTML peak memory** at 1M rows (streaming was deprioritized without a
+  template refactor).
+
+**Quality and security**
+- **Free-threaded CI job** (3.13t/3.14t) to validate the documented audit.
+- **Automated axe/pa11y** in CI (the axe audit was manual).
+- **Property tests for `exporting`/`pdf_processing`** (currently concentrated in
+  formatting/layout/TOON/security).
+
+**Documentation and distribution**
+- **PT-BR remaining**: ASVS, STANDARDS, ROADMAP and contributing (the API
+  reference is generated in English by design).
+- **Pending release posts** (1.2.0 and 1.3.0) and **Python Weekly**.
+
+**Suggested priority:** notebook display, JSON CLI + `from_parquet`, a wider
+native core, the free-threaded job, automated axe.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
