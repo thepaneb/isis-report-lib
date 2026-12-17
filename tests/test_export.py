@@ -1246,3 +1246,33 @@ def test_native_number_format_date_fallback(monkeypatch):
     monkeypatch.setattr(native_module, "_number_format", lambda mask, symbol: None)
     column = Column("when", "When", mask="date")
     assert native_module._native_number_format(column, [{"when": datetime.date(2026, 1, 1)}], None) == "yyyy-mm-dd"
+
+
+def test_native_workbook_writes_data_bars():
+    from isis_report_lib.exporting.xlsx import native as native_module
+    from isis_report_lib.models import Column, Table
+
+    seen = {}
+
+    class Stub:
+        supports_cell_styles = True
+        supports_date_cells = True
+        supports_data_bars = True
+
+        def write_workbook(self, sheets):
+            seen["sheets"] = sheets
+            return b"native"
+
+    table = Table(key="t", columns=[Column("v", "V", field={"data_bar": True})], rows=[{"v": 1}, {"v": "x"}, {"v": 5}])
+    assert native_module._native_workbook(Stub(), [table], [], {}) == b"native"
+    assert seen["sheets"][0]["data_bars"] == [[0, 0, 2, 1.0, 5.0]]
+
+    equal = Table(key="t", columns=[Column("v", "V", field={"data_bar": True})], rows=[{"v": 2}, {"v": 2}])
+    assert native_module._native_workbook(Stub(), [equal], [], {}) == b"native"
+    assert seen["sheets"][0]["data_bars"] == []
+
+    class OldCore:
+        def write_workbook(self, sheets):
+            raise AssertionError("an old core must not receive data bars")
+
+    assert native_module._native_workbook(OldCore(), [table], [], {}) is None
