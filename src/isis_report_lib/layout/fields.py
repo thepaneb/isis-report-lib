@@ -66,6 +66,10 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if field_def["rounding"] not in _ROUNDINGS:
             raise ValueError(f"Invalid rounding for field {name!r} (expected one of {sorted(_ROUNDINGS)}): {field_def['rounding']!r}")
         out["rounding"] = field_def["rounding"]
+    if "decimal" in field_def:
+        if not isinstance(field_def["decimal"], bool):
+            raise ValueError(f"Invalid decimal for field {name!r} (must be true/false): {field_def['decimal']!r}")
+        out["decimal"] = field_def["decimal"]
     return out
 
 

@@ -521,3 +521,31 @@ def test_rounding_option_is_normalized():
     assert layout["groups"]["header"][0]["rounding"] == "half_up"
     with pytest.raises(ValueError, match="rounding"):
         build_report([{"v": 1}], {"v": {"label": "V", "rounding": "nearest"}})
+
+
+def test_decimal_aggregates_and_running_balance():
+    from decimal import Decimal
+
+    from isis_report_lib.layout import _apply_running_balance, aggregate_values
+
+    rows = [{"v": 0.1}, {"v": 0.2}]
+    assert aggregate_values(rows, "v", "sum") == 0.30000000000000004
+    assert aggregate_values(rows, "v", "sum", True) == Decimal("0.3")
+    assert aggregate_values(rows, "v", "avg", True) == Decimal("0.15")
+    assert aggregate_values([], "v", "sum", True) == ""
+    result = _apply_running_balance(rows, {"balance": {"running_balance": "v", "decimal": True}})
+    assert [row["balance"] for row in result] == [Decimal("0.1"), Decimal("0.3")]
+    start = _apply_running_balance(
+        [{"v": 0.1}],
+        {"balance": {"running_balance": {"of": "v", "start": 1}, "decimal": True}},
+    )
+    assert start[0]["balance"] == Decimal("1.1")
+
+
+def test_decimal_option_is_normalized():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report([{"v": 1}], {"v": {"label": "V", "aggregate": "sum", "decimal": True}})
+    assert layout["groups"]["header"][0]["decimal"] is True
+    with pytest.raises(ValueError, match="decimal"):
+        build_report([{"v": 1}], {"v": {"label": "V", "decimal": "yes"}})

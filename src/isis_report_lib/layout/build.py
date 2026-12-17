@@ -13,8 +13,13 @@ from isis_report_lib.layout.fields import (
 from isis_report_lib.layout.rows import filter_rows, sort_rows
 
 
-def aggregate_values(rows: list[dict[str, Any]], field: str, func: str) -> Any:
-    """Aggregate a field over sibling rows. Returns ``""`` when there is nothing to show."""
+def aggregate_values(rows: list[dict[str, Any]], field: str, func: str, decimal_mode: bool = False) -> Any:
+    """Aggregate a field over sibling rows. Returns ``""`` when there is nothing to show.
+
+    ``decimal_mode=True`` makes ``sum``/``avg`` accumulate with
+    :class:`decimal.Decimal` (from ``str(value)``), so monetary totals do not
+    drift by a cent.
+    """
     if func not in AGGREGATIONS:
         raise ValueError(f"Unknown aggregate: {func!r} (expected one of {AGGREGATIONS})")
     if func == "count":
@@ -29,6 +34,21 @@ def aggregate_values(rows: list[dict[str, Any]], field: str, func: str) -> Any:
             except TypeError:
                 seen.add(str(row[field]))
         return len(seen)
+    if decimal_mode and func in ("sum", "avg"):
+        from decimal import Decimal, InvalidOperation
+
+        decimals: list[Decimal] = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            try:
+                decimals.append(Decimal(str(row[field])))
+            except (KeyError, TypeError, ValueError, InvalidOperation):
+                continue
+        if not decimals:
+            return ""
+        total = sum(decimals, Decimal(0))
+        return total if func == "sum" else total / len(decimals)
     numbers: list[float] = []
     for row in rows:
         if not isinstance(row, dict):
@@ -83,7 +103,7 @@ def _collect_summary(rows: list[dict[str, Any]], node: dict[str, Any]) -> tuple[
     defs: dict[str, Any] = {}
     for f, d in field_defs.items():
         if d.get("aggregate"):
-            value = aggregate_values(rows, f, d["aggregate"])
+            value = aggregate_values(rows, f, d["aggregate"], bool(d.get("decimal")))
             if value != "" and value is not None:
                 summary[f] = value
                 defs[f] = d
@@ -131,7 +151,7 @@ def _convert_item(record: dict[str, Any], node: dict[str, Any]) -> dict[str, Any
 
     groups: list[dict[str, Any]] = []
     details: dict[str, Any] = {}
-    footer_funcs: dict[str, str] = {}
+    footer_funcs: dict[str, tuple[str, bool]] = {}
     footer_rows: dict[str, list[dict[str, Any]]] = {}
     for key, sub_node in group_nodes.items():
         children = _child_records(record, key)
@@ -141,14 +161,18 @@ def _convert_item(record: dict[str, Any], node: dict[str, Any]) -> dict[str, Any
         if _has_nested_groups(sub_node):
             for f, d in sub_fields.items():
                 if d.get("aggregate") and f not in footer_funcs:
-                    footer_funcs[f] = d["aggregate"]
+                    footer_funcs[f] = (d["aggregate"], bool(d.get("decimal")))
                     footer_rows[f] = children
             for child in children:
                 groups.append(_convert_item(child, sub_node))
         else:
             table: dict[str, Any] = {"rows": children}
             table_footer = _meaningful(
-                {f: aggregate_values(children, f, d["aggregate"]) for f, d in sub_fields.items() if d.get("aggregate")}
+                {
+                    f: aggregate_values(children, f, d["aggregate"], bool(d.get("decimal")))
+                    for f, d in sub_fields.items()
+                    if d.get("aggregate")
+                }
             )
             if table_footer is not None:
                 table["footer"] = table_footer
@@ -163,7 +187,9 @@ def _convert_item(record: dict[str, Any], node: dict[str, Any]) -> dict[str, Any
         item["groups"] = groups
     if details:
         item["details"] = details
-    computed_footer = _meaningful({f: aggregate_values(footer_rows[f], f, func) for f, func in footer_funcs.items()})
+    computed_footer = _meaningful(
+        {f: aggregate_values(footer_rows[f], f, func, decimal_mode) for f, (func, decimal_mode) in footer_funcs.items()}
+    )
     if computed_footer is not None:
         item["footer"] = computed_footer
     return item
@@ -174,37 +200,44 @@ def _apply_running_balance(rows: list[dict[str, Any]], field_defs: dict[str, Any
 
     Spec form: ``"running_balance": "<source field>"`` (starts at zero) or
     ``"running_balance": {"of": "<source field>", "start": <opening balance>}``.
-    Rows are copied so user-supplied dicts are never mutated. Non-numeric source
-    values count as zero.
+    ``"decimal": true`` on the field accumulates with ``Decimal`` instead of
+    floats. Rows are copied so user-supplied dicts are never mutated. Non-numeric
+    source values count as zero.
     """
-    specs: dict[str, tuple[str, float]] = {}
+    specs: dict[str, tuple[str, Any, bool]] = {}
     for key, value in field_defs.items():
         spec = value.get("running_balance") if isinstance(value, dict) else None
+        decimal_mode = bool(value.get("decimal")) if isinstance(value, dict) else False
         if isinstance(spec, str):
-            specs[key] = (spec, 0.0)
+            specs[key] = (spec, 0, decimal_mode)
         elif isinstance(spec, dict) and spec.get("of"):
+            start = spec.get("start", 0) or 0
             try:
-                specs[key] = (spec["of"], float(spec.get("start", 0) or 0))
+                float(start)
             except (TypeError, ValueError) as e:
                 raise ValueError(f"Invalid running_balance start for {key!r}: {spec!r}") from e
+            specs[key] = (spec["of"], start, decimal_mode)
         elif spec is not None:
             raise ValueError(f"Invalid running_balance spec for {key!r}: {spec!r}")
     if not specs or not rows:
         return rows
+    from decimal import Decimal, InvalidOperation
+
     out: list[dict[str, Any]] = []
-    balances: dict[str, float] = {}
+    balances: dict[str, Any] = {}
     for row in rows:
         row = dict(row) if isinstance(row, dict) else row
         out.append(row)
         if not isinstance(row, dict):
             continue
-        for key, (source, start) in specs.items():
+        for key, (source, start, decimal_mode) in specs.items():
             if key not in balances:
-                balances[key] = start
+                balances[key] = Decimal(str(start)) if decimal_mode else float(start)
+            raw = row.get(source, 0) or 0
             try:
-                delta = float(row.get(source, 0) or 0)
-            except (TypeError, ValueError):
-                delta = 0.0
+                delta = Decimal(str(raw)) if decimal_mode else float(raw)
+            except (TypeError, ValueError, InvalidOperation):
+                delta = Decimal(0) if decimal_mode else 0.0
             balances[key] = balances[key] + delta
             row[key] = balances[key]
     return out

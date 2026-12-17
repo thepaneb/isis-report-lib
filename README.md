@@ -505,6 +505,7 @@ payload = {
 | `width` | field def | column width: a number is a percentage, or a CSS length (`"12ch"`); HTML uses `colgroup`, XLSX maps `ch` exactly and scales `%` |
 | `hide_if_missing` | field def | `true` omits the field (label and value) from a group header/footer row when the record has no such key |
 | `rounding` | field def | Decimal rounding for numeric masks: `half_even` (default), `half_up`, `half_down`, `up`, `down`, `ceiling`, `floor` |
+| `decimal` | field def | `true` accumulates `sum`/`avg` and `running_balance` with `Decimal` instead of floats |
 | `empty_text` | flat detail list / `table` section / `meta` | message rendered instead of an empty table (`meta.empty_text` covers the whole report); exported as a note row/line in XLSX/CSV |
 | `footnote` | field def | `"text"` or `{"mark", "text"}` → superscript mark on the column label, notes listed per report/section (auto marks `*†‡§‖¶` then numbers); XLSX `Notes` sheet, CSV `# [mark]` lines |
 | `source_note` / `source` | `meta` / any section | provenance line under the report/section (`# [source]` in CSV, `Notes` sheet in XLSX) |
