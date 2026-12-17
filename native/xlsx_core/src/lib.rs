@@ -55,6 +55,13 @@ fn cell_from(ob: &Bound<'_, PyAny>) -> PyResult<Cell> {
     ))
 }
 
+struct CellStyle {
+    color: Option<u32>,
+    background: Option<u32>,
+    bold: bool,
+    italic: bool,
+}
+
 struct SheetSpec {
     name: String,
     title: Option<String>,
@@ -64,6 +71,8 @@ struct SheetSpec {
     total_rows: Vec<bool>,
     number_formats: Vec<Option<String>>,
     cell_formats: Vec<(usize, usize, String)>,
+    cell_styles: Vec<CellStyle>,
+    style_overrides: Vec<(usize, usize, usize)>,
     repeat_header: bool,
     freeze_header: bool,
     auto_filter: bool,
@@ -158,6 +167,50 @@ fn cell_formats_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<(usize, usize, St
     Ok(formats)
 }
 
+fn cell_styles_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<CellStyle>> {
+    let Some(value) = dict.get_item("cell_styles")? else {
+        return Ok(Vec::new());
+    };
+    if value.is_none() {
+        return Ok(Vec::new());
+    }
+    let list = value.cast::<PyList>()?;
+    let mut styles = Vec::with_capacity(list.len());
+    for item in list.iter() {
+        let entry = item.cast::<PyDict>()?;
+        let color = opt_string(entry, "color")?
+            .and_then(|text| u32::from_str_radix(text.trim_start_matches('#'), 16).ok());
+        let background = opt_string(entry, "background")?
+            .and_then(|text| u32::from_str_radix(text.trim_start_matches('#'), 16).ok());
+        styles.push(CellStyle {
+            color,
+            background,
+            bold: flag(entry, "bold")?,
+            italic: flag(entry, "italic")?,
+        });
+    }
+    Ok(styles)
+}
+
+fn style_overrides_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<(usize, usize, usize)>> {
+    let Some(value) = dict.get_item("style_overrides")? else {
+        return Ok(Vec::new());
+    };
+    if value.is_none() {
+        return Ok(Vec::new());
+    }
+    let list = value.cast::<PyList>()?;
+    let mut overrides = Vec::with_capacity(list.len());
+    for item in list.iter() {
+        let entry = item.cast::<PyList>()?;
+        if entry.len() != 3 {
+            return Err(PyValueError::new_err("XLSX style_overrides entries must be [row, column, style]"));
+        }
+        overrides.push((entry.get_item(0)?.extract()?, entry.get_item(1)?.extract()?, entry.get_item(2)?.extract()?));
+    }
+    Ok(overrides)
+}
+
 fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
     let mut specs = Vec::with_capacity(sheets.len());
     for sheet in sheets.iter() {
@@ -174,6 +227,8 @@ fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
             },
             number_formats: number_formats_from(dict)?,
             cell_formats: cell_formats_from(dict)?,
+            cell_styles: cell_styles_from(dict)?,
+            style_overrides: style_overrides_from(dict)?,
             repeat_header: flag(dict, "repeat_header")?,
             freeze_header: flag(dict, "freeze_header")?,
             auto_filter: flag(dict, "auto_filter")?,
@@ -251,6 +306,30 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
                 ((*row, *col), column_format(base, Some(number_format)))
             })
             .collect();
+        let style_formats: Vec<((usize, usize), Format)> = spec
+            .style_overrides
+            .iter()
+            .map(|(row, col, style_index)| {
+                let style = &spec.cell_styles[*style_index];
+                let mut format = column_format(&base_format, spec.number_formats.get(*col).and_then(Option::as_ref));
+                if spec.total_rows.get(*row).copied().unwrap_or(false) {
+                    format = format.set_border_top(FormatBorder::Thin);
+                }
+                if style.bold {
+                    format = format.set_bold();
+                }
+                if style.italic {
+                    format = format.set_italic();
+                }
+                if let Some(color) = style.color {
+                    format = format.set_font_color(Color::RGB(color));
+                }
+                if let Some(background) = style.background {
+                    format = format.set_background_color(Color::RGB(background));
+                }
+                ((*row, *col), format)
+            })
+            .collect();
         for (index, values) in spec.rows.iter().enumerate() {
             let is_total = spec.total_rows.get(index).copied().unwrap_or(false);
             for (col, cell) in values.iter().enumerate() {
@@ -258,10 +337,15 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
                     .iter()
                     .find(|((row_index, column_index), _)| *row_index == index && *column_index == col)
                     .map(|(_, format)| format);
-                let format = match (overridden, is_total) {
-                    (Some(format), _) => format,
-                    (None, true) => &totals[col],
-                    (None, false) => &normal[col],
+                let styled = style_formats
+                    .iter()
+                    .find(|((row_index, column_index), _)| *row_index == index && *column_index == col)
+                    .map(|(_, format)| format);
+                let format = match (styled, overridden, is_total) {
+                    (Some(format), _, _) => format,
+                    (None, Some(format), _) => format,
+                    (None, None, true) => &totals[col],
+                    (None, None, false) => &normal[col],
                 };
                 let column = col as u16;
                 match cell {
@@ -313,5 +397,7 @@ fn write_workbook(sheets: &Bound<'_, PyList>) -> PyResult<Vec<u8>> {
 #[pymodule]
 fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(write_workbook, module)?)?;
+    // Capability flag: the Python side only sends style data when it is set.
+    module.add("supports_cell_styles", true)?;
     Ok(())
 }

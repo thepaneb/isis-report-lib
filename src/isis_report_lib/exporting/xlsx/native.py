@@ -62,17 +62,20 @@ def _native_workbook(
 ) -> bytes | None:
     """Write the workbook with the native core, or return ``None`` to fall back.
 
-    The fast path covers the simple table case only: no charts, data bars,
-    cell rules, color scales, date values or empty-table notes. Everything
-    else stays on openpyxl.
+    The fast path covers the common table case: conditional cell styles (cell
+    rules and color scales) are passed as a style palette plus per-cell
+    overrides. It falls back for charts, data bars, spanners, explicit widths,
+    date values, empty-table notes, validations, Excel tables and total
+    formulas, and for location-based ``meta.style``.
     """
-    from isis_report_lib.formatting import field_text
+    from isis_report_lib.formatting import cell_style_dict, field_text, scale_fill
 
     if not tables and not summaries:
         return None
     if meta.get("style"):
         # Location-based styling lives in the openpyxl writer.
         return None
+    supports_styles = getattr(native, "supports_cell_styles", False)
     currency_symbol = _currency_symbol(meta)
     used: set[str] = set()
     sheets: list[dict[str, Any]] = []
@@ -81,24 +84,35 @@ def _native_workbook(
             return None
         for column in table.columns:
             field_def = column.field if isinstance(column.field, dict) else {}
-            if (
-                column.rules
-                or field_def.get("data_bar")
-                or field_def.get("color_scale")
-                or field_def.get("spanner")
-                or field_def.get("width")
-            ):
+            if field_def.get("data_bar") or field_def.get("spanner") or field_def.get("width"):
+                return None
+            if not supports_styles and (column.rules or field_def.get("color_scale")):
                 return None
         rows: list[list[Any]] = []
-        for record in table.rows:
+        palette: dict[tuple[Any, Any, bool, bool], int] = {}
+        overrides: list[list[int]] = []
+        for row_index, record in enumerate(table.rows):
+            is_total = row_index in table.total_rows
             row: list[Any] = []
-            for column in table.columns:
+            for col_index, column in enumerate(table.columns):
                 raw = record.get(column.key)
                 mapped = field_text(raw, column.field)
                 value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
                 value = _guard_formula(value, raw)
                 if value is not None and not isinstance(value, (bool, int, float, str)):
                     return None
+                style = cell_style_dict(raw, {"cell_rules": column.rules})
+                entry = (
+                    style.get("color"),
+                    style.get("background") or scale_fill(raw, column.field),
+                    bool(style.get("bold", is_total)),
+                    bool(style.get("italic", False)),
+                )
+                if entry != (None, None, is_total, False):
+                    index = palette.get(entry)
+                    if index is None:
+                        index = palette[entry] = len(palette)
+                    overrides.append([row_index, col_index, index])
                 row.append(value)
             rows.append(row)
         sheets.append(
@@ -110,6 +124,8 @@ def _native_workbook(
                 "rows": rows,
                 "total_rows": [index in table.total_rows for index in range(len(rows))],
                 "number_formats": [_number_format(column.mask, currency_symbol) for column in table.columns],
+                "cell_styles": [{"color": key[0], "background": key[1], "bold": key[2], "italic": key[3]} for key in palette],
+                "style_overrides": overrides,
                 "repeat_header": True,
                 "freeze_header": True,
                 "auto_filter": True,
