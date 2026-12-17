@@ -7,6 +7,10 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
+## [Unreleased]
+### Added
+- Native XLSX core 0.2.0: cell rules and color scales are written by the Rust writer through a style palette (font color, background, bold, italic) with a capability flag, so older cores keep the safe openpyxl fallback
+
 ## [1.4.0] - 2026-12-17
 ### Added
 - `qr_code(value, scale, border, dark, light, error)` returns an inline SVG QR code (optional `[barcode]` extra, segno), with validated colors/options

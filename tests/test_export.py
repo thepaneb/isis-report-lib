@@ -1092,3 +1092,37 @@ def test_explicit_width_variants():
     assert _explicit_width(Column("v", "V", field={"width": "12ch"}), 10) == 12
     assert _explicit_width(Column("v", "V", field={"width": "50%"}), 10) == 5
     assert _explicit_width(Column("v", "V", field={"width": "12px"}), 10) == 10
+
+
+def test_native_matches_openpyxl_styles(monkeypatch):
+    import isis_report_lib.exporting.xlsx as xlsx
+
+    if xlsx._native_xlsx() is None:
+        pytest.skip("native XLSX core is not built")
+    payload = {
+        "meta": {"title": "Styled"},
+        "layout": {
+            "status": {"label": "Status", "cell_rules": [{"equals": "ok", "color": "#00AA00", "bold": True}]},
+            "value": {"label": "Value", "format_mask": "float", "color_scale": {"min": "#ffffff", "max": "#ff0000"}},
+        },
+        "data": [{"status": "ok", "value": 1.5}, {"status": "bad", "value": 2.5}],
+    }
+    dataset, layout, meta = prepare_report(payload)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    native_bytes = xlsx.build_workbook(tables, summaries, meta)
+    native = _workbook_layout(native_bytes)
+    monkeypatch.setattr("isis_report_lib.exporting.xlsx.native._native_xlsx", lambda: None)
+    reference_bytes = xlsx.build_workbook(tables, summaries, meta)
+    reference = _workbook_layout(reference_bytes)
+    # Column widths differ slightly between the writers (cosmetic); compare
+    # everything else: values, number formats, font weight and fills.
+    for layout in (native, reference):
+        for sheet in layout.values():
+            sheet.pop("widths")
+    assert native == reference
+    # The rule's font color is applied (A3 is the first data cell of "status").
+    from openpyxl import load_workbook
+
+    native_sheet = load_workbook(io.BytesIO(native_bytes)).active
+    reference_sheet = load_workbook(io.BytesIO(reference_bytes)).active
+    assert native_sheet["A3"].font.color.rgb == reference_sheet["A3"].font.color.rgb
