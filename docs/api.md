@@ -595,6 +595,22 @@ comparison operator is a catch-all default. Column-relative keys `max`,
 `value_domain` (see `layout`). Style keys are any of
 `color`/`background`/`bold`/`italic`.
 
+## Codes (barcode/QR)
+
+### `qr_code`
+
+```python
+def qr_code(value: 'Any', scale: 'int' = 4, border: 'int' = 2, dark: 'str' = '#0A2F46', light: 'str' = '#ffffff', error: 'str' = 'm') -> 'str'
+```
+
+Return a QR code for `value` as an inline SVG string.
+
+`error` is the error-correction level (`l`/`m`/`q`/`h`), `scale`
+the pixel size of each module and `border` the quiet zone in modules.
+Requires the optional `[barcode]` extra (segno). The result is a plain
+string: emit it unescaped in your own template (`{{ qr | safe }}`) or save
+it as an SVG file.
+
 ## Exports (XLSX/CSV)
 
 ### `XlsxOptions`

@@ -38,6 +38,7 @@ arrow = ["pyarrow>=14"]
 duckdb = ["duckdb>=1.0"]
 email = ["css-inline>=0.20"]
 sign = ["cryptography>=42"]
+barcode = ["segno>=1.6"]
 # Optional native core (XLSX fast path); see native/xlsx_core and ADR-0002.
 core = ["isis-report-core>=0.1.0"]
 
