@@ -45,7 +45,9 @@ Report parameters (Phase 1 + running balances):
   named mask is treated as a literal Babel pattern: ``"#,##0.00"`` (number) or
   ``"MM/yy"`` (date). Field ``"rounding"`` selects the Decimal rounding
   (``half_even`` default, ``half_up``, ``half_down``, ``up``, ``down``,
-  ``ceiling``, ``floor``).
+  ``ceiling``, ``floor``). Field ``"decimal": true`` makes ``sum``/``avg`` and
+  ``running_balance`` accumulate with ``Decimal`` (from ``str(value)``) instead
+  of floats.
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
