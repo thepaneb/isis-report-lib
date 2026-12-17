@@ -254,8 +254,8 @@ one mixes new fronts with carried-over leftovers.
   `disclaimer` macros for custom templates.
 
 **Outputs and presentation**
-- **JSONL** (one record per line) alongside the JSON document, for streaming
-  consumers.
+- **JSONL** - **done (2026-12-17)**: `generate_jsonl` (one object per line) and
+  CLI `--format jsonl`/`.jsonl`.
 - **Native Excel charts** for `scatter`/`stacked`/`waterfall` (only
   `area`/`radar` have a native pair today).
 - **Merged cells in XLSX** - still blocked by the write-only path.

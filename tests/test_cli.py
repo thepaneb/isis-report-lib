@@ -622,3 +622,11 @@ def test_generate_json_unexpected_error(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "generate_pdf", boom)
     assert main(["generate", str(src), "-o", str(tmp_path / "out.pdf"), "--json"]) == 1
     assert json.loads(capsys.readouterr().err) == {"error": "boom"}
+
+
+def test_generate_jsonl_output(tmp_path):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    dst = tmp_path / "out.jsonl"
+    assert main(["generate", str(src), "-o", str(dst)]) == 0
+    lines = [json.loads(line) for line in dst.read_text(encoding="utf-8").splitlines()]
+    assert any("table" in line for line in lines)

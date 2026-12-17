@@ -136,7 +136,7 @@ isis-report generate examples/sales_order.toon -o report.csv
 isis-report generate examples/sales_order.toon -o report.html
 isis-report generate examples/sales_order.toon -o report.md
 isis-report generate examples/sales_order.toon -o report.txt
-isis-report generate input.toon --format text   # or markdown | json | xlsx | csv | html | pdf
+isis-report generate input.toon --format text   # or markdown | json | jsonl | xlsx | csv | html | pdf
 isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
 isis-report generate input.toon -o report.pdf --json   # machine-readable result/error
 

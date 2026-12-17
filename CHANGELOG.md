@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- JSON Lines output: `generate_jsonl`/`generate_jsonl_from_toon` (and `exporting.render_jsonl`) emit one object per line (meta, one per table row, summary) and the CLI accepts `--format jsonl` or a `.jsonl` output
 - PT-BR docs: the ASVS mapping and the contributing guide are translated and in the PT-BR navigation (`STANDARDS` and `ROADMAP` stay English as the canonical, frequently changing sources)
 - PDF/UA-2 corpus is now green and runs in CI: `scripts/check_ua2_corpus.py` validates six complex reports (demo, wide table, nested groups, sections with image/chart/HTML, RTL, empty) with veraPDF. Three repairs came out of it: `<LI>`→`<Link>` wrapped in an `LBody`, span-aware table-row padding and `/Artifact` marking of untagged decorative content (text is never marked as an artifact)
 - Native XLSX core 0.4.0: explicit column widths (`ch` exact, `%` scaled) and column spanners (merged header cells, repeated in print titles) are written by the Rust writer behind `supports_width_specs`/`supports_spanners` flags

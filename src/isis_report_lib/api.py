@@ -379,6 +379,21 @@ def generate_json_from_toon(text: str, limits: dict[str, int] | None = None) -> 
     return generate_json(parse_toon(text), limits)
 
 
+def generate_jsonl(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> str:
+    """Generate a JSON Lines export (one object per line; sync, no browser)."""
+    from isis_report_lib.exporting import collect_tables, render_jsonl
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    return render_jsonl(tables, summaries, meta)
+
+
+def generate_jsonl_from_toon(text: str, limits: dict[str, int] | None = None) -> str:
+    """Generate a JSON Lines export (sync) from `.toon` text."""
+    return generate_jsonl(parse_toon(text), limits)
+
+
 def write_parquet(
     payload: dict[str, Any] | ReportPayload,
     stream: Any,

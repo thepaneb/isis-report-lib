@@ -1,7 +1,7 @@
 """Tabular export to XLSX/CSV/Markdown/JSON/Parquet (no browser needed)."""
 
 from isis_report_lib.exporting.csv import CsvOptions, render_csv, write_csv
-from isis_report_lib.exporting.json import render_json
+from isis_report_lib.exporting.json import render_json, render_jsonl
 from isis_report_lib.exporting.markdown import render_markdown
 from isis_report_lib.exporting.parquet import write_parquet
 from isis_report_lib.exporting.tables import collect_tables
@@ -17,6 +17,7 @@ __all__ = [
     "collect_tables",
     "render_csv",
     "render_json",
+    "render_jsonl",
     "render_markdown",
     "write_csv",
     "write_parquet",

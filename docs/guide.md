@@ -236,7 +236,9 @@ stripped; and the body is wrapped in `REPORT DATA` delimiters. Use
 `arender_text_from_toon` variants. No browser is needed.
 `generate_markdown(payload)` renders the same report as GitHub-flavored
 Markdown tables (CLI: `--format markdown` or a `.md` output).
-`generate_json(payload)` exports the tables and summary as JSON and
+`generate_json(payload)` exports the tables and summary as JSON,
+`generate_jsonl(payload)` does the same one object per line (for streaming),
+and
 `write_parquet(payload, stream)` writes one table as Parquet (needs the
 `[arrow]` extra).
 `Report(payload)` prepares the payload once and reuses it across exports:
