@@ -62,7 +62,8 @@ def localized_label(locale: str | None, key: str) -> str:
     names, CSV markers and CLI messages stay in English as stable identifiers.
     """
     language = (locale or "").replace("_", "-").split("-")[0].lower()
-    return _LABELS.get(language, _LABELS["en"]).get(key, _LABELS["en"][key])
+    labels = _LABELS.get(language, _LABELS["en"])
+    return labels.get(key, _LABELS["en"].get(key, key))
 
 
 @contextlib.contextmanager

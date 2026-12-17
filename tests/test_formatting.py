@@ -424,3 +424,11 @@ def test_bool_mask_is_localized():
     assert format_value("ja", "bool", locale="de-DE") == "Ja"
     assert format_value(True, "bool", locale="ja-JP") == "Yes"
     assert format_value(0, "bool") == "Não"  # default locale pt-BR
+
+
+def test_localized_label_fallbacks():
+    from isis_report_lib.formatting import localized_label
+
+    assert localized_label("xx-YY", "yes") == "Yes"  # unknown language
+    assert localized_label(None, "value") == "Value"
+    assert localized_label("pt-BR", "unknown-key") == "unknown-key"  # unknown key
