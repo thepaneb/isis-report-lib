@@ -538,3 +538,49 @@ def test_from_parquet_without_pyarrow(monkeypatch):
     monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
     with pytest.raises(ImportError, match="arrow"):
         from_parquet("data.parquet")
+
+
+def test_from_markdown_tables(tmp_path):
+    from isis_report_lib.inputs import from_markdown
+
+    text = (
+        "# Report\n\n"
+        "| Name | Qty | Note |\n"
+        "| --- | ---: | :---: |\n"
+        "| Pen | 2 | ok |\n"
+        "| Book | 3 | a \\| b |\n\n"
+        "Second table:\n\n"
+        "| Code | Value |\n"
+        "| --- | --- |\n"
+        "| X | 1.5 |\n"
+    )
+    payload = from_markdown(text.splitlines() and _markdown_file(tmp_path, text))
+    assert payload["data"] == [
+        {"Name": "Pen", "Qty": 2, "Note": "ok"},
+        {"Name": "Book", "Qty": 3, "Note": "a | b"},
+    ]
+    second = from_markdown(tmp_path / "table.md", table=1)
+    assert second["data"] == [{"Code": "X", "Value": 1.5}]
+    plain = from_markdown(tmp_path / "table.md", coerce=False)
+    assert plain["data"][0]["Qty"] == "2"
+
+
+def _markdown_file(tmp_path, text):
+    path = tmp_path / "table.md"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_from_markdown_errors(tmp_path):
+    from isis_report_lib import InputError
+    from isis_report_lib.inputs import from_markdown
+
+    path = _markdown_file(tmp_path, "no tables here\n")
+    with pytest.raises(InputError, match="No Markdown table"):
+        from_markdown(path)
+    with pytest.raises(InputError, match="out of range"):
+        from_markdown(_markdown_file(tmp_path, "| A |\n| --- |\n| x |\n"), table=3)
+    with pytest.raises(InputError, match="table index"):
+        from_markdown(path, table=-1)
+    with pytest.raises(InputError, match="Markdown source"):
+        from_markdown(42)

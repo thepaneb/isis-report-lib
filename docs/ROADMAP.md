@@ -240,8 +240,9 @@ one mixes new fronts with carried-over leftovers.
   in Jupyter (plus a concise `__repr__`).
 - **JSON CLI output** (`--json` for output and errors) - still open from
   survey 3; only `inspect` has it.
-- **Symmetric inputs** - **partially done (2026-12-16)**: `from_excel` and
-  `from_parquet` exist; `from_markdown` remains.
+- **Symmetric inputs** - **done (2026-12-17)**: `from_excel`, `from_parquet`
+  and `from_markdown` exist alongside the CSV/JSON/TOON/DataFrame/Polars/
+  Arrow/DuckDB/DB-API builders.
 - **Jinja component library** - reusable macros (cover, signature block,
   disclaimer, KPI) shipped for `template_dir`.
 

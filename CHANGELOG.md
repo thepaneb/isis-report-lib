@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `from_markdown(source, table=0, coerce=True)` reads the nth GitHub-flavored Markdown table of a document into a payload (escaped pipes, duplicate-name suffixing and the same light coercion as `from_csv`)
 - Automated axe-core accessibility audit: `scripts/check_a11y.py` renders the demo report, downloads axe-core from a pinned CDN URL (SHA-256 verified), runs it in headless Chromium and fails on any violation; it runs in the e2e job
 - Advisory `free-threaded (3.14t)` CI job running the pure export tests on a GIL-free build (per-test timeout; the browser pool and native core stay unsupported there)
 - `from_parquet(source)` reads a Parquet file (path or file object) into a payload (optional `[arrow]` extra), and `isis-report generate --json` prints the result or error as JSON

@@ -457,6 +457,20 @@ Input builders are synchronous by design (like `from_csv` and
 `from_json`): they parse local data and do not use the event loop or
 the browser.
 
+### `from_markdown`
+
+```python
+def from_markdown(source: str | pathlib.Path | Any, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None, table: int = 0, encoding: str = 'utf-8', coerce: bool = True) -> dict[str, typing.Any]
+```
+
+Build a payload from the nth Markdown table of a document.
+
+`source` is a path or an opened text file object. The `table` index
+selects among several tables (default: the first). Cells are trimmed and,
+with `coerce=True`, lightly converted to int/float/bool like
+`from_csv`; duplicate column names are suffixed. Input builders are
+synchronous by design.
+
 ### `from_parquet`
 
 ```python
