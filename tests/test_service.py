@@ -1050,3 +1050,44 @@ def test_render_html_page_break():
     assert html.count('<div style="break-before: page;"></div>') == 2
     after = render_html({**payload, "layout": {"orders": {"$page_break": "after", **base}}})
     assert after.count('<div style="break-after: page;"></div>') == 2
+
+
+def test_group_header_renders_fields_by_name():
+    from isis_report_lib import render_html
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {
+            "orders": {
+                "order": {"label": "Order"},
+                "customer": {"label": "Customer"},
+                "city": {"label": "City"},
+                "items": {"qty": {"label": "Qty"}},
+            }
+        },
+        "data": [{"orders": [{"order": 1, "city": "Recife", "items": [{"qty": 2}]}]}],
+    }
+    html = render_html(payload)
+    assert "Recife" in html
+    assert "Customer" in html
+    assert "City" in html
+
+
+def test_hide_if_missing_option():
+    from isis_report_lib import render_html
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {
+            "orders": {
+                "order": {"label": "Order"},
+                "customer": {"label": "Customer", "hide_if_missing": True},
+                "city": {"label": "City"},
+                "items": {"qty": {"label": "Qty"}},
+            }
+        },
+        "data": [{"orders": [{"order": 1, "city": "Recife", "items": [{"qty": 2}]}]}],
+    }
+    html = render_html(payload)
+    assert "Customer" not in html
+    assert "City" in html and "Recife" in html

@@ -56,6 +56,10 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         from isis_report_lib.formatting import normalize_column_width
 
         out["width"] = normalize_column_width(field_def["width"], f"field {name!r} width")
+    if "hide_if_missing" in field_def:
+        if not isinstance(field_def["hide_if_missing"], bool):
+            raise ValueError(f"Invalid hide_if_missing for field {name!r} (must be true/false): {field_def['hide_if_missing']!r}")
+        out["hide_if_missing"] = field_def["hide_if_missing"]
     return out
 
 
