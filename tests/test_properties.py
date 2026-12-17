@@ -113,3 +113,89 @@ def test_fast_number_matches_babel(locale, value):
         if fast is None:
             continue
         assert fast == format_decimal(raw, format=_number_pattern(pattern), locale=loc), (pattern, raw)
+
+
+@given(
+    row=st.dictionaries(
+        st.text(alphabet=st.characters(min_codepoint=32, max_codepoint=126), min_size=1, max_size=8),
+        st.one_of(st.integers(), st.floats(allow_nan=False, allow_infinity=False), st.text(max_size=10), st.none()),
+        min_size=1,
+        max_size=5,
+    )
+)
+def test_csv_rows_round_trip(row):
+    import csv
+    import io
+
+    from isis_report_lib.exporting import Column, Table, render_csv
+
+    columns = [Column(key=key, label=key) for key in row]
+    text = render_csv([Table(key="t", columns=columns, rows=[row])], [], {})
+    lines = list(csv.reader(io.StringIO(text)))
+    assert lines[0] == ["# table: t"]
+    assert len(lines) == 3  # comment + header + one record
+    assert len(lines[1]) == len(columns)
+    assert len(lines[2]) == len(columns)
+
+
+@given(value=st.text())
+def test_markdown_cells_escape_pipes(value):
+    from isis_report_lib.exporting.markdown import _md_cell
+
+    cell = _md_cell(value)
+    assert "\n" not in cell and "\r" not in cell
+    assert "|" not in cell.replace("\\|", "")
+
+
+@given(payload=st.binary(max_size=64))
+def test_normalize_pdf_dates_is_idempotent(payload):
+    from isis_report_lib.pdf_processing.postprocess import _normalize_pdf_dates
+
+    once = _normalize_pdf_dates(payload)
+    assert _normalize_pdf_dates(once) == once
+
+
+@given(cids=st.sets(st.integers(min_value=0, max_value=65535), max_size=50))
+def test_cid_set_bytes_matches_membership(cids):
+    from isis_report_lib.pdf_processing.compliance import _cid_set_bytes
+
+    data = _cid_set_bytes(cids)
+    assert len(data) == (1 if not cids else max(cids) // 8 + 1)
+    for cid in cids:
+        assert data[cid // 8] & (1 << (7 - cid % 8))
+    assert sum(bin(byte).count("1") for byte in data) == len(cids)
+
+
+@given(password=st.text())
+def test_normalize_encryption_is_total(password):
+    from isis_report_lib.pdf_processing.encryption import _normalize_encryption
+
+    try:
+        spec = _normalize_encryption({"user_password": password})
+    except ValueError:
+        return
+    assert isinstance(spec, dict)
+
+
+@given(blob=st.binary(max_size=200))
+def test_pdf_text_is_total(blob):
+    from isis_report_lib.pdf_processing.common import _pdf_text
+
+    assert isinstance(_pdf_text(blob), str)
+
+
+@given(
+    options=st.dictionaries(
+        st.text(max_size=10),
+        st.one_of(st.integers(), st.text(max_size=10), st.lists(st.integers(), max_size=3), st.none(), st.booleans()),
+        max_size=4,
+    )
+)
+def test_normalize_xlsx_options_is_total(options):
+    from isis_report_lib.exporting.xlsx import _normalize_xlsx_options
+
+    try:
+        normalized = _normalize_xlsx_options(options)
+    except ValueError:
+        return
+    assert isinstance(normalized, dict)

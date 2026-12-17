@@ -12,7 +12,7 @@ from isis_report_lib.pdf_processing.compliance import _add_cid_sets, _prepare_pd
 from isis_report_lib.pdf_processing.encryption import _normalize_encryption, _permission_flags
 from isis_report_lib.pdf_processing.metadata import _add_output_intent, _normalize_metadata, _xmp
 
-_REPRO_DATE = re.compile(rb"D(?::|\\072)\d{14}(?:Z|(?:[+-]|\\053|\\055)\d{2}(?:'|\\047)\d{2}(?:'|\\047))?")
+_REPRO_DATE = re.compile(rb"D(?::|\\072)\d{14,}(?:Z|(?:[+-]|\\053|\\055)\d{2}(?:'|\\047)\d{2}(?:'|\\047))?")
 _REPRO_XMP_DATE = re.compile(
     rb"(<(?:xmp:)?(?:CreateDate|ModifyDate|MetadataDate)>)[^<]*(</(?:xmp:)?(?:CreateDate|ModifyDate|MetadataDate)>)"
 )
