@@ -270,7 +270,9 @@ one mixes new fronts with carried-over leftovers.
   `free-threaded (3.14t)` job runs the pure export tests on a GIL-free build
   with a per-test timeout (the browser pool and native core stay unsupported
   there).
-- **Automated axe/pa11y** in CI (the axe audit was manual).
+- **Automated axe/pa11y** - **done (2026-12-17)**: `scripts/check_a11y.py` runs
+  axe-core (downloaded from a pinned CDN URL, SHA-256 verified) in headless
+  Chromium over the demo report and fails on violations (in the e2e job).
 - **Property tests for `exporting`/`pdf_processing`** (currently concentrated in
   formatting/layout/TOON/security).
 

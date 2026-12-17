@@ -561,6 +561,7 @@ semgrep scan --config p/default --config .semgrep/rules/ --exclude=.semgrep/targ
 pre-commit run --all-files   # gitleaks secret scan (optional local gate; CI runs it too)
 bash scripts/lock-requirements.sh   # regenerate the hash-pinned CI locks after bumping a tool
 bash scripts/fuzz-smoke.sh 30       # time-boxed fuzzing of the input parsers (Linux/macOS; needs atheris)
+python scripts/check_a11y.py       # axe-core accessibility audit of the demo report (needs Chromium)
 ```
 
 Real-PDF tests require `playwright install chromium` and are skipped (`-m "not browser"`) when no browser is available.
