@@ -1366,3 +1366,27 @@ def test_xlsx_labels_follow_locale():
     workbook = load_workbook(io.BytesIO(generate_xlsx(payload)))
     assert workbook["Summary"].cell(row=2, column=2).value == "Valor"
     assert workbook["Notes"].cell(row=1, column=1).value == "Tabela"
+
+
+def test_native_workbook_localizes_sheet_headers():
+    from isis_report_lib.exporting.xlsx import native as native_module
+    from isis_report_lib.models import Column, Table
+
+    seen = {}
+
+    class Stub:
+        supports_cell_styles = True
+        supports_date_cells = True
+        supports_data_bars = True
+        supports_width_specs = True
+        supports_spanners = True
+
+        def write_workbook(self, sheets):
+            seen["sheets"] = sheets
+            return b"native"
+
+    table = Table(key="t", columns=[Column("v", "V")], rows=[{"v": 1}], notes=[("1", "note")])
+    assert native_module._native_workbook(Stub(), [table], [("Total", 2, "int")], {"locale": "pt-BR"}) == b"native"
+    sheets = {sheet["name"]: sheet for sheet in seen["sheets"]}
+    assert sheets["Summary"]["header"] == ["Item", "Valor"]
+    assert sheets["Notes"]["header"] == ["Tabela", "Ref.", "Nota"]
