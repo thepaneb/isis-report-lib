@@ -264,8 +264,11 @@ one mixes new fronts with carried-over leftovers.
 - **Typed AFRelationship for attachments** - **done (2026-12-17)**:
   `relationship` on each attachment (Data/Source/Alternative/Supplement/
   EncryptedPayload/FormData/Schema), written as `/AFRelationship`.
-- **Harden PDF/UA-2 against a corpus** of complex documents (the Rust roadmap
-  points the same way).
+- **Harden PDF/UA-2 against a corpus** - **in progress (2026-12-17)**:
+  `scripts/check_ua2_corpus.py` validates demo/wide/nested/sections/RTL/empty
+  documents with veraPDF. The `<LI>`→`<Link>` repair is fixed; still failing:
+  8.2.2-1 (untagged page content) in four documents and 8.2.5.26-3 (table
+  regularity with spanners) in the wide one.
 
 **Performance**
 - **Extend the native core** to more features to
