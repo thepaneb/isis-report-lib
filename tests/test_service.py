@@ -1091,3 +1091,28 @@ def test_hide_if_missing_option():
     html = render_html(payload)
     assert "Customer" not in html
     assert "City" in html and "Recife" in html
+
+
+def test_detail_caption():
+    from isis_report_lib import render_html
+    from isis_report_lib.layout import build_report
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {
+            "orders": {
+                "order": {"label": "Order"},
+                "items": {"$caption": "Line items", "qty": {"label": "Qty"}},
+            }
+        },
+        "data": [{"orders": [{"order": 1, "items": [{"qty": 2}]}]}],
+    }
+    _dataset, layout = build_report(payload["data"], payload["layout"])
+    assert "Line items" in str(layout)
+    html = render_html(payload)
+    assert '<caption class="table-caption">Line items</caption>' in html
+    with pytest.raises(ValueError, match="caption"):
+        build_report(
+            payload["data"],
+            {"orders": {"order": {"label": "Order"}, "items": {"$caption": "", "qty": {"label": "Qty"}}}},
+        )

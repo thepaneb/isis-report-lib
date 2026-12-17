@@ -251,15 +251,23 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
         child_layout = _build_layout(group_nodes[nested_key], child_rows[nested_key])
 
     details: dict[str, Any] = {}
+    captions: dict[str, str] = {}
     for gkey, sub in group_nodes.items():
         if _has_nested_groups(sub):
             continue
-        sub_fields, _sg, _so = split_layout_node(sub)
+        sub_fields, _sg, sub_options = split_layout_node(sub)
+        caption = sub_options.get("caption")
+        if caption is not None:
+            if not isinstance(caption, str) or not caption.strip():
+                raise ValueError(f"Invalid $caption for {gkey!r} (must be a non-empty string): {caption!r}")
+            captions[gkey] = caption.strip()
         details[gkey] = [format_field(k, sub_fields[k]) for k in _visible_fields(sub_fields, child_rows[gkey])]
         _apply_color_domains(details[gkey], child_rows[gkey])
         _apply_spanner_spans(details[gkey])
 
     fragment: dict[str, Any] = {"header": header}
+    if captions:
+        fragment["captions"] = captions
     if page_break is not None:
         fragment["page_break"] = page_break
     if child_layout is not None:
