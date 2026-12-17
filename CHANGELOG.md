@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Detail list caption: `$caption: "Line items"` on a detail layout node renders a semantic `<caption>` above that table in HTML/PDF
 - Group header/footer fields render by name instead of zipping with the record, so a missing key no longer drops another field; new field option `hide_if_missing: true` omits that field when the record has no such key
 - Layout option `$page_break: "before" | "after"`: forces a page break around each group row of that level in PDF/HTML (validated at build time)
 - Per-column `width` in field definitions (a percentage number or a CSS length such as `"12ch"`): HTML renders a `colgroup`, XLSX maps `ch` exactly and scales `%` over the computed width (the native fast path steps aside)

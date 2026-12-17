@@ -106,7 +106,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `write_csv(payload, stream)` / `write_xlsx(payload, stream)` escrevem as saídas em um objeto file-like; com 1M linhas o pico do CSV cai de 52 MiB para 0,3 MiB.
 - `generate_xlsx(payload, xlsx_options={"excel_table": True})` envolve cada tabela de dados em uma tabela do Excel (ListObject com filtro e referência estruturada próprios); isso desativa o caminho nativo rápido.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adiciona rodapés de grupo, `tfoot` de detalhe e um resumo geral.
-- `$print_when` mantém apenas as linhas que casam; `$order_by` as ordena (nulos por último); `$page_break: "before"|"after"` inicia uma nova página por grupo.
+- `$print_when` mantém apenas as linhas que casam; `$order_by` as ordena (nulos por último); `$page_break: "before"|"after"` inicia uma nova página por grupo; `$caption` dá título a uma lista de detalhe.
 - `visible` / `visible_when` escondem colunas; `cell_rules` colorem células por valor (o primeiro match vence) e aceitam `max`/`min`/`above_average` relativos à coluna.
 - `missing_text` nomeia `None` explicitamente; `substitutions` mapeiam valores brutos antes da formatação.
 - `footnote` (`"text"` ou `{"mark", "text"}`) anota o rótulo de uma coluna; as notas saem por relatório/seção, na aba `Notes` do XLSX e como linhas `# [mark]` no CSV.

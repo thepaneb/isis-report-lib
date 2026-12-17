@@ -19,11 +19,12 @@
 {% macro render_group_footer(rows, layout, zip, fmt, level, cellstyle) %}
     {{render_section("group-footer-%i" % level, rows, layout, zip, fmt, cellstyle)}}
 {% endmacro %}
-{% macro render_detail(rows, footer, layout, zip, fmt, cellstyle, empty_text="") %}
+{% macro render_detail(rows, footer, layout, zip, fmt, cellstyle, empty_text="", caption="") %}
     {% if not rows and not footer and empty_text %}
     <p class="empty-table">{{empty_text}}</p>
     {% else %}
     <table class="report">
+        {% if caption %}<caption class="table-caption">{{ caption }}</caption>{% endif %}
         <thead>
             {% if layout | map(attribute='width', default='') | select | list %}
             <colgroup>
@@ -64,10 +65,10 @@
     </table>
     {% endif %}
 {% endmacro %}
-{% macro render_details(details, layouts, zip, fmt, cellstyle) %}
+{% macro render_details(details, layouts, zip, fmt, cellstyle, captions={}) %}
     {% for key, table in details.items() %}
         {% if key in layouts %}
-            {{render_detail(table.rows, table.footer, layouts[key], zip, fmt, cellstyle, table.get('empty_text', ''))}}
+            {{render_detail(table.rows, table.footer, layouts[key], zip, fmt, cellstyle, table.get('empty_text', ''), captions.get(key, ''))}}
         {% endif %}
     {% endfor %}
 {% endmacro %}
@@ -81,7 +82,7 @@
             {{render_group(row.groups, layout.groups, zip, fmt, level + 1, cellstyle)}}
         {% endif %}
         {% if row.details and layout.details %}
-            {{render_details(row.details, layout.details, zip, fmt, cellstyle)}}
+            {{render_details(row.details, layout.details, zip, fmt, cellstyle, layout.get('captions', {}))}}
         {% endif %}
         {% if row.footer and layout.footer %}
             {{render_group_footer(row.footer, layout.footer, zip, fmt, level, cellstyle)}}
