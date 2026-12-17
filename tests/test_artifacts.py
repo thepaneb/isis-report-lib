@@ -48,3 +48,38 @@ def test_fixture_page_content_is_repaired():
 
     reader = PdfReader(io.BytesIO(pdf))
     assert b"/Artifact" in reader.pages[0].get_contents().get_data()
+
+
+def test_scanner_handles_malformed_input():
+    tagged = b"/P <</MCID 0>> BDC EMC"
+    # A comment without a trailing newline is consumed to the end.
+    assert mark_artifacts(b"q Q % trailing comment\n" + tagged)
+    assert mark_artifacts(b"q Q % trailing comment")
+    # An inline image without EI is treated as running to the end.
+    assert mark_artifacts(b"BI ID \x00\x01\n" + tagged)
+    # A false EI inside the image data does not end the image early.
+    assert mark_artifacts(b"BI ID xEI\ny EI\n" + tagged)
+    # A dictionary string containing >> does not close it early.
+    marked = mark_artifacts(b"q Q\n/P << /X (a (b) \\c >> d) >> BDC EMC")
+    assert marked.count(b"/Artifact BMC") == 1
+
+
+def test_repair_skips_streams_without_tagged_content():
+    import io
+
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import DecodedStreamObject, NameObject
+
+    from isis_report_lib.pdf_processing.artifacts import repair_untagged_content
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=100, height=100)
+    stream = DecodedStreamObject()
+    stream.set_data(b"q 0 0 10 10 re f Q")
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+
+    reader = PdfReader(io.BytesIO(buffer.getvalue()))
+    repair_untagged_content(reader)
+    assert reader.pages[0].get_contents().get_data() == b"q 0 0 10 10 re f Q"
