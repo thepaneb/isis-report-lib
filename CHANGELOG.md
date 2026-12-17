@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `from_rows(rows, columns=None)` builds a payload from sequences (with column names) or dicts, filling short rows with `None` and rejecting rows wider than the columns
 - Built-in display strings are localized: the `bool` mask (`Sim`/`Não`, `Yes`/`No`, ...) and the Summary/Notes sheet headers follow `meta.locale` (pt, en, es, fr, de, it, nl; English fallback). Sheet names, CSV markers and CLI messages stay English as stable identifiers.
 - Native Excel stacked bar charts for the `stacked` chart kind (scatter/waterfall stay SVG-only)
 - JSON Lines output: `generate_jsonl`/`generate_jsonl_from_toon` (and `exporting.render_jsonl`) emit one object per line (meta, one per table row, summary) and the CLI accepts `--format jsonl` or a `.jsonl` output
