@@ -1030,3 +1030,23 @@ def test_render_html_column_widths():
     assert "<colgroup>" in html
     assert '<col style="width: 20%"/>' in html
     assert '<col style="width: 8ch"/>' in html
+
+
+def test_render_html_page_break():
+    from isis_report_lib import render_html
+
+    base = {
+        "order": {"label": "Code", "format_mask": "int"},
+        "items": {"qty": {"label": "Qty", "format_mask": "int"}},
+    }
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"orders": {"$page_break": "before", **base}},
+        "data": [
+            {"orders": [{"order": 1, "items": [{"qty": 1}]}, {"order": 2, "items": [{"qty": 2}]}, {"order": 3, "items": [{"qty": 3}]}]}
+        ],
+    }
+    html = render_html(payload)
+    assert html.count('<div style="break-before: page;"></div>') == 2
+    after = render_html({**payload, "layout": {"orders": {"$page_break": "after", **base}}})
+    assert after.count('<div style="break-after: page;"></div>') == 2

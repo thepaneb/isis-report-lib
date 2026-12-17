@@ -105,7 +105,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `write_csv(payload, stream)` / `write_xlsx(payload, stream)` stream the exports to a file-like object; at 1M rows the CSV peak drops from 52 MiB to 0.3 MiB.
 - `generate_xlsx(payload, xlsx_options={"excel_table": True})` wraps each data table in an Excel table (ListObject with its own filter and structured reference); it disables the native fast path.
 - `aggregate` (`sum|count|avg|min|max|median|distinct`) adds group footers, detail `tfoot` and a grand summary.
-- `$print_when` keeps only matching rows; `$order_by` sorts them (nulls last).
+- `$print_when` keeps only matching rows; `$order_by` sorts them (nulls last); `$page_break: "before"|"after"` starts a new page per group.
 - `visible` / `visible_when` hide columns; `cell_rules` tint cells by value (first match wins) and support column-relative `max`/`min`/`above_average`.
 - `missing_text` names `None` explicitly; `substitutions` map raw values before formatting.
 - `footnote` (`"text"` or `{"mark", "text"}`) annotates a column label; notes render per report/section, in the XLSX `Notes` sheet and as CSV `# [mark]` lines.

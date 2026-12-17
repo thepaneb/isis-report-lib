@@ -493,6 +493,7 @@ payload = {
 | `meta.page` | `meta` | `{size, orientation: portrait\|landscape, margins}` → PDF page (explicit `pdf_options` win) |
 | `aggregate` | field def | `sum\|count\|avg\|min\|max\|median\|distinct` → group footers, detail `tfoot`, grand summary (`distinct` counts distinct non-`None`). Flat child lists render as tables (several per item allowed); deeper nesting renders as sections |
 | `$print_when` | any level | keep only rows matching `{field, equals\|not_equals\|in\|not_in\|gt\|gte\|lt\|lte\|between\|contains\|is_null\|not_null}` (several operators combine with AND) |
+| `$page_break` | any level | `"before"` or `"after"` forces a page break around each group row of that level (PDF/HTML) |
 | `$order_by` | any level | sort rows: `[{field, direction}]` or `"field"` / `"-field"` (nulls last) |
 | `visible` / `visible_when` | field def | hide a column; `visible_when` supports `{..., scope: any\|all}` |
 | `cell_rules` | field def | `[{operator(s), color\|background\|bold\|italic}]` → conditional cell style in HTML and XLSX; first matching rule wins, several operators combine with AND, operator-less rule is a catch-all default (e.g. `{"gte": 1000, "lt": 5000, "color": "#C00000"}`); column-relative keys `max`, `min` and `above_average` compare against the column domain |
