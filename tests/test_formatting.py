@@ -383,3 +383,14 @@ def test_fast_number_edge_cases():
     assert format_value(float("inf"), "float") == "\u221e"
     assert format_value(float("-inf"), "percent") == "-\u221e%"
     assert format_value(float("nan"), "float") == "NaN,00"
+
+
+def test_column_width_edge_cases():
+    from isis_report_lib.formatting import normalize_column_width
+
+    assert normalize_column_width(50, "w") == "50%"
+    assert normalize_column_width(12.5, "w") == "12.5%"
+    assert normalize_column_width("3.5ch", "w") == "3.5ch"
+    for bad in (True, 0, 101, "0ch", "wide", None):
+        with pytest.raises(ValueError):
+            normalize_column_width(bad, "w")
