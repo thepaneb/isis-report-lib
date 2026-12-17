@@ -39,7 +39,9 @@ Report parameters (Phase 1 + running balances):
   columns under a shared header label (HTML and XLSX). Field ``"width"`` sets
   the column width (a number is a percentage, or a CSS length such as
   ``"12ch"``): HTML uses a ``colgroup``, XLSX maps ``ch`` exactly and scales
-  ``%`` over the computed width.
+  ``%`` over the computed width. Field ``"hide_if_missing": true`` omits the
+  field (label and value) from a group header/footer row when the record has no
+  such key; other fields always render by name.
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —

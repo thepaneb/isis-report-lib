@@ -6,8 +6,10 @@
 {% endmacro %}
 {% macro render_section(section_class, rows, layout, zip, fmt, cellstyle) %}
     <section class="{{section_class}}">
-        {% for data, field in zip(rows.items(), layout) %}
-            {{render_section_content(field.label, fmt(rows[field.name], field.format_mask, field=field), cellstyle(rows[field.name], field), mark=field.get('footnote_mark', ''))}}
+        {% for field in layout %}
+            {% if not (field.get('hide_if_missing') and field.name not in rows) %}
+            {{render_section_content(field.label, fmt(rows[field.name] if field.name in rows else None, field.format_mask, field=field), cellstyle(rows[field.name] if field.name in rows else None, field), mark=field.get('footnote_mark', ''))}}
+            {% endif %}
         {% endfor %}
     </section>
 {% endmacro %}
