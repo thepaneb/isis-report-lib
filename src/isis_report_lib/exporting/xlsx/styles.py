@@ -60,6 +60,21 @@ def _add_validation(ws: Any, header_row: int, column: Column, col_index: int, ro
         ws.data_validations.append(validation)
 
 
+def _explicit_width(column: Column, computed: float) -> float:
+    """Excel column width from the field width: ``ch`` exact, ``%`` scales computed."""
+    width = (column.field or {}).get("width")
+    if not isinstance(width, str):
+        return computed
+    try:
+        if width.endswith("ch"):
+            return float(width[:-2])
+        if width.endswith("%"):
+            return computed * float(width[:-1]) / 100
+    except ValueError:
+        return computed
+    return computed
+
+
 def _add_excel_table(ws: Any, header_row: int, headers: list[str], rows: int, name: str) -> None:
     """Wrap the header + data range in an Excel table (ListObject)."""
     import warnings

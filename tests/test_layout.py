@@ -462,3 +462,16 @@ def test_invalid_spanner_rejected():
 
     with pytest.raises(ValueError, match="spanner"):
         build_report([{"v": 1}], {"v": {"label": "V", "spanner": ""}})
+
+
+def test_column_width_option():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report([{"v": 1, "w": 2}], {"v": {"label": "V", "width": 20}, "w": {"label": "W", "width": "12ch"}})
+    header = layout["groups"]["header"]
+    assert header[0]["width"] == "20%"
+    assert header[1]["width"] == "12ch"
+    with pytest.raises(ValueError, match="width"):
+        build_report([{"v": 1}], {"v": {"label": "V", "width": 0}})
+    with pytest.raises(ValueError, match="width"):
+        build_report([{"v": 1}], {"v": {"label": "V", "width": "wide"}})

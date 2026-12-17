@@ -485,6 +485,23 @@ def match_rule(value: Any, rule: dict[str, Any]) -> bool:
 
 RELATIVE_OPS = ("max", "min", "above_average")
 VALIDATION_TYPES = ("list", "number")
+_WIDTH_RE = re.compile(r"^\d+(?:\.\d+)?(?:%|ch|px|em|rem|pt|in|cm|mm)$")
+
+
+def normalize_column_width(spec: Any, where: str) -> str:
+    """Validate a column width: a positive number (percent) or a CSS length."""
+    if isinstance(spec, bool):
+        raise ValueError(f"Invalid {where} (must be a positive number or CSS length): {spec!r}")
+    if isinstance(spec, (int, float)):
+        if spec <= 0 or spec > 100:
+            raise ValueError(f"Invalid {where} (percentage must be between 0 and 100): {spec!r}")
+        return f"{spec:g}%"
+    if isinstance(spec, str) and _WIDTH_RE.match(spec.strip()):
+        number = re.match(r"[\d.]+", spec.strip())
+        if number is None or float(number.group(0)) <= 0:
+            raise ValueError(f"Invalid {where} (must be positive): {spec!r}")
+        return spec.strip()
+    raise ValueError(f"Invalid {where} (must be a positive number or CSS length): {spec!r}")
 
 
 def normalize_validation(spec: Any, where: str) -> dict[str, Any]:

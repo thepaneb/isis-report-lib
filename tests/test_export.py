@@ -1070,3 +1070,15 @@ def test_xlsx_reproducible_output():
         assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
         core = archive.read("docProps/core.xml").decode("utf-8")
         assert "1970-01-01T00:00:00Z" in core
+
+
+def test_xlsx_explicit_column_width():
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"v": {"label": "V", "format_mask": "int", "width": "14ch"}},
+        "data": [{"v": 1}],
+    }
+    sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert sheet.column_dimensions["A"].width == 14

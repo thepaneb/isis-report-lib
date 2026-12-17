@@ -52,6 +52,10 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(spanner, str) or not spanner.strip():
             raise ValueError(f"Invalid spanner for field {name!r} (must be a non-empty string): {spanner!r}")
         out["spanner"] = spanner.strip()
+    if "width" in field_def:
+        from isis_report_lib.formatting import normalize_column_width
+
+        out["width"] = normalize_column_width(field_def["width"], f"field {name!r} width")
     return out
 
 
