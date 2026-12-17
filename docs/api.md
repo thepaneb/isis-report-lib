@@ -186,6 +186,22 @@ def generate_json_from_toon(text: str, limits: dict[str, int] | None = None) -> 
 
 Generate a JSON dataset export (sync) from `.toon` text.
 
+### `generate_jsonl`
+
+```python
+def generate_jsonl(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> str
+```
+
+Generate a JSON Lines export (one object per line; sync, no browser).
+
+### `generate_jsonl_from_toon`
+
+```python
+def generate_jsonl_from_toon(text: str, limits: dict[str, int] | None = None) -> str
+```
+
+Generate a JSON Lines export (sync) from `.toon` text.
+
 ### `write_parquet`
 
 ```python

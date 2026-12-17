@@ -1324,3 +1324,20 @@ def test_native_workbook_writes_widths_and_spanners():
     assert native_module._native_workbook(OldCore(), [spanner], [], {}) is None
     width = Table(key="t", columns=[Column("a", "A", field={"width": "12ch"})], rows=[{"a": 1}])
     assert native_module._native_workbook(OldCore(), [width], [], {}) is None
+
+
+def test_render_jsonl_lines():
+    import json as json_module
+
+    from isis_report_lib.exporting import render_jsonl
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    lines = [json_module.loads(line) for line in render_jsonl(tables, summaries, {"title": "T"}).splitlines()]
+    assert lines[0] == {"meta": {"title": "T"}}
+    rows = [line for line in lines if "table" in line]
+    assert len(rows) == sum(len(table.rows) for table in tables)
+    assert rows[0]["table"] == tables[0].key
+    summary_lines = [line for line in lines if "summary" in line]
+    assert len(summary_lines) == len(summaries)
+    assert render_jsonl([], [], {}) == ""
