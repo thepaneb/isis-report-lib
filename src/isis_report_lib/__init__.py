@@ -33,6 +33,7 @@ from isis_report_lib.api import (
     write_parquet,
     write_xlsx,
 )
+from isis_report_lib.codes import qr_code
 from isis_report_lib.crosstab import Crosstab, build_crosstab
 from isis_report_lib.errors import (
     ExportError,
@@ -177,6 +178,7 @@ __all__ = [
     "DEFAULT_LIMITS",
     "Crosstab",
     "build_crosstab",
+    "qr_code",
     "agenerate_pdf",
     "generate_pdf",
     "agenerate_many",

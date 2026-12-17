@@ -69,6 +69,7 @@ pip install "isis-report-lib[pandas]"   # DataFrame input
 pip install "isis-report-lib[polars]"   # Polars DataFrame input
 pip install "isis-report-lib[arrow]"    # PyArrow Table input
 pip install "isis-report-lib[duckdb]"   # DuckDB query input
+pip install "isis-report-lib[barcode]"  # QR code helper (segno)
 ```
 
 Dev:
@@ -550,6 +551,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` / `from_markdown(...)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
+| `qr_code(value, scale=4, border=2, dark=, light=, error="m")` | inline SVG QR code (needs `.[barcode]` extra) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |
 | `inspect_pdf_security(pdf, password?)` | `PdfSecurityInfo`: cipher, encryption version/revision, key length, metadata encryption and permission bits |

@@ -18,3 +18,4 @@ css-inline>=0.28.0
 cryptography>=51.0.0
 pypdf>=5
 pyarrow>=14
+segno>=1.6
