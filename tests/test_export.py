@@ -1082,3 +1082,13 @@ def test_xlsx_explicit_column_width():
     }
     sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).active
     assert sheet.column_dimensions["A"].width == 14
+
+
+def test_explicit_width_variants():
+    from isis_report_lib.exporting.xlsx.styles import _explicit_width
+    from isis_report_lib.models import Column
+
+    assert _explicit_width(Column("v", "V"), 10) == 10
+    assert _explicit_width(Column("v", "V", field={"width": "12ch"}), 10) == 12
+    assert _explicit_width(Column("v", "V", field={"width": "50%"}), 10) == 5
+    assert _explicit_width(Column("v", "V", field={"width": "12px"}), 10) == 10
