@@ -9,10 +9,10 @@ pip install "isis-report-lib[xlsx,core]"
 ```
 
 When `isis_report_core` is importable, `generate_xlsx` uses it automatically and
-falls back to openpyxl for anything it does not cover (charts, data bars,
-spanners, explicit widths, date values, empty-table notes, validations, Excel
-tables, total formulas or oversized integers). Cell rules and color scales are
-written by the core through a style palette (since 0.2.0).
+falls back to openpyxl for anything it does not cover (charts, spanners,
+explicit widths, empty-table notes, validations, Excel tables, total formulas
+or oversized integers). Cell rules and color scales (0.2.0), date cells and
+data bars (0.3.0) are written by the core.
 
 ## Measured result (100k detail rows, full `generate_xlsx` path)
 

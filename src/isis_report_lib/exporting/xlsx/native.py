@@ -87,6 +87,7 @@ def _native_workbook(
         return None
     supports_styles = getattr(native, "supports_cell_styles", False)
     supports_dates = getattr(native, "supports_date_cells", False)
+    supports_data_bars = getattr(native, "supports_data_bars", False)
     currency_symbol = _currency_symbol(meta)
     used: set[str] = set()
     sheets: list[dict[str, Any]] = []
@@ -95,9 +96,11 @@ def _native_workbook(
             return None
         for column in table.columns:
             field_def = column.field if isinstance(column.field, dict) else {}
-            if field_def.get("data_bar") or field_def.get("spanner") or field_def.get("width"):
+            if field_def.get("spanner") or field_def.get("width"):
                 return None
             if not supports_styles and (column.rules or field_def.get("color_scale")):
+                return None
+            if field_def.get("data_bar") and not supports_data_bars:
                 return None
         rows: list[list[Any]] = []
         palette: dict[tuple[Any, Any, bool, bool], int] = {}
@@ -128,6 +131,19 @@ def _native_workbook(
                     overrides.append([row_index, col_index, index])
                 row.append(value)
             rows.append(row)
+        data_bars: list[list[Any]] = []
+        for col_index, column in enumerate(table.columns):
+            field_def = column.field if isinstance(column.field, dict) else {}
+            if field_def.get("data_bar") is not True or not rows:
+                continue
+            numbers = []
+            for record in table.rows:
+                cell = record.get(column.key)
+                if isinstance(cell, (int, float)) and not isinstance(cell, bool):
+                    numbers.append(float(cell))
+            if not numbers or min(numbers) >= max(numbers):
+                continue
+            data_bars.append([col_index, 0, len(rows) - 1, min(numbers), max(numbers)])
         sheets.append(
             {
                 "name": _sheet_name(table.key, used),
@@ -139,6 +155,7 @@ def _native_workbook(
                 "number_formats": [_native_number_format(column, table.rows, currency_symbol) for column in table.columns],
                 "cell_styles": [{"color": key[0], "background": key[1], "bold": key[2], "italic": key[3]} for key in palette],
                 "style_overrides": overrides,
+                "data_bars": data_bars,
                 "repeat_header": True,
                 "freeze_header": True,
                 "auto_filter": True,
