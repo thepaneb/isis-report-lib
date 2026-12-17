@@ -78,7 +78,7 @@ def _native_workbook(
     date values, empty-table notes, validations, Excel tables and total
     formulas, and for location-based ``meta.style``.
     """
-    from isis_report_lib.formatting import cell_style_dict, field_text, scale_fill
+    from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, scale_fill
 
     if not tables and not summaries:
         return None
@@ -186,7 +186,7 @@ def _native_workbook(
             {
                 "name": _sheet_name("Summary", used),
                 "title": meta.get("title"),
-                "header": ["Item", "Value"],
+                "header": [localized_label(meta.get("locale"), "item"), localized_label(meta.get("locale"), "value")],
                 "rows": rows,
                 "cell_formats": cell_formats,
                 "width_mins": [4, 5],
@@ -203,7 +203,11 @@ def _native_workbook(
         sheets.append(
             {
                 "name": _sheet_name("Notes", used),
-                "header": ["Table", "Ref", "Note"],
+                "header": [
+                    localized_label(meta.get("locale"), "table"),
+                    localized_label(meta.get("locale"), "ref"),
+                    localized_label(meta.get("locale"), "note"),
+                ],
                 "rows": [[key, ref, text] for key, ref, text in note_rows],
                 "width_mins": [5, 3, 4],
                 "width_maxes": [40, 12, 80],

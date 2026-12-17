@@ -44,6 +44,27 @@ _DATE_PATTERN_CHARS = set("yYuMdDhHmsS Ea/.,:-")
 _NUMBER_PATTERN_CHARS = set("#0.,;% '-")
 
 
+_LABELS = {
+    "en": {"yes": "Yes", "no": "No", "item": "Item", "value": "Value", "table": "Table", "ref": "Ref", "note": "Note"},
+    "pt": {"yes": "Sim", "no": "Não", "item": "Item", "value": "Valor", "table": "Tabela", "ref": "Ref.", "note": "Nota"},
+    "es": {"yes": "Sí", "no": "No", "item": "Elemento", "value": "Valor", "table": "Tabla", "ref": "Ref.", "note": "Nota"},
+    "fr": {"yes": "Oui", "no": "Non", "item": "Élément", "value": "Valeur", "table": "Tableau", "ref": "Réf.", "note": "Note"},
+    "de": {"yes": "Ja", "no": "Nein", "item": "Eintrag", "value": "Wert", "table": "Tabelle", "ref": "Ref.", "note": "Hinweis"},
+    "it": {"yes": "Sì", "no": "No", "item": "Voce", "value": "Valore", "table": "Tabella", "ref": "Rif.", "note": "Nota"},
+    "nl": {"yes": "Ja", "no": "Nee", "item": "Item", "value": "Waarde", "table": "Tabel", "ref": "Ref.", "note": "Opmerking"},
+}
+
+
+def localized_label(locale: str | None, key: str) -> str:
+    """Human-facing built-in label for the locale (English fallback).
+
+    Used for display values (the ``bool`` mask, summary/notes headers). Sheet
+    names, CSV markers and CLI messages stay in English as stable identifiers.
+    """
+    language = (locale or "").replace("_", "-").split("-")[0].lower()
+    return _LABELS.get(language, _LABELS["en"]).get(key, _LABELS["en"][key])
+
+
 @contextlib.contextmanager
 def _rounding_context(spec: str | None):
     """Temporarily set the Decimal rounding used by Babel's quantization."""
@@ -260,9 +281,10 @@ def _format_plain(
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "bool":
+        yes, no = localized_label(locale, "yes"), localized_label(locale, "no")
         if isinstance(value, str):
-            return "Yes" if value.strip().lower() in {"true", "yes", "y", "1", "sim"} else "No"
-        return "Yes" if value else "No"
+            return yes if value.strip().lower() in {"true", "yes", "y", "1", "sim", "ja", "oui", "sí", "si"} else no
+        return yes if value else no
     if format_mask == "date":
         if isinstance(value, (datetime.date, datetime.datetime)):
             return _format_date(value, locale=loc)

@@ -450,7 +450,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 
-Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized for `date`/`datetime` objects) · `percent` · `currency` · `bool` (`Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`). Any other mask is a literal Babel pattern: `#,##0.00` (number) or `MM/yy` (date); field `rounding: half_even|half_up|half_down|up|down|ceiling|floor` overrides the Decimal rounding.
+Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized for `date`/`datetime` objects) · `percent` · `currency` · `bool` (localized `Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`). Any other mask is a literal Babel pattern: `#,##0.00` (number) or `MM/yy` (date); field `rounding: half_even|half_up|half_down|up|down|ceiling|floor` overrides the Decimal rounding.
 
 Payloads are validated against the schema (`payload_schema()`) at every entry point: unknown top-level/`meta` keys and mistyped values fail closed with `ValueError`.
 
