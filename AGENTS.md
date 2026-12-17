@@ -238,9 +238,10 @@ on the release PR for the diff-level checks.
   matching test files.
 
 ## Conventions
-- Ask before assuming: when a request has a real fork (which item, scope,
-  dates, publish or not), use the ask-user/`question` tool with a short option
-  list - recommended option first - instead of choosing silently.
+- Always use the ask-user/`question` tool when there is anything to decide or
+  confirm (which item, scope, dates, publish or not, ambiguous requests), with
+  a short option list - recommended option first - instead of choosing
+  silently or writing the question as plain text.
 - Code and docstrings in English; pipeline methods use short verbs
   (`_fetch_data`, `_process_data`, `_render_html`, `_generate_pdf`).
 - Masks are locale-aware (Babel/CLDR, `meta.locale`, default `pt-BR`): `str` · `int` · `float` · `date` · `percent` · `currency` (territory default, `meta.currency` override) · `bool` (`Yes`/`No`) · `sparkline` (list of numbers → inline SVG; `spark_kind`/`spark_color` field options).
