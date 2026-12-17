@@ -36,7 +36,10 @@ Report parameters (Phase 1 + running balances):
   code) while CSV/XLSX keep the plain text. Field ``"validation"`` adds Excel
   data validation (``{type: "list", values: [...]}`` or
   ``{type: "number", min?, max?}``). Field ``"spanner"`` groups consecutive
-  columns under a shared header label (HTML and XLSX).
+  columns under a shared header label (HTML and XLSX). Field ``"width"`` sets
+  the column width (a number is a percentage, or a CSS length such as
+  ``"12ch"``): HTML uses a ``colgroup``, XLSX maps ``ch`` exactly and scales
+  ``%`` over the computed width.
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —

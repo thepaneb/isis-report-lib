@@ -20,6 +20,7 @@ from isis_report_lib.exporting.xlsx.styles import (
     _add_validation,
     _apply_data_bars,
     _argb,
+    _explicit_width,
     _sheet_name,
     _table_name,
     _unique_headers,
@@ -174,7 +175,8 @@ def _write_only(
                 widths[index] = max(widths[index], len(str(value if value is not None else "")))
         ws = new_sheet(table.key)
         for index, width in enumerate(widths):
-            ws.column_dimensions[get_column_letter(index + 1)].width = min(max(width + 2, 10), 50)
+            clamped = min(max(width + 2, 10), 50)
+            ws.column_dimensions[get_column_letter(index + 1)].width = _explicit_width(table.columns[index], clamped)
         row_idx = 1
         if meta.get("title"):
             row_idx += 1
@@ -401,7 +403,9 @@ def _write_random_access(
                 cell.alignment = wrap
                 widths[col - 1] = max(widths[col - 1], len(str(value if value is not None else "")))
         for col, width in enumerate(widths, start=1):
-            ws.column_dimensions[ws.cell(row=header_row, column=col).column_letter].width = min(max(width + 2, 10), 50)
+            clamped = min(max(width + 2, 10), 50)
+            letter = ws.cell(row=header_row, column=col).column_letter
+            ws.column_dimensions[letter].width = _explicit_width(table.columns[col - 1], clamped)
         _apply_data_bars(ws, header_row, table)
         _add_native_chart(ws, header_row, table)
         for index, column in enumerate(table.columns):

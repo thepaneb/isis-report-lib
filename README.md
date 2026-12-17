@@ -500,6 +500,7 @@ payload = {
 | `markdown` | field def | `true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF; the text is escaped first, and CSV/XLSX keep the plain text |
 | `validation` | field def | `{type: "list", values: [...]}` or `{type: "number", min?, max?}` adds Excel data validation to the column |
 | `spanner` | field def | groups consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX |
+| `width` | field def | column width: a number is a percentage, or a CSS length (`"12ch"`); HTML uses `colgroup`, XLSX maps `ch` exactly and scales `%` |
 | `empty_text` | flat detail list / `table` section / `meta` | message rendered instead of an empty table (`meta.empty_text` covers the whole report); exported as a note row/line in XLSX/CSV |
 | `footnote` | field def | `"text"` or `{"mark", "text"}` → superscript mark on the column label, notes listed per report/section (auto marks `*†‡§‖¶` then numbers); XLSX `Notes` sheet, CSV `# [mark]` lines |
 | `source_note` / `source` | `meta` / any section | provenance line under the report/section (`# [source]` in CSV, `Notes` sheet in XLSX) |

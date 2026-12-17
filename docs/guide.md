@@ -115,6 +115,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows, and field `validation: {type: "list"|"number", ...}` adds Excel data validation to the column. `xlsx_options={"reproducible": True}` fixes the zip timestamps and document dates for byte-stable output.
 - `pdf_options={"reproducible": True}` normalizes the PDF/XMP timestamps and derives a stable trailer `/ID` (set a fixed `meta.printed_at`; incompatible with encryption).
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
+- Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`.
 
 See the README parameters table for the exhaustive list.
 

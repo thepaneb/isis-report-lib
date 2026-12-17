@@ -1010,3 +1010,23 @@ def test_component_library_macros(tmp_path):
     assert "1,234.50" in html
     assert "Gil" in html and "CFO" in html
     assert "Not financial advice." in html
+
+
+def test_render_html_column_widths():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {"title": "T"},
+            "layout": {
+                "items": {
+                    "qty": {"label": "Qty", "width": "20%"},
+                    "price": {"label": "Price", "width": "8ch"},
+                }
+            },
+            "data": [{"items": [{"qty": 1, "price": 2.5}]}],
+        }
+    )
+    assert "<colgroup>" in html
+    assert '<col style="width: 20%"/>' in html
+    assert '<col style="width: 8ch"/>' in html

@@ -81,7 +81,13 @@ def _native_workbook(
             return None
         for column in table.columns:
             field_def = column.field if isinstance(column.field, dict) else {}
-            if column.rules or field_def.get("data_bar") or field_def.get("color_scale") or field_def.get("spanner"):
+            if (
+                column.rules
+                or field_def.get("data_bar")
+                or field_def.get("color_scale")
+                or field_def.get("spanner")
+                or field_def.get("width")
+            ):
                 return None
         rows: list[list[Any]] = []
         for record in table.rows:
