@@ -44,8 +44,9 @@ def apply_pdf_metadata(
     ``"2a"``, ``"2b"``, ``"2u"``, ``"3a"``, ``"3b"``, ``"3u"``, ``"4"``,
     ``"4e"`` or ``"4f"`` and adds the ICC output intent plus ``pdfaid`` XMP
     (part 1 also adds CIDSet streams and writes PDF 1.4). Attachments are
-    embedded files; PDF/A-1 and PDF/A-2 reject them, PDF/A-3 and PDF/A-4
-    accept them, PDF/A-4f requires one. ``encryption`` accepts
+    embedded files (``name``, ``data``, ``mime_type``, ``description`` and
+    ``relationship`` - Data by default); PDF/A-1 and PDF/A-2 reject them,
+    PDF/A-3 and PDF/A-4 accept them, PDF/A-4f requires one. ``encryption`` accepts
     ``user_password``, ``owner_password`` and a ``permissions`` mapping; it
     uses AES-256 and cannot be combined with PDF/A or PDF/UA. PDF/A-4 cannot
     be combined with PDF/UA-1, PDF/A-1 cannot be combined with PDF/UA-1, and
@@ -148,7 +149,7 @@ def apply_pdf_metadata(
         embedded = writer.add_attachment(spec["name"], spec["data"])
         embedded.subtype = NameObject("/" + spec["mime_type"])
         embedded.pdf_object[NameObject("/UF")] = TextStringObject(spec["name"])
-        embedded.associated_file_relationship = NameObject("/Data")
+        embedded.associated_file_relationship = NameObject("/" + spec["relationship"])
         embedded.description = TextStringObject(spec["description"] or "Source data")
         associated = root.get("/AF")
         if associated is None:

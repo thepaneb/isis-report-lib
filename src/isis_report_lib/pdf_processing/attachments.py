@@ -14,13 +14,23 @@ from isis_report_lib.pdf_processing.common import (
     _resolve,
 )
 
+_ATTACHMENT_RELATIONSHIPS = {
+    "data": "Data",
+    "source": "Source",
+    "alternative": "Alternative",
+    "supplement": "Supplement",
+    "encryptedpayload": "EncryptedPayload",
+    "formdata": "FormData",
+    "schema": "Schema",
+}
+
 
 def _normalize_attachments(attachments: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     if attachments is None:
         return []
     if not isinstance(attachments, list):
         raise ValueError("PDF attachments must be a list")
-    allowed = {"name", "data", "mime_type", "description"}
+    allowed = {"name", "data", "mime_type", "description", "relationship"}
     names: set[str] = set()
     total = 0
     specs: list[dict[str, Any]] = []
@@ -44,11 +54,23 @@ def _normalize_attachments(attachments: list[dict[str, Any]] | None) -> list[dic
         description = item.get("description", "")
         if not isinstance(description, str):
             raise ValueError(f"PDF attachment {name!r} description must be a string")
+        relationship = item.get("relationship", "Data")
+        normalized = _ATTACHMENT_RELATIONSHIPS.get(relationship.lower()) if isinstance(relationship, str) else None
+        if normalized is None:
+            raise ValueError(f"PDF attachment {name!r} relationship must be one of {sorted(_ATTACHMENT_RELATIONSHIPS.values())}")
         total += len(data)
         if total > _MAX_ATTACHMENT_BYTES:
             raise ValueError(f"PDF attachments exceed {_MAX_ATTACHMENT_BYTES} bytes")
         names.add(name)
-        specs.append({"name": name, "data": bytes(data), "mime_type": mime_type, "description": description})
+        specs.append(
+            {
+                "name": name,
+                "data": bytes(data),
+                "mime_type": mime_type,
+                "description": description,
+                "relationship": normalized,
+            }
+        )
     return specs
 
 
