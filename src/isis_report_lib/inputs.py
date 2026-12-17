@@ -10,6 +10,7 @@ for ``generate_pdf`` / ``generate_xlsx`` / ``generate_csv``::
 import csv as csv_module
 import json
 import math
+import re
 from importlib import import_module
 from pathlib import Path
 from typing import Any, TextIO
@@ -347,6 +348,105 @@ def from_parquet(
         raise ImportError("Parquet input requires the 'arrow' extra: pip install isis-report-lib[arrow]") from e
     table = parquet.read_table(source)
     records = [{str(key): _clean_arrow_value(value) for key, value in row.items()} for row in table.to_pylist()]
+    return _with_meta_layout({"data": records}, meta, layout)
+
+
+def _markdown_cells(line: str) -> list[str]:
+    """Split one Markdown table row on unescaped pipes."""
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|") and not text.endswith("\\|"):
+        text = text[:-1]
+    cells: list[str] = []
+    current: list[str] = []
+    escaped = False
+    for char in text:
+        if escaped:
+            current.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == "|":
+            cells.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+    cells.append("".join(current).strip())
+    return cells
+
+
+def _is_markdown_delimiter(line: str) -> bool:
+    cells = _markdown_cells(line)
+    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells)
+
+
+def _markdown_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
+    """(header, rows) for every GitHub-flavored table in the document."""
+    lines = text.splitlines()
+    tables: list[tuple[list[str], list[list[str]]]] = []
+    index = 0
+    while index < len(lines) - 1:
+        if "|" in lines[index] and "|" in lines[index + 1] and _is_markdown_delimiter(lines[index + 1]):
+            header = _markdown_cells(lines[index])
+            rows: list[list[str]] = []
+            index += 2
+            while index < len(lines) and lines[index].strip() and "|" in lines[index]:
+                rows.append(_markdown_cells(lines[index]))
+                index += 1
+            tables.append((header, rows))
+        else:
+            index += 1
+    return tables
+
+
+def from_markdown(
+    source: str | Path | Any,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+    table: int = 0,
+    encoding: str = "utf-8",
+    coerce: bool = True,
+) -> dict[str, Any]:
+    """Build a payload from the nth Markdown table of a document.
+
+    ``source`` is a path or an opened text file object. The ``table`` index
+    selects among several tables (default: the first). Cells are trimmed and,
+    with ``coerce=True``, lightly converted to int/float/bool like
+    :func:`from_csv`; duplicate column names are suffixed. Input builders are
+    synchronous by design.
+    """
+    from isis_report_lib.toon import ToonParser
+
+    if isinstance(table, bool) or not isinstance(table, int) or table < 0:
+        raise InputError(f"Invalid table index (must be a non-negative integer): {table!r}")
+    if isinstance(source, (str, Path)):
+        text = Path(source).read_text(encoding=encoding)
+    elif hasattr(source, "read"):
+        text = source.read()
+    else:
+        raise InputError(f"Invalid Markdown source (expected a path or text file object): {type(source).__name__}")
+    tables = _markdown_tables(text)
+    if not tables:
+        raise InputError("No Markdown table found")
+    if table >= len(tables):
+        raise InputError(f"Markdown table index out of range: {table} (found {len(tables)})")
+    header, rows = tables[table]
+    convert = ToonParser._convert_value if coerce else (lambda value: value)
+    seen: dict[str, int] = {}
+    names: list[str] = []
+    for position, name in enumerate(header):
+        base = name or f"column_{position + 1}"
+        count = seen.get(base, 0) + 1
+        seen[base] = count
+        names.append(base if count == 1 else f"{base} ({count})")
+    records = []
+    for row in rows:
+        record = {}
+        for position, name in enumerate(names):
+            value = row[position] if position < len(row) else None
+            record[name] = convert(value) if value is not None and value != "" else None
+        records.append(record)
     return _with_meta_layout({"data": records}, meta, layout)
 
 
