@@ -136,10 +136,11 @@ def test_date_string_passes_through():
 
 
 def test_bool():
-    assert format_value(True, "bool") == "Yes"
-    assert format_value(0, "bool") == "No"
-    assert format_value("false", "bool") == "No"
-    assert format_value("YES", "bool") == "Yes"
+    assert format_value(True, "bool") == "Sim"
+    assert format_value(0, "bool") == "Não"
+    assert format_value("false", "bool") == "Não"
+    assert format_value("YES", "bool") == "Sim"
+    assert format_value(True, "bool", locale="en-US") == "Yes"
 
 
 def test_unknown_mask():
@@ -412,3 +413,14 @@ def test_literal_patterns_and_rounding():
     assert format_value(2.665, "#,##0.00", field={"rounding": "half_up"}) == "2,67"
     with pytest.raises(FormattingError, match="rounding"):
         format_value(1, "float", field={"rounding": "nearest"})
+
+
+def test_bool_mask_is_localized():
+    from isis_report_lib.formatting import format_value
+
+    assert format_value(True, "bool", locale="pt-BR") == "Sim"
+    assert format_value(False, "bool", locale="pt-BR") == "Não"
+    assert format_value(True, "bool", locale="en-US") == "Yes"
+    assert format_value("ja", "bool", locale="de-DE") == "Ja"
+    assert format_value(True, "bool", locale="ja-JP") == "Yes"
+    assert format_value(0, "bool") == "Não"  # default locale pt-BR

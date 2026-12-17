@@ -330,9 +330,9 @@ fronts.
   tests cover 7.
 
 **New fronts**
-- **i18n of built-in strings** - the footer is multilingual, but the `bool`
-  mask ("Yes"/"No"), the "Summary"/"Notes" sheet names and "Item/Value"
-  headers, the CSV comments ("# table:") and CLI messages are English-only.
+- **i18n of built-in strings** - **done (2026-12-17)**: the `bool` mask and the
+  Summary/Notes headers follow the locale (pt, en, es, fr, de, it, nl). Sheet
+  names, CSV markers and CLI messages stay English as stable identifiers.
 - **`isis-report serve`** - local HTML preview for development.
 - **Plugin registry** (entry points) for third-party masks and sections.
 - **JasperReports migration guide** - the recent issues came from that

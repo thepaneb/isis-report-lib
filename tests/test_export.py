@@ -1349,3 +1349,20 @@ def test_render_jsonl_lines():
     summary_lines = [line for line in lines if "summary" in line]
     assert len(summary_lines) == len(summaries)
     assert render_jsonl([], [], {}) == ""
+
+
+def test_xlsx_labels_follow_locale():
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {"title": "T", "locale": "en-US", "source_note": "src"},
+        "layout": {"v": {"label": "V", "aggregate": "sum"}},
+        "data": [{"v": 1}],
+    }
+    sheet = load_workbook(io.BytesIO(generate_xlsx(payload)))["Summary"]
+    assert sheet.cell(row=2, column=1).value == "Item"
+    assert sheet.cell(row=2, column=2).value == "Value"
+    payload["meta"]["locale"] = "pt-BR"
+    workbook = load_workbook(io.BytesIO(generate_xlsx(payload)))
+    assert workbook["Summary"].cell(row=2, column=2).value == "Valor"
+    assert workbook["Notes"].cell(row=1, column=1).value == "Tabela"

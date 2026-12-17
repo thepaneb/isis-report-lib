@@ -131,7 +131,7 @@ def _write_only(
     from openpyxl.utils import get_column_letter
     from openpyxl.workbook import Workbook
 
-    from isis_report_lib.formatting import cell_style_dict, scale_fill
+    from isis_report_lib.formatting import cell_style_dict, localized_label, scale_fill
 
     currency_symbol = _currency_symbol(meta)
     wb = Workbook(write_only=True)
@@ -237,8 +237,8 @@ def _write_only(
             ws.append([_write_cell(ws, meta["title"], font=title_font)])
         ws.append(
             [
-                _write_cell(ws, "Item", font=header_font, fill=header_fill),
-                _write_cell(ws, "Value", font=header_font, fill=header_fill),
+                _write_cell(ws, localized_label(meta.get("locale"), "item"), font=header_font, fill=header_fill),
+                _write_cell(ws, localized_label(meta.get("locale"), "value"), font=header_font, fill=header_fill),
             ]
         )
         for label, native, number_format in rows:
@@ -265,9 +265,9 @@ def _write_only(
         ws.column_dimensions["C"].width = min(widths[2] + 2, 80)
         ws.append(
             [
-                _write_cell(ws, "Table", font=header_font, fill=header_fill),
-                _write_cell(ws, "Ref", font=header_font, fill=header_fill),
-                _write_cell(ws, "Note", font=header_font, fill=header_fill),
+                _write_cell(ws, localized_label(meta.get("locale"), "table"), font=header_font, fill=header_fill),
+                _write_cell(ws, localized_label(meta.get("locale"), "ref"), font=header_font, fill=header_fill),
+                _write_cell(ws, localized_label(meta.get("locale"), "note"), font=header_font, fill=header_fill),
             ]
         )
         for table_key, ref, text in note_rows:
@@ -303,7 +303,7 @@ def _write_random_access(
         sheet.title = _sheet_name(name, used)
         return sheet
 
-    from isis_report_lib.formatting import cell_style_dict, field_text, scale_fill
+    from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, scale_fill
 
     header_font, header_fill, title_font = _xlsx_part_styles(meta)
     bold = Font(bold=True)
@@ -419,9 +419,9 @@ def _write_random_access(
         if meta.get("title"):
             ws.cell(row=row_idx, column=1, value=meta["title"]).font = title_font
             row_idx += 1
-        ws.cell(row=row_idx, column=1, value="Item").font = header_font
+        ws.cell(row=row_idx, column=1, value=localized_label(meta.get("locale"), "item")).font = header_font
         ws.cell(row=row_idx, column=1).fill = header_fill
-        ws.cell(row=row_idx, column=2, value="Value").font = header_font
+        ws.cell(row=row_idx, column=2, value=localized_label(meta.get("locale"), "value")).font = header_font
         ws.cell(row=row_idx, column=2).fill = header_fill
         widths = [4, 5]
         for label, value, mask in summaries:
@@ -445,11 +445,11 @@ def _write_random_access(
             note_rows.append((table.key, ref, text))
     if note_rows:
         ws = new_sheet("Notes")
-        ws.cell(row=1, column=1, value="Table").font = header_font
+        ws.cell(row=1, column=1, value=localized_label(meta.get("locale"), "table")).font = header_font
         ws.cell(row=1, column=1).fill = header_fill
-        ws.cell(row=1, column=2, value="Ref").font = header_font
+        ws.cell(row=1, column=2, value=localized_label(meta.get("locale"), "ref")).font = header_font
         ws.cell(row=1, column=2).fill = header_fill
-        ws.cell(row=1, column=3, value="Note").font = header_font
+        ws.cell(row=1, column=3, value=localized_label(meta.get("locale"), "note")).font = header_font
         ws.cell(row=1, column=3).fill = header_fill
         widths = [5, 3, 4]
         for row_idx, (table_key, ref, text) in enumerate(note_rows, start=2):
