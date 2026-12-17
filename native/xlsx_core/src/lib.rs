@@ -119,6 +119,8 @@ struct SheetSpec {
     auto_filter: bool,
     width_mins: Vec<u32>,
     width_maxes: Vec<u32>,
+    width_specs: Vec<Option<String>>,
+    spanners: Vec<(usize, usize, String)>,
 }
 
 fn opt_string(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Option<String>> {
@@ -301,6 +303,28 @@ fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
             auto_filter: flag(dict, "auto_filter")?,
             width_mins: u32_list(dict, "width_mins")?,
             width_maxes: u32_list(dict, "width_maxes")?,
+            width_specs: match dict.get_item("width_specs")? {
+                Some(value) if !value.is_none() => value
+                    .cast::<PyList>()?
+                    .iter()
+                    .map(|item| if item.is_none() { Ok(None) } else { Ok(Some(item.extract()?)) })
+                    .collect::<PyResult<Vec<Option<String>>>>()?,
+                _ => Vec::new(),
+            },
+            spanners: match dict.get_item("spanners")? {
+                Some(value) if !value.is_none() => {
+                    let mut entries = Vec::new();
+                    for item in value.cast::<PyList>()?.iter() {
+                        let entry = item.cast::<PyList>()?;
+                        if entry.len() != 3 {
+                            return Err(PyValueError::new_err("XLSX spanners entries must be [start, span, label]"));
+                        }
+                        entries.push((entry.get_item(0)?.extract()?, entry.get_item(1)?.extract()?, entry.get_item(2)?.extract()?));
+                    }
+                    entries
+                }
+                _ => Vec::new(),
+            },
         });
     }
     Ok(specs)
@@ -350,6 +374,20 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
         }
         if let Some(sub_title) = &spec.sub_title {
             worksheet.write_string_with_format(row, 0, sub_title, &base_format)?;
+            row += 1;
+        }
+        let spanner_row = row;
+        let mut has_spanners = false;
+        for (start, span, label) in &spec.spanners {
+            let first = *start as u16;
+            if *span > 1 {
+                worksheet.merge_range(spanner_row, first, spanner_row, (*start + *span - 1) as u16, label, &header_format)?;
+            } else {
+                worksheet.write_string_with_format(spanner_row, first, label, &header_format)?;
+            }
+            has_spanners = true;
+        }
+        if has_spanners {
             row += 1;
         }
         let header_row = row;
@@ -462,12 +500,21 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
         for (col, width) in widths.iter().enumerate() {
             let min = spec.width_mins.get(col).copied().unwrap_or(10);
             let max = spec.width_maxes.get(col).copied().unwrap_or(50);
-            let width = (*width as u32 + 2).clamp(min, max);
-            worksheet.set_column_width(col as u16, width)?;
+            let computed = (*width as u32 + 2).clamp(min, max) as f64;
+            let final_width = match spec.width_specs.get(col).and_then(Option::as_ref) {
+                Some(text) if text.ends_with("ch") => text[..text.len() - 2].parse::<f64>().unwrap_or(computed),
+                Some(text) if text.ends_with('%') => text[..text.len() - 1]
+                    .parse::<f64>()
+                    .map(|pct| computed * pct / 100.0)
+                    .unwrap_or(computed),
+                _ => computed,
+            };
+            worksheet.set_column_width(col as u16, final_width)?;
         }
         if !spec.header.is_empty() {
             if spec.repeat_header {
-                worksheet.set_repeat_rows(header_row, header_row)?;
+                let first = if has_spanners { spanner_row } else { header_row };
+                worksheet.set_repeat_rows(first, header_row)?;
             }
             if spec.freeze_header {
                 worksheet.set_freeze_panes(header_row + 1, 0)?;
@@ -493,5 +540,7 @@ fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("supports_cell_styles", true)?;
     module.add("supports_date_cells", true)?;
     module.add("supports_data_bars", true)?;
+    module.add("supports_width_specs", true)?;
+    module.add("supports_spanners", true)?;
     Ok(())
 }

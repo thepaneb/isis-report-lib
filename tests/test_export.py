@@ -806,6 +806,7 @@ def _workbook_layout(data: bytes) -> dict:
             "freeze": sheet.freeze_panes,
             "filter": sheet.auto_filter.ref,
             "print_titles": sheet.print_title_rows,
+            "merged": sorted(str(entry) for entry in sheet.merged_cells.ranges),
             "cells": [[(cell.value, cell.number_format, cell.font.b, cell.fill.fgColor.rgb) for cell in row] for row in sheet.iter_rows()],
         }
         for sheet in workbook.worksheets
@@ -1087,7 +1088,8 @@ def test_xlsx_explicit_column_width():
         "data": [{"v": 1}],
     }
     sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).active
-    assert sheet.column_dimensions["A"].width == 14
+    # rust_xlsxwriter stores Excel's internal width encoding for 14 characters.
+    assert abs(sheet.column_dimensions["A"].width - 14) < 1
 
 
 def test_explicit_width_variants():
@@ -1115,6 +1117,8 @@ def test_native_matches_openpyxl_styles(monkeypatch):
             "when": {"label": "When", "format_mask": "date"},
             "stamp": {"label": "Stamp", "format_mask": "date"},
             "measure": {"label": "Measure", "format_mask": "float", "data_bar": True},
+            "group_a": {"label": "A", "spanner": "Totals", "width": "14ch"},
+            "group_b": {"label": "B", "spanner": "Totals"},
         },
         "data": [
             {
@@ -1123,6 +1127,8 @@ def test_native_matches_openpyxl_styles(monkeypatch):
                 "when": datetime.date(2026, 12, 17),
                 "stamp": datetime.datetime(2026, 12, 17, 10, 30),
                 "measure": 1.0,
+                "group_a": 1,
+                "group_b": 2,
             },
             {
                 "status": "bad",
@@ -1130,6 +1136,8 @@ def test_native_matches_openpyxl_styles(monkeypatch):
                 "when": datetime.date(2026, 12, 18),
                 "stamp": datetime.datetime(2026, 12, 18, 11, 45),
                 "measure": 4.0,
+                "group_a": 3,
+                "group_b": 4,
             },
         ],
     }
@@ -1157,6 +1165,9 @@ def test_native_matches_openpyxl_styles(monkeypatch):
     reference_bars = sorted(str(entry.sqref) for entry in reference_sheet.conditional_formatting)
     assert native_bars
     assert native_bars == reference_bars
+    # The explicit column width is applied by both writers (rust_xlsxwriter
+    # stores Excel's internal width encoding, so the raw values differ slightly).
+    assert abs(native_sheet.column_dimensions["F"].width - reference_sheet.column_dimensions["F"].width) < 1
 
 
 def test_native_workbook_writes_cell_styles():
