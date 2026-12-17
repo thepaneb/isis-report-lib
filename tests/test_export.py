@@ -1354,18 +1354,24 @@ def test_render_jsonl_lines():
 def test_xlsx_labels_follow_locale():
     from openpyxl import load_workbook
 
+    import isis_report_lib.exporting.xlsx as xlsx
+
     payload = {
         "meta": {"title": "T", "locale": "en-US", "source_note": "src"},
         "layout": {"v": {"label": "V", "aggregate": "sum"}},
         "data": [{"v": 1}],
     }
-    sheet = load_workbook(io.BytesIO(generate_xlsx(payload)))["Summary"]
-    assert sheet.cell(row=2, column=1).value == "Item"
-    assert sheet.cell(row=2, column=2).value == "Value"
-    payload["meta"]["locale"] = "pt-BR"
-    workbook = load_workbook(io.BytesIO(generate_xlsx(payload)))
-    assert workbook["Summary"].cell(row=2, column=2).value == "Valor"
-    assert workbook["Notes"].cell(row=1, column=1).value == "Tabela"
+    for locale, item, value, table in (("en-US", "Item", "Value", "Table"), ("pt-BR", "Item", "Valor", "Tabela")):
+        payload["meta"]["locale"] = locale
+        dataset, layout, meta = prepare_report(payload)
+        tables, summaries = collect_tables(dataset, layout, meta)
+        for writer in (xlsx._write_only, xlsx._write_random_access):
+            buffer = io.BytesIO()
+            writer(tables, summaries, meta, buffer)
+            workbook = load_workbook(io.BytesIO(buffer.getvalue()))
+            assert workbook["Summary"].cell(row=2, column=1).value == item, writer.__name__
+            assert workbook["Summary"].cell(row=2, column=2).value == value, writer.__name__
+            assert workbook["Notes"].cell(row=1, column=1).value == table, writer.__name__
 
 
 def test_native_workbook_localizes_sheet_headers():
