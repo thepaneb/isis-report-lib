@@ -228,8 +228,9 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
   at 100k rows HTML drops from 5.0 s to 3.84 s and CSV from 3.43 s to 1.85 s.
 
 **Documentation and distribution**
-- **PT-BR remaining**: ASVS, STANDARDS, ROADMAP and contributing (the API
-  reference is generated in English by design).
+- **PT-BR remaining** - **done (2026-12-17)**: ASVS and contributing are
+  translated; STANDARDS and ROADMAP stay English as the canonical, frequently
+  changing sources, and the API reference is generated in English by design.
 - **Publish 1.3.0** and the manual editorial items.
 
 **Suggested priority:** `Report` facade, `from_excel`, interactive HTML,
@@ -295,8 +296,9 @@ one mixes new fronts with carried-over leftovers.
   normalizers.
 
 **Documentation and distribution**
-- **PT-BR remaining**: ASVS, STANDARDS, ROADMAP and contributing (the API
-  reference is generated in English by design).
+- **PT-BR remaining** - **done (2026-12-17)**: ASVS and contributing are
+  translated; STANDARDS and ROADMAP stay English as the canonical, frequently
+  changing sources, and the API reference is generated in English by design.
 - **Pending release posts** (1.2.0 and 1.3.0) and **Python Weekly**.
 
 **Suggested priority:** notebook display, JSON CLI + `from_parquet`, a wider

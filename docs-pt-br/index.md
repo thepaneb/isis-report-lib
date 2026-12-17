@@ -9,10 +9,10 @@ dicionário Python ou de um arquivo `.toon` compacto.
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17047/badge)](https://www.bestpractices.dev/projects/17047)
 
-> **Porta PT-BR.** Guia, galeria, comparação, suporte e segurança estão
-> traduzidos; a referência da API e os documentos internos (ASVS, STANDARDS,
-> ROADMAP, contribuição) continuam em inglês por enquanto. Use o seletor de
-> idioma no topo para alternar entre os sites.
+> **Porta PT-BR.** Guia, galeria, comparação, suporte, segurança, ASVS e
+> contribuição estão traduzidos; a referência da API é gerada em inglês e os
+> documentos normativos/de histórico (STANDARDS, ROADMAP) ficam em inglês, que é
+> a versão canônica. Use o seletor de idioma no topo para alternar entre os sites.
 
 ## Comece aqui
 

@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- PT-BR docs: the ASVS mapping and the contributing guide are translated and in the PT-BR navigation (`STANDARDS` and `ROADMAP` stay English as the canonical, frequently changing sources)
 - PDF/UA-2 corpus is now green and runs in CI: `scripts/check_ua2_corpus.py` validates six complex reports (demo, wide table, nested groups, sections with image/chart/HTML, RTL, empty) with veraPDF. Three repairs came out of it: `<LI>`→`<Link>` wrapped in an `LBody`, span-aware table-row padding and `/Artifact` marking of untagged decorative content (text is never marked as an artifact)
 - Native XLSX core 0.4.0: explicit column widths (`ch` exact, `%` scaled) and column spanners (merged header cells, repeated in print titles) are written by the Rust writer behind `supports_width_specs`/`supports_spanners` flags
 - Native XLSX core 0.3.0: date and datetime cells are written as real Excel dates with a display number format, and `data_bar` columns as native data bars, behind `supports_date_cells`/`supports_data_bars` capability flags (older cores keep the safe fallback)
