@@ -60,6 +60,12 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(field_def["hide_if_missing"], bool):
             raise ValueError(f"Invalid hide_if_missing for field {name!r} (must be true/false): {field_def['hide_if_missing']!r}")
         out["hide_if_missing"] = field_def["hide_if_missing"]
+    if "rounding" in field_def:
+        from isis_report_lib.formatting import _ROUNDINGS
+
+        if field_def["rounding"] not in _ROUNDINGS:
+            raise ValueError(f"Invalid rounding for field {name!r} (expected one of {sorted(_ROUNDINGS)}): {field_def['rounding']!r}")
+        out["rounding"] = field_def["rounding"]
     return out
 
 

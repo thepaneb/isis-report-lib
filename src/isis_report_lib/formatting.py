@@ -5,7 +5,9 @@ The locale comes from ``meta.locale`` (default ``"pt-BR"``) and drives the
 optionally overrides the currency code (default: the locale's territory currency).
 """
 
+import contextlib
 import datetime
+import decimal
 import re
 from functools import lru_cache, partial
 from typing import Any
@@ -28,6 +30,39 @@ DEFAULT_LOCALE = "pt-BR"
 _INT_PATTERN = "#,##0"
 _FLOAT_PATTERN = "#,##0.00"
 _PERCENT_PATTERN = "#,##0.00%"
+_NAMED_MASKS = {"str", "int", "float", "percent", "currency", "bool", "date", "sparkline"}
+_ROUNDINGS = {
+    "half_even": decimal.ROUND_HALF_EVEN,
+    "half_up": decimal.ROUND_HALF_UP,
+    "half_down": decimal.ROUND_HALF_DOWN,
+    "up": decimal.ROUND_UP,
+    "down": decimal.ROUND_DOWN,
+    "ceiling": decimal.ROUND_CEILING,
+    "floor": decimal.ROUND_FLOOR,
+}
+_DATE_PATTERN_CHARS = set("yYuMdDhHmsS Ea/.,:-")
+_NUMBER_PATTERN_CHARS = set("#0.,;% '-")
+
+
+@contextlib.contextmanager
+def _rounding_context(spec: str | None):
+    """Temporarily set the Decimal rounding used by Babel's quantization."""
+    if spec is None:
+        yield
+        return
+    with decimal.localcontext() as context:
+        context.rounding = _ROUNDINGS[spec]
+        yield
+
+
+def _is_number_pattern(mask: str) -> bool:
+    """True for a literal DecimalFormat-style number pattern (#,##0.00)."""
+    return any(char in mask for char in "#0") and set(mask) <= _NUMBER_PATTERN_CHARS
+
+
+def _is_date_pattern(mask: str) -> bool:
+    """True for a literal SimpleDateFormat-style date pattern (MM/yy)."""
+    return any(char in mask for char in "yMd") and set(mask) <= _DATE_PATTERN_CHARS
 
 
 @lru_cache(maxsize=32)
@@ -173,37 +208,55 @@ def _format_plain(
         )
     norm = normalize_locale(locale)
     loc = _locale(norm)
+    rounding = field.get("rounding") if isinstance(field, dict) else None
+    if rounding is not None and rounding not in _ROUNDINGS:
+        raise FormattingError(f"Unknown rounding mode: {rounding!r} (expected one of {sorted(_ROUNDINGS)})")
+    if format_mask not in _NAMED_MASKS:
+        if _is_number_pattern(format_mask):
+            try:
+                with _rounding_context(rounding):
+                    return format_decimal(value, format=format_mask, locale=loc)
+            except (ValueError, TypeError, NumberFormatError, ArithmeticError):
+                return str(value)
+        if _is_date_pattern(format_mask):
+            if isinstance(value, (datetime.date, datetime.datetime)):
+                return _format_date(value, format=format_mask, locale=loc)
+            return str(value)
     if format_mask == "int":
         try:
             integer = int(value)
-            fast = _fast_number(integer, _INT_PATTERN, norm)
+            fast = _fast_number(integer, _INT_PATTERN, norm) if rounding is None else None
             if fast is not None:
                 return fast
-            return format_decimal(integer, format=_number_pattern(_INT_PATTERN), locale=loc)
+            with _rounding_context(rounding):
+                return format_decimal(integer, format=_number_pattern(_INT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "float":
         try:
             decimal_number = float(value)
-            fast = _fast_number(decimal_number, _FLOAT_PATTERN, norm)
+            fast = _fast_number(decimal_number, _FLOAT_PATTERN, norm) if rounding is None else None
             if fast is not None:
                 return fast
-            return format_decimal(decimal_number, format=_number_pattern(_FLOAT_PATTERN), locale=loc)
+            with _rounding_context(rounding):
+                return format_decimal(decimal_number, format=_number_pattern(_FLOAT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "percent":
         try:
             percent_number = float(value)
-            fast = _fast_number(percent_number, _PERCENT_PATTERN, norm)
+            fast = _fast_number(percent_number, _PERCENT_PATTERN, norm) if rounding is None else None
             if fast is not None:
                 return fast
-            return format_percent(percent_number, format=_number_pattern(_PERCENT_PATTERN), locale=loc)
+            with _rounding_context(rounding):
+                return format_percent(percent_number, format=_number_pattern(_PERCENT_PATTERN), locale=loc)
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "currency":
         code = currency or default_currency(norm)
         try:
-            return format_currency(float(value), code, format=_currency_pattern(norm), locale=loc)
+            with _rounding_context(rounding):
+                return format_currency(float(value), code, format=_currency_pattern(norm), locale=loc)
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "bool":
