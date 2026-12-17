@@ -1121,3 +1121,27 @@ def test_apply_pdf_metadata_reproducible():
     assert _reader(first).trailer["/ID"] == _reader(second).trailer["/ID"]
     with pytest.raises(ValueError, match="not reproducible"):
         apply_pdf_metadata(FIXTURE.read_bytes(), reproducible=True, encryption={"user_password": "u"})
+
+
+def test_attachment_relationship_round_trip():
+    from isis_report_lib.pdf_metadata import list_pdf_attachments
+
+    pdf = apply_pdf_metadata(
+        FIXTURE.read_bytes(),
+        {"title": "T"},
+        attachments=[
+            {"name": "source.xml", "data": b"<x/>", "relationship": "Source"},
+            {"name": "schema.json", "data": b"{}", "relationship": "schema"},
+        ],
+    )
+    infos = {info.name: info.relationship for info in list_pdf_attachments(pdf)}
+    assert infos == {"source.xml": "Source", "schema.json": "Schema"}
+
+
+@pytest.mark.parametrize("relationship", ["Banana", 1, None])
+def test_attachment_invalid_relationship_rejected(relationship):
+    with pytest.raises(ValueError, match="relationship must be one of"):
+        apply_pdf_metadata(
+            FIXTURE.read_bytes(),
+            attachments=[{"name": "a.txt", "data": b"x", "relationship": relationship}],
+        )

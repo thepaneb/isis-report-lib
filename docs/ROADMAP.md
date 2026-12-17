@@ -255,8 +255,9 @@ one mixes new fronts with carried-over leftovers.
 - **Native Excel sparklines** - openpyxl cannot; it would need xlsxwriter.
 
 **PDF and conformance**
-- **Typed AFRelationship for attachments** - every attachment is `/Data` today;
-  PDF/A-3 also defines `Source`, `Alternative`, `Supplement` and `Schema`.
+- **Typed AFRelationship for attachments** - **done (2026-12-17)**:
+  `relationship` on each attachment (Data/Source/Alternative/Supplement/
+  EncryptedPayload/FormData/Schema), written as `/AFRelationship`.
 - **Harden PDF/UA-2 against a corpus** of complex documents (the Rust roadmap
   points the same way).
 

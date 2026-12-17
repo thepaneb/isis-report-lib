@@ -299,7 +299,7 @@ generate_pdf(
 | `pdf_ua` | `false` | Tagged PDF + Info/XMP + PDF/UA-1 catalog markers; Chromium only; disables header/footer |
 | `pdf_ua2` | `false` | PDF/UA-2 marker + structure-tree repairs on PDF 2.0; Chromium only; disables header/footer |
 | `pdf_a` | none | `"1a"`, `"1b"`, `"2a"`, `"2b"`, `"2u"`, `"3a"`, `"3b"`, `"3u"`, `"4"`, `"4e"` or `"4f"`: ICC output intent + `pdfaid` XMP; Chromium only; 1/2 reject attachments, 4f requires one |
-| `attachments` | none | List of `{name, data, mime_type?, description?}`; PDF/A-3b/4f allow embedded files |
+| `attachments` | none | List of `{name, data, mime_type?, description?, relationship?}` (`relationship`: Data/Source/Alternative/Supplement/EncryptedPayload/FormData/Schema, default Data); PDF/A-3/4f allow embedded files |
 | `encryption` | none | AES-256: `{user_password, owner_password?, permissions?}`; conflicts with PDF/A/PDF/UA |
 | `reproducible` | `false` | Normalize PDF/XMP timestamps and derive a stable trailer `/ID` (use a fixed `meta.printed_at`; incompatible with encryption) |
 | `metadata` | from `meta` | PDF Info overrides: `title`, `author`, `subject`, `keywords`, `language`, `creator` |

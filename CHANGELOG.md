@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Typed attachment relationships: `attachments=[{..., "relationship": "Source"}]` accepts Data/Source/Alternative/Supplement/EncryptedPayload/FormData/Schema (case-insensitive, Data by default) and writes it as `/AFRelationship`
 - Hypothesis property tests for the export and PDF post-processing paths: CSV row/column invariants, Markdown pipe escaping, idempotent PDF date normalization, CIDSet bit membership, total `_pdf_text`/`_normalize_encryption`/`_normalize_xlsx_options` (only ever `ValueError`)
 - `from_markdown(source, table=0, coerce=True)` reads the nth GitHub-flavored Markdown table of a document into a payload (escaped pipes, duplicate-name suffixing and the same light coercion as `from_csv`)
 - Automated axe-core accessibility audit: `scripts/check_a11y.py` renders the demo report, downloads axe-core from a pinned CDN URL (SHA-256 verified), runs it in headless Chromium and fails on any violation; it runs in the e2e job
