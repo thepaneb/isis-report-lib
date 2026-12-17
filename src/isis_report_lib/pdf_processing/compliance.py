@@ -224,6 +224,11 @@ def _repair_content_items(writer: Any, ref: Any, seen: set, depth: int) -> None:
             repaired.append(wrapper)
         else:
             if isinstance(item, IndirectObject):
+                if kind == "/LI" and _struct_kind(writer, item) == "/Link":
+                    # PDF/UA-2: <LI> shall not contain <Link> directly.
+                    wrapper = _new_struct(writer, "/LBody", ref, item)
+                    repaired.append(wrapper)
+                    continue
                 _repair_content_items(writer, item, seen, depth + 1)
             repaired.append(item)
     _set_struct_items(writer, ref, repaired)
