@@ -7,7 +7,10 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyAnyMethods, PyBool, PyDict, PyInt, PyList};
-use rust_xlsxwriter::{Color, ExcelDateTime, Format, FormatAlign, FormatBorder, Workbook, XlsxError};
+use rust_xlsxwriter::{
+    Color, ConditionalFormatDataBar, ConditionalFormatType, ExcelDateTime, Format, FormatAlign, FormatBorder, Workbook,
+    XlsxError,
+};
 
 /// One cell value crossing the Python/Rust boundary.
 enum Cell {
@@ -91,6 +94,14 @@ struct CellStyle {
     italic: bool,
 }
 
+struct DataBar {
+    column: usize,
+    first_row: usize,
+    last_row: usize,
+    min: f64,
+    max: f64,
+}
+
 struct SheetSpec {
     name: String,
     title: Option<String>,
@@ -102,6 +113,7 @@ struct SheetSpec {
     cell_formats: Vec<(usize, usize, String)>,
     cell_styles: Vec<CellStyle>,
     style_overrides: Vec<(usize, usize, usize)>,
+    data_bars: Vec<DataBar>,
     repeat_header: bool,
     freeze_header: bool,
     auto_filter: bool,
@@ -240,6 +252,31 @@ fn style_overrides_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<(usize, usize,
     Ok(overrides)
 }
 
+fn data_bars_from(dict: &Bound<'_, PyDict>) -> PyResult<Vec<DataBar>> {
+    let Some(value) = dict.get_item("data_bars")? else {
+        return Ok(Vec::new());
+    };
+    if value.is_none() {
+        return Ok(Vec::new());
+    }
+    let list = value.cast::<PyList>()?;
+    let mut bars = Vec::with_capacity(list.len());
+    for item in list.iter() {
+        let entry = item.cast::<PyList>()?;
+        if entry.len() != 5 {
+            return Err(PyValueError::new_err("XLSX data_bars entries must be [column, first_row, last_row, min, max]"));
+        }
+        bars.push(DataBar {
+            column: entry.get_item(0)?.extract()?,
+            first_row: entry.get_item(1)?.extract()?,
+            last_row: entry.get_item(2)?.extract()?,
+            min: entry.get_item(3)?.extract()?,
+            max: entry.get_item(4)?.extract()?,
+        });
+    }
+    Ok(bars)
+}
+
 fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
     let mut specs = Vec::with_capacity(sheets.len());
     for sheet in sheets.iter() {
@@ -258,6 +295,7 @@ fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
             cell_formats: cell_formats_from(dict)?,
             cell_styles: cell_styles_from(dict)?,
             style_overrides: style_overrides_from(dict)?,
+            data_bars: data_bars_from(dict)?,
             repeat_header: flag(dict, "repeat_header")?,
             freeze_header: flag(dict, "freeze_header")?,
             auto_filter: flag(dict, "auto_filter")?,
@@ -408,6 +446,19 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
             }
             row += 1;
         }
+        for bar in &spec.data_bars {
+            let rule = ConditionalFormatDataBar::new()
+                .set_minimum(ConditionalFormatType::Number, bar.min)
+                .set_maximum(ConditionalFormatType::Number, bar.max)
+                .set_fill_color(Color::RGB(0x0A2F46));
+            worksheet.add_conditional_format(
+                header_row + 1 + bar.first_row as u32,
+                bar.column as u16,
+                header_row + 1 + bar.last_row as u32,
+                bar.column as u16,
+                &rule,
+            )?;
+        }
         for (col, width) in widths.iter().enumerate() {
             let min = spec.width_mins.get(col).copied().unwrap_or(10);
             let max = spec.width_maxes.get(col).copied().unwrap_or(50);
@@ -441,5 +492,6 @@ fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     // Capability flags: the Python side only sends data when they are set.
     module.add("supports_cell_styles", true)?;
     module.add("supports_date_cells", true)?;
+    module.add("supports_data_bars", true)?;
     Ok(())
 }

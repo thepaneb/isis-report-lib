@@ -9,7 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
-- Native XLSX core 0.3.0: date and datetime cells are written as real Excel dates with a display number format, behind a `supports_date_cells` capability flag (older cores keep the safe fallback)
+- Native XLSX core 0.3.0: date and datetime cells are written as real Excel dates with a display number format, and `data_bar` columns as native data bars, behind `supports_date_cells`/`supports_data_bars` capability flags (older cores keep the safe fallback)
 - Native XLSX core 0.2.0: cell rules and color scales are written by the Rust writer through a style palette (font color, background, bold, italic) with a capability flag, so older cores keep the safe openpyxl fallback
 
 ## [1.4.0] - 2026-12-17

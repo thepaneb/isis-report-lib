@@ -1114,6 +1114,7 @@ def test_native_matches_openpyxl_styles(monkeypatch):
             "value": {"label": "Value", "format_mask": "float", "color_scale": {"min": "#ffffff", "max": "#ff0000"}},
             "when": {"label": "When", "format_mask": "date"},
             "stamp": {"label": "Stamp", "format_mask": "date"},
+            "measure": {"label": "Measure", "format_mask": "float", "data_bar": True},
         },
         "data": [
             {
@@ -1121,12 +1122,14 @@ def test_native_matches_openpyxl_styles(monkeypatch):
                 "value": 1.5,
                 "when": datetime.date(2026, 12, 17),
                 "stamp": datetime.datetime(2026, 12, 17, 10, 30),
+                "measure": 1.0,
             },
             {
                 "status": "bad",
                 "value": 2.5,
                 "when": datetime.date(2026, 12, 18),
                 "stamp": datetime.datetime(2026, 12, 18, 11, 45),
+                "measure": 4.0,
             },
         ],
     }
@@ -1149,6 +1152,11 @@ def test_native_matches_openpyxl_styles(monkeypatch):
     native_sheet = load_workbook(io.BytesIO(native_bytes)).active
     reference_sheet = load_workbook(io.BytesIO(reference_bytes)).active
     assert native_sheet["A3"].font.color.rgb == reference_sheet["A3"].font.color.rgb
+    # The data bar conditional format covers the same range in both writers.
+    native_bars = sorted(str(entry.sqref) for entry in native_sheet.conditional_formatting)
+    reference_bars = sorted(str(entry.sqref) for entry in reference_sheet.conditional_formatting)
+    assert native_bars
+    assert native_bars == reference_bars
 
 
 def test_native_workbook_writes_cell_styles():
