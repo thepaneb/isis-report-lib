@@ -137,6 +137,10 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
         chart = DoughnutChart()
     elif kind == "radar":
         chart = RadarChart()
+    elif kind == "stacked":
+        chart = BarChart()
+        chart.grouping = "stacked"
+        chart.overlap = 100
     else:
         chart = BarChart()
         if table.chart.get("orientation") == "horizontal":
