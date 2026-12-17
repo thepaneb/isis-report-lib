@@ -274,8 +274,10 @@ one mixes new fronts with carried-over leftovers.
 - **Automated axe/pa11y** - **done (2026-12-17)**: `scripts/check_a11y.py` runs
   axe-core (downloaded from a pinned CDN URL, SHA-256 verified) in headless
   Chromium over the demo report and fails on violations (in the e2e job).
-- **Property tests for `exporting`/`pdf_processing`** (currently concentrated in
-  formatting/layout/TOON/security).
+- **Property tests for `exporting`/`pdf_processing`** - **done (2026-12-17)**:
+  Hypothesis invariants for CSV shape, Markdown escaping, PDF date
+  normalization idempotency, CIDSet membership and the totality of the option
+  normalizers.
 
 **Documentation and distribution**
 - **PT-BR remaining**: ASVS, STANDARDS, ROADMAP and contributing (the API
