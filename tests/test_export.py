@@ -687,6 +687,12 @@ def test_native_xlsx_falls_back_for_unsupported_features():
         is None
     )
     assert export._native_workbook(stub, [Table(key="t", columns=[plain], rows=[{"v": datetime.date(2026, 1, 1)}])], [], {}) is None
+    assert (
+        export._native_workbook(
+            stub, [Table(key="t", columns=[Column(key="v", label="V", field={"data_bar": True})], rows=[{"v": 1}])], [], {}
+        )
+        is None
+    )
     assert export._native_workbook(stub, [], [], {}) is None
     assert stub.calls == []
 
@@ -1095,6 +1101,8 @@ def test_explicit_width_variants():
 
 
 def test_native_matches_openpyxl_styles(monkeypatch):
+    import datetime
+
     import isis_report_lib.exporting.xlsx as xlsx
 
     if xlsx._native_xlsx() is None:
@@ -1104,8 +1112,23 @@ def test_native_matches_openpyxl_styles(monkeypatch):
         "layout": {
             "status": {"label": "Status", "cell_rules": [{"equals": "ok", "color": "#00AA00", "bold": True}]},
             "value": {"label": "Value", "format_mask": "float", "color_scale": {"min": "#ffffff", "max": "#ff0000"}},
+            "when": {"label": "When", "format_mask": "date"},
+            "stamp": {"label": "Stamp", "format_mask": "date"},
         },
-        "data": [{"status": "ok", "value": 1.5}, {"status": "bad", "value": 2.5}],
+        "data": [
+            {
+                "status": "ok",
+                "value": 1.5,
+                "when": datetime.date(2026, 12, 17),
+                "stamp": datetime.datetime(2026, 12, 17, 10, 30),
+            },
+            {
+                "status": "bad",
+                "value": 2.5,
+                "when": datetime.date(2026, 12, 18),
+                "stamp": datetime.datetime(2026, 12, 18, 11, 45),
+            },
+        ],
     }
     dataset, layout, meta = prepare_report(payload)
     tables, summaries = collect_tables(dataset, layout, meta)

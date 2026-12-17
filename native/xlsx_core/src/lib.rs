@@ -7,7 +7,7 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyAnyMethods, PyBool, PyDict, PyInt, PyList};
-use rust_xlsxwriter::{Color, Format, FormatAlign, FormatBorder, Workbook, XlsxError};
+use rust_xlsxwriter::{Color, ExcelDateTime, Format, FormatAlign, FormatBorder, Workbook, XlsxError};
 
 /// One cell value crossing the Python/Rust boundary.
 enum Cell {
@@ -16,6 +16,12 @@ enum Cell {
     Int(i64),
     Float(f64),
     Str(String),
+    Date {
+        year: u16,
+        month: u8,
+        day: u8,
+        time: Option<(u16, u8, f64)>,
+    },
 }
 
 impl Cell {
@@ -27,6 +33,13 @@ impl Cell {
             Cell::Int(value) => value.to_string().chars().count(),
             Cell::Float(value) => value.to_string().chars().count(),
             Cell::Str(value) => value.chars().count(),
+            Cell::Date { time, .. } => {
+                if time.is_some() {
+                    19
+                } else {
+                    10
+                }
+            }
         }
     }
 }
@@ -37,6 +50,22 @@ fn cell_from(ob: &Bound<'_, PyAny>) -> PyResult<Cell> {
     }
     if ob.is_instance_of::<PyBool>() {
         return Ok(Cell::Bool(ob.extract()?));
+    }
+    let type_name = ob.get_type().name()?;
+    if type_name == "date" || type_name == "datetime" {
+        let year: u16 = ob.getattr("year")?.extract()?;
+        let month: u8 = ob.getattr("month")?.extract()?;
+        let day: u8 = ob.getattr("day")?.extract()?;
+        let time = if type_name == "datetime" {
+            Some((
+                ob.getattr("hour")?.extract()?,
+                ob.getattr("minute")?.extract()?,
+                ob.getattr("second")?.extract::<f64>()?,
+            ))
+        } else {
+            None
+        };
+        return Ok(Cell::Date { year, month, day, time });
     }
     if ob.is_instance_of::<PyInt>() {
         return ob
@@ -51,7 +80,7 @@ fn cell_from(ob: &Bound<'_, PyAny>) -> PyResult<Cell> {
         return Ok(Cell::Str(value));
     }
     Err(PyValueError::new_err(
-        "unsupported XLSX cell value (expected None, bool, int, float or str)",
+        "unsupported XLSX cell value (expected None, bool, int, float, str or date)",
     ))
 }
 
@@ -362,6 +391,18 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
                     Cell::Str(value) => {
                         worksheet.write_string_with_format(row, column, value, format)?;
                     }
+                    Cell::Date {
+                        year,
+                        month,
+                        day,
+                        time,
+                    } => {
+                        let mut datetime = ExcelDateTime::from_ymd(*year, *month, *day)?;
+                        if let Some((hour, minute, second)) = time {
+                            datetime = datetime.and_hms(*hour, *minute, *second)?;
+                        }
+                        worksheet.write_datetime_with_format(row, column, &datetime, format)?;
+                    }
                 }
                 widths[col] = widths[col].max(cell.text_len());
             }
@@ -397,7 +438,8 @@ fn write_workbook(sheets: &Bound<'_, PyList>) -> PyResult<Vec<u8>> {
 #[pymodule]
 fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(write_workbook, module)?)?;
-    // Capability flag: the Python side only sends style data when it is set.
+    // Capability flags: the Python side only sends data when they are set.
     module.add("supports_cell_styles", true)?;
+    module.add("supports_date_cells", true)?;
     Ok(())
 }

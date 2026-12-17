@@ -269,9 +269,10 @@ one mixes new fronts with carried-over leftovers.
 
 **Performance**
 - **Extend the native core** to more features to
-  shrink the fallback surface - **partially done (2026-12-17)**:
+  shrink the fallback surface - **in progress (2026-12-17)**:
   `isis-report-core` 0.2.0 writes cell rules and color scales through a style
-  palette; dates, data bars, spanners and explicit widths still fall back.
+  palette, and 0.3.0 writes date/datetime cells; data bars, spanners and
+  explicit widths still fall back.
 - **HTML peak memory** at 1M rows (streaming was deprioritized without a
   template refactor).
 
