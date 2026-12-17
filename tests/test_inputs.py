@@ -584,3 +584,36 @@ def test_from_markdown_errors(tmp_path):
         from_markdown(path, table=-1)
     with pytest.raises(InputError, match="Markdown source"):
         from_markdown(42)
+
+
+def test_from_rows():
+    from isis_report_lib.inputs import from_rows
+
+    payload = from_rows([(1, "Pen"), (2, "Book")], columns=["qty", "name"], meta={"title": "T"})
+    assert payload["meta"] == {"title": "T"}
+    assert payload["data"] == [{"qty": 1, "name": "Pen"}, {"qty": 2, "name": "Book"}]
+    dicts = from_rows([{"b": 2, "a": 1}], columns=["a"])
+    assert dicts["data"] == [{"a": 1}]
+    assert from_rows([{"b": 2, "a": 1}])["data"] == [{"b": 2, "a": 1}]
+    short = from_rows([(1,), (2, "x")], columns=["a", "b"])
+    assert short["data"] == [{"a": 1, "b": None}, {"a": 2, "b": "x"}]
+    nan = from_rows([(float("nan"),)], columns=["a"])
+    assert nan["data"] == [{"a": None}]
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (("text",), "iterable of rows"),
+        (([(1, 2)],), "pass columns"),
+        (([(1, 2)], ["a"]), "values for"),
+        (([{"a": 1}], ["a", "a"]), "unique"),
+        (([{"a": 1}], [""]), "unique"),
+        (([42], ["a"]), "Invalid row"),
+    ],
+)
+def test_from_rows_errors(args, message):
+    from isis_report_lib.inputs import from_rows
+
+    with pytest.raises(ValueError, match=message):
+        from_rows(*args)

@@ -73,6 +73,7 @@ from isis_report_lib.inputs import (
     from_markdown,
     from_parquet,
     from_polars,
+    from_rows,
     payload_schema,
 )
 from isis_report_lib.layout import (
@@ -153,6 +154,7 @@ __all__ = [
     "from_markdown",
     "from_parquet",
     "from_polars",
+    "from_rows",
     "payload_schema",
     "SignatureInfo",
     "HMAC_MIN_KEY_BYTES",

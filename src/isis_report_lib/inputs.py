@@ -450,6 +450,46 @@ def from_markdown(
     return _with_meta_layout({"data": records}, meta, layout)
 
 
+def from_rows(
+    rows: Any,
+    columns: list[str] | None = None,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a payload from rows: sequences (with ``columns``) or dicts.
+
+    ``columns`` names the fields; it is required for sequence rows, and for
+    dict rows it selects and orders the keys. Short rows are filled with
+    ``None``; a row with more values than columns raises. ``NaN`` becomes
+    ``None``. Input builders are synchronous by design.
+    """
+    if isinstance(rows, (str, bytes)) or not hasattr(rows, "__iter__"):
+        raise InputError(f"Invalid rows (expected an iterable of rows): {type(rows).__name__}")
+    if columns is not None:
+        if not isinstance(columns, (list, tuple)) or not columns:
+            raise InputError("Invalid columns (must be a non-empty list of names)")
+        if any(not isinstance(name, str) or not name.strip() for name in columns) or len(set(columns)) != len(columns):
+            raise InputError(f"Invalid columns (names must be unique non-empty strings): {columns!r}")
+        columns = [name.strip() for name in columns]
+    records: list[dict[str, Any]] = []
+    for index, row in enumerate(rows, start=1):
+        if isinstance(row, dict):
+            if columns is not None:
+                record = {name: row.get(name) for name in columns}
+            else:
+                record = {str(key): value for key, value in row.items()}
+        elif isinstance(row, (list, tuple)):
+            if columns is None:
+                raise InputError(f"Row {index} is a sequence; pass columns=[...]")
+            if len(row) > len(columns):
+                raise InputError(f"Row {index} has {len(row)} values for {len(columns)} columns")
+            record = {name: (row[position] if position < len(row) else None) for position, name in enumerate(columns)}
+        else:
+            raise InputError(f"Invalid row {index} (expected a sequence or object): {type(row).__name__}")
+        records.append({key: None if isinstance(value, float) and math.isnan(value) else value for key, value in record.items()})
+    return _with_meta_layout({"data": records}, meta, layout)
+
+
 def from_json(
     source: str | Path | Any,
     meta: dict[str, Any] | None = None,

@@ -507,6 +507,19 @@ def from_polars(df: Any, meta: dict[str, Any] | None = None, layout: dict[str, A
 
 Build a payload from a `polars.DataFrame` (columns become fields).
 
+### `from_rows`
+
+```python
+def from_rows(rows: Any, columns: list[str] | None = None, meta: dict[str, Any] | None = None, layout: dict[str, Any] | None = None) -> dict[str, typing.Any]
+```
+
+Build a payload from rows: sequences (with `columns`) or dicts.
+
+`columns` names the fields; it is required for sequence rows, and for
+dict rows it selects and orders the keys. Short rows are filled with
+`None`; a row with more values than columns raises. `NaN` becomes
+`None`. Input builders are synchronous by design.
+
 ### `payload_schema`
 
 ```python

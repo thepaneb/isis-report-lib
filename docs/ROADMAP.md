@@ -318,8 +318,8 @@ fronts.
 - **Fluent option builders** - `PdfProfile`, `PdfPermissions`, `PdfEncryption`
   and `PdfMetadata` have chained methods in Rust; Python takes dicts (plus
   TypedDicts).
-- **`from_rows(rows, columns)`** - missing while the other input builders
-  exist.
+- **`from_rows(rows, columns)`** - **done (2026-12-17)**: sequences with column
+  names or dicts, short rows filled with `None`, wider rows rejected.
 - **`ReadOptions`, `Media`/`Watermark` types** - reader options and media are
   plain dicts.
 - **`generate_many_with`** - per-payload options in a batch (Python shares one

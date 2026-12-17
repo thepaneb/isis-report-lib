@@ -58,6 +58,7 @@ generate_pdf(from_jsonl("data.jsonl"))               # objetos JSON delimitados 
 generate_pdf(from_excel("sales.xlsx", sheet="Sheet1"))  # primeira linha como cabeçalho; extra xlsx
 generate_pdf(from_parquet("data.parquet"))           # precisa do extra arrow
 generate_pdf(from_markdown("table.md"))               # primeira tabela Markdown do documento
+generate_pdf(from_rows([(1, "Pen"), (2, "Book")], columns=["qty", "name"]))  # linhas + nomes de coluna
 generate_pdf(from_dataframe(df, meta={"title": "Sales"}))  # precisa do extra pandas
 generate_pdf(from_polars(pl_df, meta={"title": "Sales"}))  # precisa do extra polars
 generate_pdf(from_arrow(table, meta={"title": "Sales"}))   # precisa do extra arrow
