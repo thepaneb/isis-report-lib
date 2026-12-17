@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Literal `format_mask` patterns: any mask that is not a named mask is treated as a Babel pattern (`#,##0.00` for numbers, `MM/yy` for dates), and the new field option `rounding` (`half_even` default, `half_up`, `half_down`, `up`, `down`, `ceiling`, `floor`) overrides the Decimal rounding for numeric masks
 - Detail list caption: `$caption: "Line items"` on a detail layout node renders a semantic `<caption>` above that table in HTML/PDF
 - Group header/footer fields render by name instead of zipping with the record, so a missing key no longer drops another field; new field option `hide_if_missing: true` omits that field when the record has no such key
 - Layout option `$page_break: "before" | "after"`: forces a page break around each group row of that level in PDF/HTML (validated at build time)

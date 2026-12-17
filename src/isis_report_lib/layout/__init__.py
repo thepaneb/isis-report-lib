@@ -41,7 +41,11 @@ Report parameters (Phase 1 + running balances):
   ``"12ch"``): HTML uses a ``colgroup``, XLSX maps ``ch`` exactly and scales
   ``%`` over the computed width. Field ``"hide_if_missing": true`` omits the
   field (label and value) from a group header/footer row when the record has no
-  such key; other fields always render by name.
+  such key; other fields always render by name. A ``format_mask`` that is not a
+  named mask is treated as a literal Babel pattern: ``"#,##0.00"`` (number) or
+  ``"MM/yy"`` (date). Field ``"rounding"`` selects the Decimal rounding
+  (``half_even`` default, ``half_up``, ``half_down``, ``up``, ``down``,
+  ``ceiling``, ``floor``).
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —

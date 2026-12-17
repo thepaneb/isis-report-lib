@@ -449,7 +449,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 
-Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized for `date`/`datetime` objects) · `percent` · `currency` · `bool` (`Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`).
+Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized for `date`/`datetime` objects) · `percent` · `currency` · `bool` (`Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`). Any other mask is a literal Babel pattern: `#,##0.00` (number) or `MM/yy` (date); field `rounding: half_even|half_up|half_down|up|down|ceiling|floor` overrides the Decimal rounding.
 
 Payloads are validated against the schema (`payload_schema()`) at every entry point: unknown top-level/`meta` keys and mistyped values fail closed with `ValueError`.
 
@@ -504,6 +504,7 @@ payload = {
 | `spanner` | field def | groups consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX |
 | `width` | field def | column width: a number is a percentage, or a CSS length (`"12ch"`); HTML uses `colgroup`, XLSX maps `ch` exactly and scales `%` |
 | `hide_if_missing` | field def | `true` omits the field (label and value) from a group header/footer row when the record has no such key |
+| `rounding` | field def | Decimal rounding for numeric masks: `half_even` (default), `half_up`, `half_down`, `up`, `down`, `ceiling`, `floor` |
 | `empty_text` | flat detail list / `table` section / `meta` | message rendered instead of an empty table (`meta.empty_text` covers the whole report); exported as a note row/line in XLSX/CSV |
 | `footnote` | field def | `"text"` or `{"mark", "text"}` → superscript mark on the column label, notes listed per report/section (auto marks `*†‡§‖¶` then numbers); XLSX `Notes` sheet, CSV `# [mark]` lines |
 | `source_note` / `source` | `meta` / any section | provenance line under the report/section (`# [source]` in CSV, `Notes` sheet in XLSX) |

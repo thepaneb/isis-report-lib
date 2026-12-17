@@ -394,3 +394,21 @@ def test_column_width_edge_cases():
     for bad in (True, 0, 101, "0ch", "wide", None):
         with pytest.raises(ValueError):
             normalize_column_width(bad, "w")
+
+
+def test_literal_patterns_and_rounding():
+    import datetime
+    from decimal import Decimal
+
+    from isis_report_lib import FormattingError
+    from isis_report_lib.formatting import format_value
+
+    assert format_value(1234.5, "#,##0.00") == "1.234,50"
+    assert format_value(Decimal("3.14159"), "0.000") == "3,142"
+    assert format_value(datetime.date(2026, 12, 17), "MM/yy") == "12/26"
+    assert format_value("text", "MM/yy") == "text"
+    assert format_value(2.665, "float", field={"rounding": "half_up"}) == "2,67"
+    assert format_value(2.665, "float") == "2,66"
+    assert format_value(2.665, "#,##0.00", field={"rounding": "half_up"}) == "2,67"
+    with pytest.raises(FormattingError, match="rounding"):
+        format_value(1, "float", field={"rounding": "nearest"})

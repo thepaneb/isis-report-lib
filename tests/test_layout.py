@@ -512,3 +512,12 @@ def test_hide_if_missing_option_is_normalized():
     assert layout["groups"]["header"][0]["hide_if_missing"] is True
     with pytest.raises(ValueError, match="hide_if_missing"):
         build_report([{"v": 1}], {"v": {"label": "V", "hide_if_missing": "yes"}})
+
+
+def test_rounding_option_is_normalized():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report([{"v": 1.5}], {"v": {"label": "V", "format_mask": "float", "rounding": "half_up"}})
+    assert layout["groups"]["header"][0]["rounding"] == "half_up"
+    with pytest.raises(ValueError, match="rounding"):
+        build_report([{"v": 1}], {"v": {"label": "V", "rounding": "nearest"}})

@@ -117,6 +117,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
 - Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`.
 - Group header/footer fields render by name (a missing key no longer drops another field); `hide_if_missing: true` omits that field when the record has no such key.
+- `format_mask` also accepts literal Babel patterns (`#,##0.00`, `MM/yy`) and `rounding` overrides the Decimal rounding (`half_even` by default, `half_up`, ...).
 
 See the README parameters table for the exhaustive list.
 
