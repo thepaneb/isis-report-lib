@@ -503,3 +503,12 @@ def test_page_break_option():
     assert find(layout, "page_break") == "before"
     with pytest.raises(ValueError, match="page_break"):
         build_report(data, {"orders": {**layout_def["orders"], "$page_break": "middle"}})
+
+
+def test_hide_if_missing_option_is_normalized():
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report([{"v": 1}], {"v": {"label": "V", "hide_if_missing": True}})
+    assert layout["groups"]["header"][0]["hide_if_missing"] is True
+    with pytest.raises(ValueError, match="hide_if_missing"):
+        build_report([{"v": 1}], {"v": {"label": "V", "hide_if_missing": "yes"}})
