@@ -310,6 +310,12 @@ payload `meta.limits` may only tighten it:
 # Operator cap (applies to PDF, XLSX, CSV and HTML); payload can only lower it.
 generate_pdf(payload, limits={"max_rows": 10_000, "max_bytes": 1_048_576})
 generate_pdf(payload, limits={})  # disable the operator cap (payload limits still apply)
+
+# Validate/enforce early without rendering (same rules, raises QuotaExceededError).
+from isis_report_lib import check_quotas, normalize_limits
+
+normalize_limits({"max_rows": 10_000})   # validated mapping
+check_quotas(payload, limits={"max_rows": 10_000})
 ```
 
 ```bash

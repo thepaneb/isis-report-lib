@@ -98,7 +98,13 @@ from isis_report_lib.pdf_metadata import (
 )
 from isis_report_lib.rendering import RenderOptions
 from isis_report_lib.report import Report
-from isis_report_lib.service import DEFAULT_LIMITS, BaseReportService, TabularReportService
+from isis_report_lib.service import (
+    DEFAULT_LIMITS,
+    BaseReportService,
+    TabularReportService,
+    check_quotas,
+    normalize_limits,
+)
 from isis_report_lib.signing import (
     HMAC_MIN_KEY_BYTES,
     SignatureInfo,
@@ -180,6 +186,8 @@ __all__ = [
     "TabularReportService",
     "Report",
     "DEFAULT_LIMITS",
+    "normalize_limits",
+    "check_quotas",
     "Crosstab",
     "build_crosstab",
     "qr_code",

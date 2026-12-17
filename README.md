@@ -551,6 +551,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` / `from_markdown(...)` / `from_rows(rows, columns?)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
+| `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
 | `qr_code(value, scale=4, border=2, dark=, light=, error="m")` | inline SVG QR code (needs `.[barcode]` extra) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |

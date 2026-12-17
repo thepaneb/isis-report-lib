@@ -1001,6 +1001,29 @@ dict(iterable) -> new dictionary initialized as if via:
 dict(**kwargs) -> new dictionary initialized with the name=value pairs
     in the keyword argument list.  For example:  dict(one=1, two=2)
 
+### `normalize_limits`
+
+```python
+def normalize_limits(limits: dict[str, Any] | None) -> dict[str, int]
+```
+
+Validate a limits mapping (operator cap or payload `meta.limits`).
+
+Unknown keys and non-positive integers raise `ValueError`; `None` or
+`{}` mean "no limits".
+
+### `check_quotas`
+
+```python
+def check_quotas(payload: dict[str, typing.Any], limits: dict[str, int] | None = None) -> None
+```
+
+Raise `QuotaExceededError` when `payload` exceeds the limits.
+
+`limits` is the operator cap (default: `DEFAULT_LIMITS`; `{}` disables
+it, partial mappings are merged over the defaults). The payload's
+`meta.limits` may only tighten the result.
+
 ## Report facade
 
 ### `Report`

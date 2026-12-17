@@ -312,9 +312,10 @@ Fifth survey, focused on parity with the Rust port (now at `1.3.0`) and new
 fronts.
 
 **Parity with the Rust port**
-- **Public low-level helpers** - the Rust port exposes `check_quotas`,
-  `normalize_limits`, `validate_payload_shape`, `Limits`, `Payload` and `Meta`;
-  here they stay private (`prepare_report`, `_normalize_limits`).
+- **Public low-level helpers** - **partially done (2026-12-17)**:
+  `normalize_limits` and `check_quotas` are public; `validate_payload_shape`
+  is covered by `payload_schema()` plus `prepare_report`, and there are no
+  `Limits`/`Payload`/`Meta` wrapper types.
 - **Fluent option builders** - `PdfProfile`, `PdfPermissions`, `PdfEncryption`
   and `PdfMetadata` have chained methods in Rust; Python takes dicts (plus
   TypedDicts).

@@ -1147,3 +1147,32 @@ def test_html_section_exports_as_text():
     }
     text = generate_csv(payload)
     assert "Hello world" in text
+
+
+def test_normalize_limits_and_check_quotas():
+    import pytest as pytest_module
+
+    from isis_report_lib import QuotaExceededError, check_quotas, normalize_limits
+
+    assert normalize_limits(None) == {}
+    assert normalize_limits({}) == {}
+    assert normalize_limits({"max_rows": 10}) == {"max_rows": 10}
+    with pytest_module.raises(ValueError, match="Unknown"):
+        normalize_limits({"max_pages": 1})
+    with pytest_module.raises(ValueError, match="positive"):
+        normalize_limits({"max_rows": 0})
+
+    payload = {"meta": {"title": "T"}, "data": [{"v": 1}, {"v": 2}]}
+    check_quotas(payload)
+    check_quotas(payload, limits={})
+    check_quotas(payload, limits={"max_rows": 5})
+    with pytest_module.raises(QuotaExceededError):
+        check_quotas(payload, limits={"max_rows": 1})
+    tightened = {"meta": {"limits": {"max_rows": 1}}, "data": [{"v": 1}, {"v": 2}]}
+    with pytest_module.raises(QuotaExceededError):
+        check_quotas(tightened)
+    loosened = {"meta": {"limits": {"max_rows": 1}}, "data": [{"v": 1}, {"v": 2}]}
+    with pytest_module.raises(QuotaExceededError):
+        check_quotas(loosened, limits={"max_rows": 100})
+    with pytest_module.raises(ValueError, match="must be an object"):
+        check_quotas("nope")

@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Public quota helpers: `normalize_limits(limits)` validates a limits mapping and `check_quotas(payload, limits=None)` enforces the operator cap (payload `meta.limits` may only tighten it) before rendering, raising `QuotaExceededError`.
 - `from_rows(rows, columns=None)` builds a payload from sequences (with column names) or dicts, filling short rows with `None` and rejecting rows wider than the columns
 - Built-in display strings are localized: the `bool` mask (`Sim`/`Não`, `Yes`/`No`, ...) and the Summary/Notes sheet headers follow `meta.locale` (pt, en, es, fr, de, it, nl; English fallback). Sheet names, CSV markers and CLI messages stay English as stable identifiers.
 - Native Excel stacked bar charts for the `stacked` chart kind (scatter/waterfall stay SVG-only)
