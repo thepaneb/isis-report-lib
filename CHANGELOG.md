@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-17
 ### Added
 - `qr_code(value, scale, border, dark, light, error)` returns an inline SVG QR code (optional `[barcode]` extra, segno), with validated colors/options
 - New `html` section: sanitized with an allow-list of tags/attributes (no scripts, styles, embedded objects or network references; content is never logged) and flattened to text in CSV/XLSX exports
