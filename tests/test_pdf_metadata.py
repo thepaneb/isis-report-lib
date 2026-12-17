@@ -1145,3 +1145,46 @@ def test_attachment_invalid_relationship_rejected(relationship):
             FIXTURE.read_bytes(),
             attachments=[{"name": "a.txt", "data": b"x", "relationship": relationship}],
         )
+
+
+def test_pdfua2_wraps_link_inside_li():
+    from pypdf import PdfWriter
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    root = writer.root_object
+    struct_root = writer._add_object(DictionaryObject({NameObject("/Type"): NameObject("/StructTreeRoot")}))
+
+    def element(kind, parent):
+        return writer._add_object(
+            DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/StructElem"),
+                    NameObject("/S"): NameObject(kind),
+                    NameObject("/P"): parent,
+                    NameObject("/K"): ArrayObject([]),
+                }
+            )
+        )
+
+    document = element("/Document", struct_root)
+    list_ref = element("/L", document)
+    item = element("/LI", list_ref)
+    link = element("/Link", item)
+    writer.get_object(list_ref)[NameObject("/K")] = ArrayObject([item])
+    writer.get_object(item)[NameObject("/K")] = ArrayObject([link])
+    writer.get_object(document)[NameObject("/K")] = ArrayObject([list_ref])
+    writer.get_object(struct_root)[NameObject("/K")] = ArrayObject([document])
+    root[NameObject("/StructTreeRoot")] = struct_root
+    buffer = io.BytesIO()
+    writer.write(buffer)
+
+    pdf = apply_pdf_metadata(buffer.getvalue(), {"title": "T", "language": "en-US"}, pdf_ua2=True)
+    struct_root_out = _reader(pdf).trailer["/Root"]["/StructTreeRoot"].get_object()
+    document_out = _kids(struct_root_out)[0].get_object()
+    list_out = _kids(document_out)[0].get_object()
+    item_out = _kids(list_out)[0].get_object()
+    kids = _kids(item_out)
+    assert len(kids) == 1
+    assert kids[0].get_object()["/S"] == "/LBody"
