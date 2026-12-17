@@ -75,6 +75,36 @@ def _effective_limits(operator: dict[str, int], payload: dict[str, int] | None) 
     return effective
 
 
+def normalize_limits(limits: dict[str, Any] | None) -> dict[str, int]:
+    """Validate a limits mapping (operator cap or payload ``meta.limits``).
+
+    Unknown keys and non-positive integers raise ``ValueError``; ``None`` or
+    ``{}`` mean "no limits".
+    """
+    if limits is None:
+        return {}
+    return _normalize_limits(limits)
+
+
+def check_quotas(payload: dict[str, Any], limits: dict[str, int] | None = None) -> None:
+    """Raise ``QuotaExceededError`` when ``payload`` exceeds the limits.
+
+    ``limits`` is the operator cap (default: ``DEFAULT_LIMITS``; ``{}`` disables
+    it, partial mappings are merged over the defaults). The payload's
+    ``meta.limits`` may only tighten the result.
+    """
+    if not isinstance(payload, dict):
+        raise PayloadError(f"Invalid payload (must be an object): {type(payload).__name__}")
+    if limits is None:
+        operator = dict(DEFAULT_LIMITS)
+    else:
+        normalized = normalize_limits(limits)
+        operator = {**DEFAULT_LIMITS, **normalized} if normalized else {}
+    meta = payload.get("meta")
+    payload_limits = normalize_limits(meta.get("limits")) if isinstance(meta, dict) and meta.get("limits") is not None else {}
+    _check_payload_quotas(payload, _effective_limits(operator, payload_limits))
+
+
 def _count_data_records(data: Any) -> int:
     """Count record objects in a data tree (every dict under lists counts, at any depth).
 
