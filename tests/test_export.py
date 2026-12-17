@@ -431,7 +431,15 @@ def test_generate_xlsx_from_sections():
 
 @pytest.mark.parametrize(
     ("kind", "chart_class"),
-    [("bar", "BarChart"), ("line", "LineChart"), ("area", "AreaChart"), ("pie", "PieChart"), ("donut", "DoughnutChart")],
+    [
+        ("bar", "BarChart"),
+        ("line", "LineChart"),
+        ("area", "AreaChart"),
+        ("stacked", "BarChart"),
+        ("radar", "RadarChart"),
+        ("pie", "PieChart"),
+        ("donut", "DoughnutChart"),
+    ],
 )
 def test_add_native_chart_matches_kind(kind: str, chart_class: str) -> None:
     import openpyxl.chart as charts

@@ -256,8 +256,10 @@ one mixes new fronts with carried-over leftovers.
 **Outputs and presentation**
 - **JSONL** - **done (2026-12-17)**: `generate_jsonl` (one object per line) and
   CLI `--format jsonl`/`.jsonl`.
-- **Native Excel charts** for `scatter`/`stacked`/`waterfall` (only
-  `area`/`radar` have a native pair today).
+- **Native Excel charts** - **partially done (2026-12-17)**: `stacked` now maps
+  to a stacked bar chart. `scatter` stays SVG-only (Excel scatter needs numeric
+  x values, our labels are categorical) and `waterfall` has no openpyxl chart
+  class.
 - **Merged cells in XLSX** - still blocked by the write-only path.
 - **Native Excel sparklines** - openpyxl cannot; it would need xlsxwriter.
 
