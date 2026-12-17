@@ -336,3 +336,34 @@ def test_service_logs_do_not_include_payload_values(caplog: pytest.LogCaptureFix
         with pytest.raises(ValueError):
             asyncio.run(service.execute(payload))
     assert SENTINEL not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("<p>Hello <b>world</b></p>", "<p>Hello <b>world</b></p>"),
+        ("<script>alert(1)</script>ok", "ok"),
+        ("<img src=x onerror=alert(1)>", ""),
+        ('<a href="javascript:alert(1)">x</a>', "<a>x</a>"),
+        ('<a href="https://example.com" onclick="x">y</a>', '<a href="https://example.com">y</a>'),
+        ("<style>p{}</style>text", "text"),
+        ("<p>a & b</p>", "<p>a &amp; b</p>"),
+        ("<p><b>unclosed", "<p><b>unclosed</b></p>"),
+        ("<svg><script>x</script></svg>keep", "keep"),
+        ("<td colspan=2 title='t'>c</td>", '<td colspan="2" title="t">c</td>'),
+        ("<iframe>hidden</iframe>after", "after"),
+    ],
+)
+def test_sanitize_html(content, expected):
+    from isis_report_lib.sanitize import sanitize_html
+
+    assert str(sanitize_html(content)) == expected
+
+
+def test_html_to_text():
+    from isis_report_lib.sanitize import html_to_text
+
+    assert html_to_text("<p>Hello <b>world</b></p>") == "Hello world"
+    assert html_to_text("<script>x</script>ok") == "ok"
+    with pytest.raises(ValueError):
+        html_to_text(1)

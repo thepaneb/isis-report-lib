@@ -116,6 +116,18 @@ def _collect(
                 )
                 _attach_notes(table, _section_notes(section))
                 by_key[section.get("title") or f"notes_{len(by_key)}"] = table
+        elif stype == "html":
+            from isis_report_lib.sanitize import html_to_text
+
+            text = html_to_text(section.get("html", ""))
+            if text:
+                table = Table(
+                    key=section.get("title") or "html",
+                    columns=[Column(key="text", label="Text")],
+                    rows=[{"text": line} for line in text.splitlines() if line.strip()],
+                )
+                _attach_notes(table, _section_notes(section))
+                by_key[section.get("title") or f"html_{len(by_key)}"] = table
         elif stype == "kpi":
             rows = [{"label": i.get("label"), "value": i.get("value")} for i in section.get("items", []) if isinstance(i, dict)]
             if rows:

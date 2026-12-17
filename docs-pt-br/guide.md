@@ -177,7 +177,8 @@ O fallback openpyxl também escreve em modo write-only, mantendo ~0,9 MiB de hea
 
 Para relatórios livres, passe `sections` em vez de `data` + `layout`. Cada
 entrada é uma de `table` (motor tabular completo), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` em SVG inline) ou `crosstab` (pivô com totais):
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
+atributos, sem scripts ou referências de rede):
 
 ```python
 payload = {

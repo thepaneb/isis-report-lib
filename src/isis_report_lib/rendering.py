@@ -19,6 +19,7 @@ from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 
 from isis_report_lib.errors import TemplateError
+from isis_report_lib.sanitize import sanitize_html
 
 _envs: dict[str | None, SandboxedEnvironment] = {}
 
@@ -85,6 +86,7 @@ async def arender_report_html(
             cellstyle=cell_style,
             partstyle=lambda location: part_style(meta.get("style"), location),
             interactive=interactive,
+            sanitize=sanitize_html,
             zip=zip,
         )
     except SecurityError as e:
@@ -117,6 +119,7 @@ def render_report_html(
             cellstyle=cell_style,
             partstyle=lambda location: part_style(meta.get("style"), location),
             interactive=interactive,
+            sanitize=sanitize_html,
             zip=zip,
         )
     except SecurityError as e:
