@@ -14,7 +14,6 @@ import json
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -125,7 +124,8 @@ def main() -> int:
     if use_docker and shutil.which("docker") is None:
         print("skipped: veraPDF not found (install it or Docker)", file=sys.stderr)
         return 0
-    out = Path(tempfile.mkdtemp(prefix="isis-ua2-corpus-"))
+    out = root / "build" / "ua2-corpus"
+    out.mkdir(parents=True, exist_ok=True)
     failures = asyncio.run(_generate(payloads, out))
     for name in payloads:
         path = out / f"{name}.pdf"
