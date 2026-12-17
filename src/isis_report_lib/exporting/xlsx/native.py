@@ -88,6 +88,8 @@ def _native_workbook(
     supports_styles = getattr(native, "supports_cell_styles", False)
     supports_dates = getattr(native, "supports_date_cells", False)
     supports_data_bars = getattr(native, "supports_data_bars", False)
+    supports_widths = getattr(native, "supports_width_specs", False)
+    supports_spanners = getattr(native, "supports_spanners", False)
     currency_symbol = _currency_symbol(meta)
     used: set[str] = set()
     sheets: list[dict[str, Any]] = []
@@ -96,7 +98,9 @@ def _native_workbook(
             return None
         for column in table.columns:
             field_def = column.field if isinstance(column.field, dict) else {}
-            if field_def.get("spanner") or field_def.get("width"):
+            if field_def.get("spanner") and not supports_spanners:
+                return None
+            if field_def.get("width") and not supports_widths:
                 return None
             if not supports_styles and (column.rules or field_def.get("color_scale")):
                 return None
@@ -161,6 +165,12 @@ def _native_workbook(
                 "auto_filter": True,
                 "width_mins": [10] * len(table.columns),
                 "width_maxes": [50] * len(table.columns),
+                "width_specs": [column.field.get("width") if isinstance(column.field, dict) else None for column in table.columns],
+                "spanners": [
+                    [index, column.field["spanner_span"], column.field["spanner"]]
+                    for index, column in enumerate(table.columns)
+                    if isinstance(column.field, dict) and column.field.get("spanner_span")
+                ],
             }
         )
     if summaries:
