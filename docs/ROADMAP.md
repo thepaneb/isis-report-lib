@@ -264,11 +264,12 @@ one mixes new fronts with carried-over leftovers.
 - **Typed AFRelationship for attachments** - **done (2026-12-17)**:
   `relationship` on each attachment (Data/Source/Alternative/Supplement/
   EncryptedPayload/FormData/Schema), written as `/AFRelationship`.
-- **Harden PDF/UA-2 against a corpus** - **in progress (2026-12-17)**:
-  `scripts/check_ua2_corpus.py` validates demo/wide/nested/sections/RTL/empty
-  documents with veraPDF. The `<LI>`→`<Link>` repair is fixed; still failing:
-  8.2.2-1 (untagged page content) in four documents and 8.2.5.26-3 (table
-  regularity with spanners) in the wide one.
+- **Harden PDF/UA-2 against a corpus** - **done (2026-12-17)**:
+  `scripts/check_ua2_corpus.py` validates six complex documents (demo, wide
+  table, nested groups, sections with image/chart/HTML, RTL, empty) with
+  veraPDF in CI. It drove three repairs: `<LI>`→`<Link>` wrapping in an
+  `LBody`, span-aware table-row padding and `/Artifact` marking of untagged
+  decorative content (never untagged text).
 
 **Performance**
 - **Extend the native core** to more features to

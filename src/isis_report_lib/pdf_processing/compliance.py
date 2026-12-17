@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from isis_report_lib.pdf_processing.artifacts import repair_untagged_content
 from isis_report_lib.pdf_processing.common import _MAX_STRUCTURE_DEPTH, _mark, _resolve
 
 _UA2_NAMESPACE = "http://iso.org/pdf2/ssn"
@@ -257,8 +258,28 @@ def _table_cells(writer: Any, row: Any) -> list:
     ]
 
 
+def _cell_span(writer: Any, cell: Any) -> int:
+    """Effective column span of a table cell (its /ColSpan attribute, default 1)."""
+    from pypdf.generic import ArrayObject, DictionaryObject
+
+    attributes = _resolve(writer, cell).get("/A")
+    entries = []
+    if isinstance(attributes, ArrayObject):
+        entries = [_resolve(writer, entry) for entry in attributes]
+    elif attributes is not None:
+        entries = [_resolve(writer, attributes)]
+    span = 1
+    for entry in entries:
+        if isinstance(entry, DictionaryObject) and entry.get("/ColSpan") is not None:
+            try:
+                span = int(entry["/ColSpan"])  # type: ignore[call-overload]
+            except (TypeError, ValueError):
+                pass
+    return max(span, 1)
+
+
 def _pad_table_rows(writer: Any, ref: Any, seen: set, depth: int) -> None:
-    """Give every row the same number of cells (PDF/UA-2 table rule)."""
+    """Give every row the same number of columns (PDF/UA-2 table rule)."""
     from pypdf.generic import ArrayObject, IndirectObject
 
     if depth > _MAX_STRUCTURE_DEPTH or not _mark(seen, ref):
@@ -266,13 +287,17 @@ def _pad_table_rows(writer: Any, ref: Any, seen: set, depth: int) -> None:
     if _struct_kind(writer, ref) == "/Table":
         rows: list = []
         _collect_table_rows(writer, ref, rows, 0)
-        widest = max((len(_table_cells(writer, row)) for row in rows), default=0)
+        widest = max(
+            (sum(_cell_span(writer, cell) for cell in _table_cells(writer, row)) for row in rows),
+            default=0,
+        )
         for row in rows:
             cells = _table_cells(writer, row)
-            if len(cells) >= widest:
+            current = sum(_cell_span(writer, cell) for cell in cells)
+            if current >= widest:
                 continue
             items = _struct_items(writer, row)
-            for _ in range(len(cells), widest):
+            for _ in range(current, widest):
                 items.append(_new_struct(writer, "/TD", row, ArrayObject([])))
             _set_struct_items(writer, row, items)
     for item in _struct_items(writer, ref):
@@ -594,3 +619,4 @@ def _prepare_pdf_ua2(writer: Any) -> None:
     _fix_parent_entries(writer, document_element, set(), 0)
     _ensure_figure_alt(writer, document_element, set(), 0)
     _apply_structure_destinations(writer)
+    repair_untagged_content(writer)
