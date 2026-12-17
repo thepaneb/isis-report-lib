@@ -46,7 +46,9 @@ Report parameters (Phase 1 + running balances):
   drop it unless any/all rows match (``"scope": "any"``, default, or ``"all"``).
 - ``"$print_when": {condition}`` — keep only matching rows at that level.
 - ``"$order_by": [{"field": ..., "direction": "asc"|"desc"}]`` (or ``"field"``/``"-field"``
-  shorthands) — sort rows at that level.
+  shorthands) - sort rows at that level.
+- ``"$page_break": "before" | "after"`` - force a page break before or after
+  each group row of that level (PDF/HTML).
 - field ``"running_balance": "<source field>"`` — cumulative sum of the source
   field in row order (new ``balance``-style columns, e.g. bank statements).
 

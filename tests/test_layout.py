@@ -475,3 +475,31 @@ def test_column_width_option():
         build_report([{"v": 1}], {"v": {"label": "V", "width": 0}})
     with pytest.raises(ValueError, match="width"):
         build_report([{"v": 1}], {"v": {"label": "V", "width": "wide"}})
+
+
+def test_page_break_option():
+    from isis_report_lib.layout import build_report
+
+    layout_def = {
+        "orders": {
+            "$page_break": "before",
+            "order": {"label": "Code", "format_mask": "int"},
+            "items": {"qty": {"label": "Qty", "format_mask": "int"}},
+        }
+    }
+    data = [{"orders": [{"order": 1, "items": [{"qty": 1}]}, {"order": 2, "items": [{"qty": 2}]}]}]
+    _dataset, layout = build_report(data, layout_def)
+
+    def find(node, key):
+        if isinstance(node, dict):
+            if key in node:
+                return node[key]
+            for value in node.values():
+                found = find(value, key)
+                if found is not None:
+                    return found
+        return None
+
+    assert find(layout, "page_break") == "before"
+    with pytest.raises(ValueError, match="page_break"):
+        build_report(data, {"orders": {**layout_def["orders"], "$page_break": "middle"}})

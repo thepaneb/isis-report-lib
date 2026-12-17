@@ -218,7 +218,10 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
     fields). Group keys with deeper nesting share a single child fragment built
     from the first nested key (documented limitation).
     """
-    field_defs, group_nodes, _options = split_layout_node(node)
+    field_defs, group_nodes, options = split_layout_node(node)
+    page_break = options.get("page_break")
+    if page_break is not None and page_break not in ("before", "after"):
+        raise ValueError(f"Invalid $page_break (expected before|after): {page_break!r}")
     visible = _visible_fields(field_defs, rows)
     header = [format_field(k, field_defs[k]) for k in visible]
     _apply_color_domains(header, rows)
@@ -257,6 +260,8 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
         _apply_spanner_spans(details[gkey])
 
     fragment: dict[str, Any] = {"header": header}
+    if page_break is not None:
+        fragment["page_break"] = page_break
     if child_layout is not None:
         fragment["groups"] = child_layout
     if details:
