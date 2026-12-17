@@ -985,3 +985,28 @@ def test_interactive_html_escapes_payload_scripts():
     html = render_html(payload, interactive=True)
     assert "<script>alert(1)</script>" not in html
     assert html.count("<script>") == 1
+
+
+def test_component_library_macros(tmp_path):
+    from isis_report_lib.rendering import render_report_html
+
+    template = tmp_path / "components_test.jinja"
+    template.write_text(
+        "{% from 'components.jinja' import cover, signature_block, disclaimer, kpi_grid %}"
+        "{{ cover('Annual', subtitle='2026', company='ACME', lines=[('Period', 'FY26')]) }}"
+        "{{ kpi_grid([{'label': 'Total', 'value': 1234.5, 'format_mask': 'float'}], fmt) }}"
+        "{{ signature_block('Gil', role='CFO', date='2026-12-17') }}"
+        "{{ disclaimer('Not financial advice.') }}",
+        encoding="utf-8",
+    )
+    html = render_report_html(
+        dataset={"groups": []},
+        layout={"groups": {"header": []}},
+        meta={"title": "T", "locale": "en-US"},
+        template_name="components_test.jinja",
+        template_dir=str(tmp_path),
+    )
+    assert "Annual" in html and "FY26" in html
+    assert "1,234.50" in html
+    assert "Gil" in html and "CFO" in html
+    assert "Not financial advice." in html

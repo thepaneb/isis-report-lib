@@ -243,8 +243,9 @@ one mixes new fronts with carried-over leftovers.
 - **Symmetric inputs** - **done (2026-12-17)**: `from_excel`, `from_parquet`
   and `from_markdown` exist alongside the CSV/JSON/TOON/DataFrame/Polars/
   Arrow/DuckDB/DB-API builders.
-- **Jinja component library** - reusable macros (cover, signature block,
-  disclaimer, KPI) shipped for `template_dir`.
+- **Jinja component library** - **done (2026-12-17)**: the bundled
+  `components.jinja` provides `cover`, `kpi_grid`, `signature_block` and
+  `disclaimer` macros for custom templates.
 
 **Outputs and presentation**
 - **JSONL** (one record per line) alongside the JSON document, for streaming
