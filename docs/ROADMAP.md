@@ -306,6 +306,43 @@ one mixes new fronts with carried-over leftovers.
 **Suggested priority:** notebook display, JSON CLI + `from_parquet`, a wider
 native core, the free-threaded job, automated axe.
 
+### Evolution survey 5 (2026-12-17)
+
+Fifth survey, focused on parity with the Rust port (now at `1.3.0`) and new
+fronts.
+
+**Parity with the Rust port**
+- **Public low-level helpers** - the Rust port exposes `check_quotas`,
+  `normalize_limits`, `validate_payload_shape`, `Limits`, `Payload` and `Meta`;
+  here they stay private (`prepare_report`, `_normalize_limits`).
+- **Fluent option builders** - `PdfProfile`, `PdfPermissions`, `PdfEncryption`
+  and `PdfMetadata` have chained methods in Rust; Python takes dicts (plus
+  TypedDicts).
+- **`from_rows(rows, columns)`** - missing while the other input builders
+  exist.
+- **`ReadOptions`, `Media`/`Watermark` types** - reader options and media are
+  plain dicts.
+- **`generate_many_with`** - per-payload options in a batch (Python shares one
+  `pdf_options`).
+- **PDF/A-1 fail-closed with an actionable error** for transparency/JPEG 2000
+  (Rust 1.3.0) instead of emitting a file veraPDF rejects.
+- **20-locale formatting matrix** - the Rust matrix grew from 13 to 20; our
+  tests cover 7.
+
+**New fronts**
+- **i18n of built-in strings** - the footer is multilingual, but the `bool`
+  mask ("Yes"/"No"), the "Summary"/"Notes" sheet names and "Item/Value"
+  headers, the CSV comments ("# table:") and CLI messages are English-only.
+- **`isis-report serve`** - local HTML preview for development.
+- **Plugin registry** (entry points) for third-party masks and sections.
+- **JasperReports migration guide** - the recent issues came from that
+  migration.
+- **`Report` as a context manager** and option chaining.
+- **Template themes** - a brand kit (colors, fonts, logo presets).
+- **Opt-in merged cells** in XLSX (forces the random-access writer when
+  requested).
+- **Regenerate the public gallery** with the newer features.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
