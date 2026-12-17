@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 from typing import Any
 
 from isis_report_lib.exporting.values import (
@@ -15,6 +16,15 @@ from isis_report_lib.exporting.xlsx.styles import _sheet_name
 from isis_report_lib.models import Column, Table
 
 _SUBTOTAL_CODES = {"sum": 109, "avg": 101, "count": 103, "min": 105, "max": 104}
+
+
+def _native_number_format(column: Column, records: list[dict[str, Any]], currency_symbol: str | None) -> str | None:
+    """Excel number format for a column (dates get a display format)."""
+    number_format = _number_format(column.mask, currency_symbol)
+    if column.mask == "date":
+        has_datetime = any(isinstance(record.get(column.key), datetime.datetime) for record in records)
+        return "yyyy-mm-dd h:mm:ss" if has_datetime else (number_format or "yyyy-mm-dd")
+    return number_format
 
 
 def _subtotal_formula(column: Column, col_index: int, header_row: int, total_pos: int) -> str | None:
@@ -76,6 +86,7 @@ def _native_workbook(
         # Location-based styling lives in the openpyxl writer.
         return None
     supports_styles = getattr(native, "supports_cell_styles", False)
+    supports_dates = getattr(native, "supports_date_cells", False)
     currency_symbol = _currency_symbol(meta)
     used: set[str] = set()
     sheets: list[dict[str, Any]] = []
@@ -99,7 +110,9 @@ def _native_workbook(
                 mapped = field_text(raw, column.field)
                 value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
                 value = _guard_formula(value, raw)
-                if value is not None and not isinstance(value, (bool, int, float, str)):
+                if value is not None and not isinstance(value, (bool, int, float, str, datetime.date)):
+                    return None
+                if isinstance(value, datetime.date) and not supports_dates:
                     return None
                 style = cell_style_dict(raw, {"cell_rules": column.rules})
                 entry = (
@@ -123,7 +136,7 @@ def _native_workbook(
                 "header": [_column_label(column) for column in table.columns],
                 "rows": rows,
                 "total_rows": [index in table.total_rows for index in range(len(rows))],
-                "number_formats": [_number_format(column.mask, currency_symbol) for column in table.columns],
+                "number_formats": [_native_number_format(column, table.rows, currency_symbol) for column in table.columns],
                 "cell_styles": [{"color": key[0], "background": key[1], "bold": key[2], "italic": key[3]} for key in palette],
                 "style_overrides": overrides,
                 "repeat_header": True,
