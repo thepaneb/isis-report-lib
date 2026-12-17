@@ -1194,3 +1194,47 @@ def test_native_workbook_writes_cell_styles():
             raise AssertionError("an old core must not receive style data")
 
     assert native_module._native_workbook(OldCore(), [table], [], {}) is None
+
+
+def test_native_workbook_writes_date_cells():
+    import datetime
+
+    from isis_report_lib.exporting.xlsx import native as native_module
+    from isis_report_lib.models import Column, Table
+
+    seen = {}
+
+    class Stub:
+        supports_cell_styles = True
+        supports_date_cells = True
+
+        def write_workbook(self, sheets):
+            seen["sheets"] = sheets
+            return b"native"
+
+    table = Table(
+        key="t",
+        columns=[Column("when", "When", mask="date"), Column("stamp", "Stamp", mask="date")],
+        rows=[{"when": datetime.date(2026, 12, 17), "stamp": datetime.datetime(2026, 12, 17, 10, 30)}],
+    )
+    assert native_module._native_workbook(Stub(), [table], [], {}) == b"native"
+    sheet = seen["sheets"][0]
+    assert sheet["number_formats"] == ["yyyy-mm-dd", "yyyy-mm-dd h:mm:ss"]
+    assert sheet["rows"][0][0] == datetime.date(2026, 12, 17)
+
+    class OldCore:
+        def write_workbook(self, sheets):
+            raise AssertionError("an old core must not receive dates")
+
+    assert native_module._native_workbook(OldCore(), [table], [], {}) is None
+
+
+def test_native_number_format_date_fallback(monkeypatch):
+    import datetime
+
+    from isis_report_lib.exporting.xlsx import native as native_module
+    from isis_report_lib.models import Column
+
+    monkeypatch.setattr(native_module, "_number_format", lambda mask, symbol: None)
+    column = Column("when", "When", mask="date")
+    assert native_module._native_number_format(column, [{"when": datetime.date(2026, 1, 1)}], None) == "yyyy-mm-dd"
