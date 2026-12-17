@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- New `html` section: sanitized with an allow-list of tags/attributes (no scripts, styles, embedded objects or network references; content is never logged) and flattened to text in CSV/XLSX exports
 - Field option `decimal: true`: `sum`/`avg` aggregates and `running_balance` accumulate with `Decimal` (from `str(value)`) so monetary totals do not drift by a cent
 - Literal `format_mask` patterns: any mask that is not a named mask is treated as a Babel pattern (`#,##0.00` for numbers, `MM/yy` for dates), and the new field option `rounding` (`half_even` default, `half_up`, `half_down`, `up`, `down`, `ceiling`, `floor`) overrides the Decimal rounding for numeric masks
 - Detail list caption: `$caption: "Line items"` on a detail layout node renders a semantic `<caption>` above that table in HTML/PDF

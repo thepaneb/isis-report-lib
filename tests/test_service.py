@@ -1116,3 +1116,34 @@ def test_detail_caption():
             payload["data"],
             {"orders": {"order": {"label": "Order"}, "items": {"$caption": "", "qty": {"label": "Qty"}}}},
         )
+
+
+def test_html_section_is_sanitized():
+    from isis_report_lib import render_html
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {"type": "html", "title": "Notice", "html": "<p>Hello</p><script>alert(1)</script><img src=x>"},
+        ],
+    }
+    html = render_html(payload)
+    assert "Notice" in html
+    assert "<p>Hello</p>" in html
+    assert "<script>alert(1)</script>" not in html
+    assert "<img src=x>" not in html
+    with pytest.raises(ValueError, match="html section"):
+        render_html({"meta": {"title": "T"}, "sections": [{"type": "html"}]})
+    with pytest.raises(ValueError, match="html section"):
+        render_html({"meta": {"title": "T"}, "sections": [{"type": "html", "html": "  "}]})
+
+
+def test_html_section_exports_as_text():
+    from isis_report_lib import generate_csv
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [{"type": "html", "title": "Notice", "html": "<p>Hello <b>world</b></p>"}],
+    }
+    text = generate_csv(payload)
+    assert "Hello world" in text

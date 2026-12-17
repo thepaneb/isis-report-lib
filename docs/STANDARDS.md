@@ -156,9 +156,10 @@ keys: accepted from API/CLI arguments only, never from the payload.
 ### 3.2 Rendering rules (MUST)
 
 - Jinja `autoescape` stays **ON**. Only pre-built SVG (`charts.*`, returned
-  as `Markup`) and `formatting.render_markdown` (escapes the cell text first,
-  then inserts a fixed `strong`/`em`/`code` subset) may return `Markup` - never
-  mark caller-controlled strings without escaping.
+  as `Markup`), `formatting.render_markdown` (escapes the cell text first, then
+  inserts a fixed `strong`/`em`/`code` subset) and `sanitize.sanitize_html`
+  (rebuilds untrusted HTML from an allow-list of tags and attributes) may
+  return `Markup` - never mark caller-controlled strings without escaping.
 - No JavaScript in the PDF browser context (`java_script_enabled=False`).
 - No remote resources at render time: `_inline_css` strips `<link>`
   stylesheets instead of fetching them (email clients ignore them anyway).

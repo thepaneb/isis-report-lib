@@ -338,8 +338,13 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
             )
         elif stype == "toc":
             built.append({"type": "toc", "title": section.get("title"), "items": []})
+        elif stype == "html":
+            content = section.get("html")
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("Invalid html section (needs a non-empty 'html' string)")
+            built.append({"type": "html", "title": section.get("title"), "html": content})
         else:
-            raise ValueError("Unknown section type (expected table|text|kpi|chart|crosstab|image|toc)")
+            raise ValueError("Unknown section type (expected table|text|kpi|chart|crosstab|image|toc|html)")
     anchors: list[dict[str, str]] = []
     anchor_index = 0
     for entry in built:
