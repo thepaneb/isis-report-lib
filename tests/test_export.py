@@ -1287,3 +1287,40 @@ def test_native_workbook_writes_data_bars():
             raise AssertionError("an old core must not receive data bars")
 
     assert native_module._native_workbook(OldCore(), [table], [], {}) is None
+
+
+def test_native_workbook_writes_widths_and_spanners():
+    from isis_report_lib.exporting.xlsx import native as native_module
+    from isis_report_lib.models import Column, Table
+
+    seen = {}
+
+    class Stub:
+        supports_cell_styles = True
+        supports_date_cells = True
+        supports_data_bars = True
+        supports_width_specs = True
+        supports_spanners = True
+
+        def write_workbook(self, sheets):
+            seen["sheets"] = sheets
+            return b"native"
+
+    columns = [
+        Column("a", "A", field={"spanner": "Group", "spanner_span": 2, "width": "12ch"}),
+        Column("b", "B", field={"spanner": "Group", "spanner_continue": True}),
+    ]
+    table = Table(key="t", columns=columns, rows=[{"a": 1, "b": 2}])
+    assert native_module._native_workbook(Stub(), [table], [], {}) == b"native"
+    sheet = seen["sheets"][0]
+    assert sheet["width_specs"] == ["12ch", None]
+    assert sheet["spanners"] == [[0, 2, "Group"]]
+
+    class OldCore:
+        def write_workbook(self, sheets):
+            raise AssertionError("an old core must not receive the new data")
+
+    spanner = Table(key="t", columns=[Column("a", "A", field={"spanner": "Group", "spanner_span": 2})], rows=[{"a": 1}])
+    assert native_module._native_workbook(OldCore(), [spanner], [], {}) is None
+    width = Table(key="t", columns=[Column("a", "A", field={"width": "12ch"})], rows=[{"a": 1}])
+    assert native_module._native_workbook(OldCore(), [width], [], {}) is None
