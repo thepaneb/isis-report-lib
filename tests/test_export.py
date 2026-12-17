@@ -1126,3 +1126,48 @@ def test_native_matches_openpyxl_styles(monkeypatch):
     native_sheet = load_workbook(io.BytesIO(native_bytes)).active
     reference_sheet = load_workbook(io.BytesIO(reference_bytes)).active
     assert native_sheet["A3"].font.color.rgb == reference_sheet["A3"].font.color.rgb
+
+
+def test_native_workbook_writes_cell_styles():
+    from isis_report_lib.exporting.xlsx import native as native_module
+    from isis_report_lib.models import Column, Table
+
+    seen = {}
+
+    class Stub:
+        supports_cell_styles = True
+
+        def write_workbook(self, sheets):
+            seen["sheets"] = sheets
+            return b"native"
+
+    table = Table(
+        key="t",
+        columns=[
+            Column(
+                "status",
+                "Status",
+                rules=[{"equals": "ok", "color": "#00AA00", "bold": True}],
+                field={"cell_rules": [{"equals": "ok", "color": "#00AA00", "bold": True}]},
+            ),
+            Column(
+                "value",
+                "Value",
+                mask="float",
+                field={"color_scale": {"min": "#ffffff", "max": "#ff0000"}, "color_domain": [1.0, 2.0]},
+            ),
+        ],
+        rows=[{"status": "ok", "value": 1.0}, {"status": "bad", "value": 2.0}],
+    )
+    assert native_module._native_workbook(Stub(), [table], [], {}) == b"native"
+    sheet = seen["sheets"][0]
+    assert sheet["cell_styles"]
+    assert sheet["style_overrides"]
+    style = sheet["cell_styles"][sheet["style_overrides"][0][2]]
+    assert style["bold"] is True and style["color"] == "#00AA00"
+
+    class OldCore:
+        def write_workbook(self, sheets):
+            raise AssertionError("an old core must not receive style data")
+
+    assert native_module._native_workbook(OldCore(), [table], [], {}) is None
