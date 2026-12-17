@@ -23,6 +23,8 @@ nav = [
   { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
   { "Suporte" = "support.md" },
   { "Segurança" = "security.md" },
+  { "Modelo de segurança (ASVS)" = "ASVS.md" },
+  { "Contribuindo" = "contributing.md" },
 ]
 
 extra_css = ["https://thepaneb.github.io/isis-report-lib/stylesheets/extra.css"]
