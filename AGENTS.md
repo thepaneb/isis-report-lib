@@ -239,9 +239,12 @@ on the release PR for the diff-level checks.
 
 ## Conventions
 - Always use the ask-user/`question` tool when there is anything to decide or
-  confirm (which item, scope, dates, publish or not, ambiguous requests), with
-  a short option list - recommended option first - instead of choosing
-  silently or writing the question as plain text.
+  confirm, with a short option list - recommended option first - instead of
+  choosing silently or writing the question as plain text. That covers which
+  roadmap item to do next, the scope of a change, dates, whether to publish or
+  merge, ambiguous requests ("próximos itens", "tente de novo", "use ask
+  user"), and the end of every turn that leaves a decision pending. If the tool
+  is not available, ask in plain text as a last resort.
 - Code and docstrings in English; pipeline methods use short verbs
   (`_fetch_data`, `_process_data`, `_render_html`, `_generate_pdf`).
 - Masks are locale-aware (Babel/CLDR, `meta.locale`, default `pt-BR`): `str` · `int` · `float` · `date` · `percent` · `currency` (territory default, `meta.currency` override) · `bool` (`Yes`/`No`) · `sparkline` (list of numbers → inline SVG; `spark_kind`/`spark_color` field options).
