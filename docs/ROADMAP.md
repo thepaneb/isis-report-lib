@@ -100,11 +100,11 @@ repo state.
 - **Memory budget in CI** - **done (2026-12-15)**: `bench.py --memory-check`
   enforces per-phase peak-heap budgets at 100k rows in the e2e job (a return
   to random-access XLSX or a 2x HTML regression fails).
-- **Great Tables/Styler parity** - **in progress (2026-12-15)**: in-cell data
-  bars render in HTML/PDF, column-relative `cell_rules`
-  (`max`/`min`/`above_average`) match Styler's highlight helpers, `meta.style`
-  styles document locations (`header`/`title`/`subtitle`/`summary`) in HTML
-  and XLSX, and `markdown: true` renders a safe Markdown subset in HTML/PDF.
+- **Great Tables/Styler parity** - **done (2026-12-18)**: in-cell data bars,
+  column-relative `cell_rules`, `meta.style`, Markdown cells and cell tooltips
+  (`tooltip`/`tooltip_field`) cover the practical Styler/gt surface. Not
+  adopted: row-level style rules and image cells (they need a new rule model /
+  media validation per cell) - revisit on demand.
 
 ### Architecture debt (2026-12-15)
 

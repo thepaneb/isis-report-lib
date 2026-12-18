@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Cell tooltips: field `tooltip` (static text) or `tooltip_field` (another field's value) adds a `title` attribute to the HTML cells, escaped like any attribute.
 - `xlsx_options={"native_sparklines": True}` writes real Excel sparklines (the x14 extension injected into the sheet XML) for `sparkline` columns, with the numbers in hidden helper columns; the openpyxl writer is used.
 - `Watermark` and `Media` builders: `Watermark("DRAFT").with_opacity(0.1).to_dict()` for `meta.watermark` and `Media.image(bytes, mime_type)` for data-URI images (still validated on use).
 - `ReadOptions` TypedDict documenting the shared options of the reader-based input builders.

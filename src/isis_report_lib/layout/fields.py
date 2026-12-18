@@ -66,6 +66,12 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if field_def["rounding"] not in _ROUNDINGS:
             raise ValueError(f"Invalid rounding for field {name!r} (expected one of {sorted(_ROUNDINGS)}): {field_def['rounding']!r}")
         out["rounding"] = field_def["rounding"]
+    for key in ("tooltip", "tooltip_field"):
+        if key in field_def:
+            value = field_def[key]
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"Invalid {key} for field {name!r} (must be a non-empty string): {value!r}")
+            out[key] = value.strip()
     if "decimal" in field_def:
         if not isinstance(field_def["decimal"], bool):
             raise ValueError(f"Invalid decimal for field {name!r} (must be true/false): {field_def['decimal']!r}")
