@@ -7,6 +7,11 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
+## [Unreleased]
+### Added
+- `Watermark` and `Media` builders: `Watermark("DRAFT").with_opacity(0.1).to_dict()` for `meta.watermark` and `Media.image(bytes, mime_type)` for data-URI images (still validated on use).
+- `ReadOptions` TypedDict documenting the shared options of the reader-based input builders.
+
 ## [1.5.0] - 2026-12-18
 ### Added
 - `xlsx_options={"merge_title": True}` merges the title and subtitle across the table columns (it forces the random-access writer and disables the native fast path).

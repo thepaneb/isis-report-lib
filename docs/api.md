@@ -539,6 +539,19 @@ dict rows it selects and orders the keys. Short rows are filled with
 `None`; a row with more values than columns raises. `NaN` becomes
 `None`. Input builders are synchronous by design.
 
+### `ReadOptions`
+
+```python
+class ReadOptions
+```
+
+Shared options of the reader-based input builders.
+
+Each builder uses the ones it supports: `from_csv` (delimiter,
+encoding), `from_json`/`from_jsonl` (encoding), `from_excel` (sheet,
+header_row, limit), `from_markdown` (table, coerce, encoding) and
+`from_parquet` (none).
+
 ### `payload_schema`
 
 ```python
@@ -1101,6 +1114,60 @@ class TextOptions
 Options for the plain-text export (`render_text(payload, **options)`).
 
 `sanitize` strips invisible/control characters (default `True`).
+
+## Media
+
+### `Media`
+
+```python
+class Media()
+```
+
+Builders for payload media (still validated when the report is prepared).
+
+### `Watermark`
+
+```python
+class Watermark(text: 'str', opacity: 'float | None' = None, color: 'str | None' = None, angle: 'float | None' = None, size: 'int | None' = None) -> None
+```
+
+A page watermark: text plus optional presentation.
+
+Chain the `with_*` methods and pass `to_dict()` as `meta.watermark`::
+
+    meta["watermark"] = Watermark("DRAFT").with_opacity(0.1).to_dict()
+
+#### `with_opacity`
+
+```python
+def with_opacity(self, value: 'float') -> 'Watermark'
+```
+
+#### `with_color`
+
+```python
+def with_color(self, value: 'str') -> 'Watermark'
+```
+
+#### `with_angle`
+
+```python
+def with_angle(self, value: 'float') -> 'Watermark'
+```
+
+#### `with_size`
+
+```python
+def with_size(self, value: 'int') -> 'Watermark'
+```
+
+#### `to_dict`
+
+```python
+def to_dict(self) -> 'dict[str, Any]'
+```
+
+Plain `meta.watermark` mapping (unset options omitted).
 
 ## Errors
 

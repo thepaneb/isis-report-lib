@@ -558,6 +558,8 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
 | `PdfProfile()` / `PdfPermissions()` / `PdfEncryption()` / `PdfMetadata()` | fluent builders for `pdf_options` (`PdfProfile().with_pdf_a("2b").with_encryption(...).to_dict()`) |
+| `Watermark(text)` / `Media.image(bytes, mime_type?)` | builders for `meta.watermark` (chainable, `to_dict()`) and data-URI images (still validated on use) |
+| `ReadOptions` | TypedDict of the shared reader options (`delimiter`, `encoding`, `table`, `header_row`, `limit`, `coerce`, `sheet`) |
 | `qr_code(value, scale=4, border=2, dark=, light=, error="m")` | inline SVG QR code (needs `.[barcode]` extra) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |

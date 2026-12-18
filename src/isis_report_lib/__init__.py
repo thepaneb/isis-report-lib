@@ -66,6 +66,7 @@ from isis_report_lib.formatting import (
     sparkline_text,
 )
 from isis_report_lib.inputs import (
+    ReadOptions,
     from_arrow,
     from_csv,
     from_dataframe,
@@ -88,6 +89,7 @@ from isis_report_lib.layout import (
     is_template_format,
     template_header_layout,
 )
+from isis_report_lib.media import Media, Watermark
 from isis_report_lib.models import MetaInfo, ReportPayload
 from isis_report_lib.pdf import PdfOptions
 from isis_report_lib.pdf_metadata import (
@@ -129,6 +131,8 @@ except PackageNotFoundError:
 
 __all__ = [
     "MetaInfo",
+    "Media",
+    "Watermark",
     "ReportPayload",
     "PdfOptions",
     "PdfProfile",
@@ -175,6 +179,7 @@ __all__ = [
     "from_parquet",
     "from_polars",
     "from_rows",
+    "ReadOptions",
     "payload_schema",
     "SignatureInfo",
     "HMAC_MIN_KEY_BYTES",

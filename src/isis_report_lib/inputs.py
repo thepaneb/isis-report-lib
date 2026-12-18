@@ -13,7 +13,7 @@ import math
 import re
 from importlib import import_module
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, TextIO, TypedDict
 
 from isis_report_lib.errors import InputError
 
@@ -580,3 +580,21 @@ def from_jsonl(
     else:
         records = _read_jsonl(source)
     return _with_meta_layout({"data": records}, meta, layout)
+
+
+class ReadOptions(TypedDict, total=False):
+    """Shared options of the reader-based input builders.
+
+    Each builder uses the ones it supports: ``from_csv`` (delimiter,
+    encoding), ``from_json``/``from_jsonl`` (encoding), ``from_excel`` (sheet,
+    header_row, limit), ``from_markdown`` (table, coerce, encoding) and
+    ``from_parquet`` (none).
+    """
+
+    delimiter: str
+    encoding: str
+    table: int
+    header_row: int
+    limit: int
+    coerce: bool
+    sheet: str | int

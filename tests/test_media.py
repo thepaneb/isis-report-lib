@@ -181,3 +181,27 @@ def test_image_section_exports_as_note() -> None:
     )
     assert "# table: Logo" in text
     assert "ACME logo" in text
+
+
+def test_watermark_builder():
+    from isis_report_lib import Watermark
+
+    watermark = Watermark("DRAFT").with_opacity(0.1).with_color("#ff0000").with_angle(-30).with_size(80)
+    assert watermark.to_dict() == {"text": "DRAFT", "opacity": 0.1, "color": "#ff0000", "angle": -30, "size": 80}
+    assert Watermark("X").to_dict() == {"text": "X"}
+
+
+def test_media_helpers():
+    import base64
+
+    from isis_report_lib import Media
+
+    raw = b"\x89PNG\r\n\x1a\n" + b"0" * 8
+    uri = Media.image(raw)
+    assert uri.startswith("data:image/png;base64,")
+    assert base64.b64decode(uri.split(",", 1)[1]) == raw
+    assert Media.watermark("CONFIDENCIAL", opacity=0.2) == {"text": "CONFIDENCIAL", "opacity": 0.2}
+    with pytest.raises(ValueError, match="mime type"):
+        Media.image(raw, mime_type="image/svg+xml")
+    with pytest.raises(ValueError, match="non-empty bytes"):
+        Media.image(b"")
