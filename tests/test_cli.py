@@ -686,3 +686,27 @@ def test_cmd_serve_bind_error_and_stop(monkeypatch, capsys):
     monkeypatch.setattr(cli, "_make_preview_server", lambda *arguments: Server())
     assert cli._cmd_serve(args) == 0
     assert "stopped" in capsys.readouterr().out
+
+
+def test_cmd_serve_render_error(monkeypatch, tmp_path):
+    from isis_report_lib import cli
+
+    captured = {}
+
+    class Server:
+        server_address = ("127.0.0.1", 9999)
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            pass
+
+    def factory(host, port, render):
+        captured["render"] = render
+        return Server()
+
+    monkeypatch.setattr(cli, "_make_preview_server", factory)
+    args = cli.build_parser().parse_args(["serve", str(tmp_path / "missing.toon")])
+    assert cli._cmd_serve(args) == 0
+    assert b"isis-report: error:" in captured["render"]()
