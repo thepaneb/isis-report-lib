@@ -217,3 +217,12 @@ def test_pdf_profile_all_setters():
         "landscape": False,
         "margin": {"top": "1in"},
     }
+
+
+def test_builder_remaining_methods():
+    from isis_report_lib import PdfEncryption, PdfMetadata
+
+    encryption = PdfEncryption().with_user_password("u").with_owner_password("o")
+    assert encryption.to_dict() == {"user_password": "u", "owner_password": "o"}
+    metadata = PdfMetadata().with_author("ACME").with_subject("S").with_keywords("a,b").with_creator("tool")
+    assert metadata.to_dict() == {"author": "ACME", "subject": "S", "keywords": "a,b", "creator": "tool"}
