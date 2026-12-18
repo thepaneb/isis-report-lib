@@ -334,8 +334,9 @@ fronts.
   `pdf_options` dict (`to_dict()`), alongside the TypedDicts.
 - **`from_rows(rows, columns)`** - **done (2026-12-17)**: sequences with column
   names or dicts, short rows filled with `None`, wider rows rejected.
-- **`ReadOptions`, `Media`/`Watermark` types** - reader options and media are
-  plain dicts.
+- **`ReadOptions`, `Media`/`Watermark` types** - **done (2026-12-18)**:
+  `ReadOptions` TypedDict plus `Watermark`/`Media` builders (`to_dict()`), while
+  the builders still accept plain dicts.
 - **`generate_many_with`** - **done (2026-12-18)**: `(payload, pdf_options)`
   pairs in a batch (`agenerate_many_with` too).
 - **PDF/A-1 fail-closed with an actionable error** - **done (2026-12-18)**:

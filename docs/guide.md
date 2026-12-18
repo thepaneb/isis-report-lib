@@ -119,6 +119,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - To preview while editing: `isis-report serve payload.toon --open` starts a local server (127.0.0.1) that re-renders the HTML on every reload.
 - Custom masks: `register_mask("stars", lambda value, field: "★" * int(value))` (or an `isis_report_lib.masks` entry point); `available_masks()` lists them.
 - Themes (brand kits): `meta.theme: "forest"` (or `mono`, `sunset`, `default`) or an object `{brand_color, strips, header_contrast, font}`; `meta.accent_color` still wins over the brand color.
+- Watermark and media: `Watermark("DRAFT").with_opacity(0.1).to_dict()` and `Media.image(png_bytes)` (a data URI, validated on use).
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
 - Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`.
 - Group header/footer fields render by name (a missing key no longer drops another field); `hide_if_missing: true` omits that field when the record has no such key.

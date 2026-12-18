@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
+from dataclasses import dataclass, replace
 from typing import Any
 
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -99,3 +100,60 @@ def normalize_watermark(value: Any) -> dict[str, Any] | None:
         "angle": _number(value.get("angle", -30), "meta.watermark.angle", minimum=-90.0, maximum=90.0),
         "size": int(_number(value.get("size", 80), "meta.watermark.size", minimum=12.0, maximum=200.0)),
     }
+
+
+@dataclass(frozen=True)
+class Watermark:
+    """A page watermark: text plus optional presentation.
+
+    Chain the ``with_*`` methods and pass ``to_dict()`` as ``meta.watermark``::
+
+        meta["watermark"] = Watermark("DRAFT").with_opacity(0.1).to_dict()
+    """
+
+    text: str
+    opacity: float | None = None
+    color: str | None = None
+    angle: float | None = None
+    size: int | None = None
+
+    def with_opacity(self, value: float) -> Watermark:
+        return replace(self, opacity=value)
+
+    def with_color(self, value: str) -> Watermark:
+        return replace(self, color=value)
+
+    def with_angle(self, value: float) -> Watermark:
+        return replace(self, angle=value)
+
+    def with_size(self, value: int) -> Watermark:
+        return replace(self, size=value)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Plain ``meta.watermark`` mapping (unset options omitted)."""
+        values = {
+            "text": self.text,
+            "opacity": self.opacity,
+            "color": self.color,
+            "angle": self.angle,
+            "size": self.size,
+        }
+        return {key: value for key, value in values.items() if value is not None}
+
+
+class Media:
+    """Builders for payload media (still validated when the report is prepared)."""
+
+    @staticmethod
+    def image(data: bytes, mime_type: str = "image/png") -> str:
+        """Encode image bytes as a data URI (PNG/JPEG/WebP/GIF)."""
+        if mime_type not in ("image/png", "image/jpeg", "image/webp", "image/gif"):
+            raise ValueError(f"Invalid media mime type: {mime_type!r}")
+        if not isinstance(data, (bytes, bytearray)) or not data:
+            raise ValueError("Invalid media data (must be non-empty bytes)")
+        return f"data:{mime_type};base64,{base64.b64encode(bytes(data)).decode('ascii')}"
+
+    @staticmethod
+    def watermark(text: str, **options: Any) -> dict[str, Any]:
+        """Shorthand for ``Watermark(text, **options).to_dict()``."""
+        return Watermark(text, **options).to_dict()
