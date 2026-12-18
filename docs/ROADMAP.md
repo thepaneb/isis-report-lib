@@ -296,8 +296,13 @@ one mixes new fronts with carried-over leftovers.
   palette, 0.3.0 writes date/datetime cells and native data bars, and 0.4.0
   adds explicit column widths and column spanners. Charts, validations, Excel
   tables, total formulas and `meta.style` still fall back.
-- **HTML peak memory** at 1M rows (streaming was deprioritized without a
-  template refactor).
+- **HTML peak memory** at 1M rows - **investigated (2026-12-18)**:
+  post-hoc minification removes 58% of the output (indentation between block
+  tags) but *raises* the peak (tokenizing millions of cells costs more than the
+  smaller final string saves: 269 MiB vs 105 MiB at 100k), and the 1M run under
+  tracemalloc effectively hung. The remaining path is template-level
+  whitespace control (Jinja trim markers or reindented templates), which
+  touches every template; streaming was already deprioritized.
 
 **Quality and security**
 - **Free-threaded CI job** - **done (2026-12-17)**: an advisory
