@@ -316,9 +316,9 @@ fronts.
   `normalize_limits` and `check_quotas` are public; `validate_payload_shape`
   is covered by `payload_schema()` plus `prepare_report`, and there are no
   `Limits`/`Payload`/`Meta` wrapper types.
-- **Fluent option builders** - `PdfProfile`, `PdfPermissions`, `PdfEncryption`
-  and `PdfMetadata` have chained methods in Rust; Python takes dicts (plus
-  TypedDicts).
+- **Fluent option builders** - **done (2026-12-17)**: `PdfProfile`,
+  `PdfPermissions`, `PdfEncryption` and `PdfMetadata` chain into the plain
+  `pdf_options` dict (`to_dict()`), alongside the TypedDicts.
 - **`from_rows(rows, columns)`** - **done (2026-12-17)**: sequences with column
   names or dicts, short rows filled with `None`, wider rows rejected.
 - **`ReadOptions`, `Media`/`Watermark` types** - reader options and media are

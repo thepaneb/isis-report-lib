@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Fluent PDF option builders: `PdfProfile`, `PdfPermissions`, `PdfEncryption` and `PdfMetadata` chain into the plain `pdf_options` dict (`to_dict()`).
 - Docs: JasperReports migration guide in English and PT-BR (concept mapping, a worked example, what changes and what does not map).
 - Public quota helpers: `normalize_limits(limits)` validates a limits mapping and `check_quotas(payload, limits=None)` enforces the operator cap (payload `meta.limits` may only tighten it) before rendering, raising `QuotaExceededError`.
 - `from_rows(rows, columns=None)` builds a payload from sequences (with column names) or dicts, filling short rows with `None` and rejecting rows wider than the columns

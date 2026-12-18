@@ -842,6 +842,202 @@ Keyword options accepted by `pdf_options` (see `get_pdf_from_html`).
 Every key is optional; unsupported or conflicting combinations raise
 `ValueError` (`PdfOptionError`).
 
+## PDF option builders
+
+### `PdfProfile`
+
+```python
+class PdfProfile() -> 'None'
+```
+
+Fluent builder for `pdf_options`.
+
+#### `with_pdf_a`
+
+```python
+def with_pdf_a(self, profile: 'str') -> 'PdfProfile'
+```
+
+PDF/A conformance (1a, 1b, 2a, 2b, 2u, 3a, 3b, 3u, 4, 4e or 4f).
+
+#### `with_pdf_ua`
+
+```python
+def with_pdf_ua(self, version: 'int' = 1) -> 'PdfProfile'
+```
+
+PDF/UA version (1 or 2); PDF/UA-2 needs PDF 2.0 (PDF/A-4 or none).
+
+#### `with_page_size`
+
+```python
+def with_page_size(self, size: 'str' = 'A4', landscape: 'bool' = False, margin: 'Any' = None) -> 'PdfProfile'
+```
+
+#### `with_attachments`
+
+```python
+def with_attachments(self, attachments: 'list[dict[str, Any]]') -> 'PdfProfile'
+```
+
+#### `with_encryption`
+
+```python
+def with_encryption(self, encryption: 'PdfEncryption | dict[str, Any]') -> 'PdfProfile'
+```
+
+#### `with_metadata`
+
+```python
+def with_metadata(self, metadata: 'PdfMetadata | dict[str, str]') -> 'PdfProfile'
+```
+
+#### `with_timeout`
+
+```python
+def with_timeout(self, milliseconds: 'float') -> 'PdfProfile'
+```
+
+#### `with_backend`
+
+```python
+def with_backend(self, backend: 'str') -> 'PdfProfile'
+```
+
+#### `with_option`
+
+```python
+def with_option(self, key: 'str', value: 'Any') -> 'PdfProfile'
+```
+
+Escape hatch for any other `pdf_options` key.
+
+#### `to_dict`
+
+```python
+def to_dict(self) -> 'dict[str, Any]'
+```
+
+Plain `pdf_options` mapping (nested builders resolved).
+
+### `PdfPermissions`
+
+```python
+class PdfPermissions() -> 'None'
+```
+
+Fluent set of PDF permissions (everything is allowed unless denied).
+
+#### `allow`
+
+```python
+def allow(self, name: 'str') -> 'PdfPermissions'
+```
+
+Allow a permission (print, copy, modify, annotate, ...).
+
+#### `deny`
+
+```python
+def deny(self, name: 'str') -> 'PdfPermissions'
+```
+
+Deny a permission (print, copy, modify, annotate, ...).
+
+#### `to_dict`
+
+```python
+def to_dict(self) -> 'dict[str, bool]'
+```
+
+Plain permission mapping for the `encryption` option.
+
+### `PdfEncryption`
+
+```python
+class PdfEncryption(user_password: 'str' = '', owner_password: 'str | None' = None) -> 'None'
+```
+
+Fluent AES-256 encryption spec (user/owner passwords and permissions).
+
+#### `with_user_password`
+
+```python
+def with_user_password(self, password: 'str') -> 'PdfEncryption'
+```
+
+#### `with_owner_password`
+
+```python
+def with_owner_password(self, password: 'str') -> 'PdfEncryption'
+```
+
+#### `with_permissions`
+
+```python
+def with_permissions(self, permissions: 'PdfPermissions | dict[str, bool]') -> 'PdfEncryption'
+```
+
+#### `to_dict`
+
+```python
+def to_dict(self) -> 'dict[str, Any]'
+```
+
+Plain `encryption` mapping.
+
+### `PdfMetadata`
+
+```python
+class PdfMetadata() -> 'None'
+```
+
+Fluent PDF Info metadata overrides.
+
+#### `with_title`
+
+```python
+def with_title(self, value: 'str') -> 'PdfMetadata'
+```
+
+#### `with_author`
+
+```python
+def with_author(self, value: 'str') -> 'PdfMetadata'
+```
+
+#### `with_subject`
+
+```python
+def with_subject(self, value: 'str') -> 'PdfMetadata'
+```
+
+#### `with_keywords`
+
+```python
+def with_keywords(self, value: 'str') -> 'PdfMetadata'
+```
+
+#### `with_language`
+
+```python
+def with_language(self, value: 'str') -> 'PdfMetadata'
+```
+
+#### `with_creator`
+
+```python
+def with_creator(self, value: 'str') -> 'PdfMetadata'
+```
+
+#### `to_dict`
+
+```python
+def to_dict(self) -> 'dict[str, str]'
+```
+
+Plain `metadata` mapping.
+
 ## Rendering options
 
 ### `RenderOptions`
