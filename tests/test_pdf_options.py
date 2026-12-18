@@ -196,3 +196,24 @@ def test_pdf_profile_dicts_and_escape_hatch():
         "permissions": {"print": True},
     }
     assert PdfPermissions().allow("print").deny("copy").to_dict() == {"print": True, "copy": False}
+
+
+def test_pdf_profile_all_setters():
+    from isis_report_lib import PdfProfile
+
+    options = (
+        PdfProfile()
+        .with_attachments([{"name": "a.txt", "data": b"x"}])
+        .with_timeout(1000)
+        .with_backend("chromium")
+        .with_page_size("Letter", margin={"top": "1in"})
+        .to_dict()
+    )
+    assert options == {
+        "attachments": [{"name": "a.txt", "data": b"x"}],
+        "timeout": 1000,
+        "backend": "chromium",
+        "format": "Letter",
+        "landscape": False,
+        "margin": {"top": "1in"},
+    }
