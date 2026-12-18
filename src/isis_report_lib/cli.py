@@ -126,6 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1, local only).")
     serve.add_argument("-p", "--port", type=int, default=8000, help="Port (default: 8000; 0 picks a free one).")
     serve.add_argument("--open", action="store_true", help="Open the preview in the default browser.")
+    serve.add_argument("--watch", action="store_true", help="Reload the preview when the input or templates change.")
     serve.add_argument("--input-format", choices=["auto", "json", "jsonl", "toon", "csv"], default="auto")
     serve.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
     serve.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes.")
@@ -618,15 +619,20 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     return 0
 
 
-def _make_preview_server(host: str, port: int, render: Any) -> Any:
+def _make_preview_server(host: str, port: int, render: Any, version: Any = None) -> Any:
     """Local preview HTTP server; every GET re-renders the report."""
     import http.server
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 - http.server API
-            body = render()
+            if version is not None and self.path == "/__version":
+                body = str(version()).encode()
+                content_type = "text/plain; charset=utf-8"
+            else:
+                body = render()
+                content_type = "text/html; charset=utf-8"
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -637,11 +643,49 @@ def _make_preview_server(host: str, port: int, render: Any) -> Any:
     return http.server.ThreadingHTTPServer((host, port), Handler)
 
 
+def _version_counter(files: Any) -> Any:
+    """A callable returning a version that grows when a watched file changes."""
+    state: dict[str, Any] = {"version": 0, "mtimes": {}}
+
+    def counter() -> int:
+        for path in files():
+            try:
+                mtime = path.stat().st_mtime
+            except OSError:
+                continue
+            previous = state["mtimes"].get(path)
+            if previous is None:
+                state["mtimes"][path] = mtime
+            elif previous != mtime:
+                state["mtimes"][path] = mtime
+                state["version"] += 1
+        return state["version"]
+
+    return counter
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     import webbrowser
     from html import escape
 
     limits = _limits_from_args(args)
+    version = None
+
+    if args.watch:
+
+        def watched_files() -> list[Path]:
+            files = [args.input]
+            if args.template_dir is not None and args.template_dir.is_dir():
+                files.extend(path for path in args.template_dir.rglob("*") if path.is_file())
+            return files
+
+        version = _version_counter(watched_files)
+        version()  # record the initial state
+
+    reload_script = (
+        "<script>let seen;setInterval(async()=>{const r=await fetch('/__version');const n=await r.text();"
+        "if(seen===undefined)seen=n;else if(n!==seen)location.reload()},1000)</script>"
+    )
 
     def render() -> bytes:
         try:
@@ -649,13 +693,15 @@ def _cmd_serve(args: argparse.Namespace) -> int:
             payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
             payload = _apply_locale(payload, args.locale)
             html = render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits)
+            if args.watch and "</body>" in html:
+                html = html.replace("</body>", reload_script + "</body>", 1)
             return html.encode("utf-8")
         except Exception as error:  # noqa: BLE001 - show the error in the preview instead of crashing
             message = escape(str(error))
             return f"<pre style='color:#b00020;font-family:monospace'>isis-report: error: {message}</pre>".encode()
 
     try:
-        server = _make_preview_server(args.host, args.port, render)
+        server = _make_preview_server(args.host, args.port, render, version)
     except OSError as error:
         print(f"isis-report: error: cannot listen on {args.host}:{args.port}: {error}", file=sys.stderr)
         return 2
