@@ -146,6 +146,9 @@ isis-report render examples/sales_order.toon -o report.html --interactive   # so
 isis-report render examples/sales_order.toon -o report.txt
 isis-report render data.jsonl -o report.html
 isis-report render data.txt --input-format jsonl
+
+# Live HTML preview on localhost (re-renders on every reload)
+isis-report serve examples/sales_order.toon --open
 ```
 
 JSONL accepts one JSON object per line and skips blank lines.

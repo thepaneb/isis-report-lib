@@ -630,3 +630,59 @@ def test_generate_jsonl_output(tmp_path):
     assert main(["generate", str(src), "-o", str(dst)]) == 0
     lines = [json.loads(line) for line in dst.read_text(encoding="utf-8").splitlines()]
     assert any("table" in line for line in lines)
+
+
+def test_serve_preview_server():
+    import http.client
+    import threading
+
+    from isis_report_lib.cli import _make_preview_server
+
+    calls = []
+
+    def render():
+        calls.append(1)
+        return b"<html>preview</html>"
+
+    server = _make_preview_server("127.0.0.1", 0, render)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        connection.request("GET", "/")
+        response = connection.getresponse()
+        assert response.status == 200
+        assert response.read() == b"<html>preview</html>"
+        connection.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+    assert calls
+
+
+def test_cmd_serve_bind_error_and_stop(monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    args = cli.build_parser().parse_args(["serve", "missing.toon"])
+
+    def boom(*arguments, **keywords):
+        raise OSError("address in use")
+
+    monkeypatch.setattr(cli, "_make_preview_server", boom)
+    assert cli._cmd_serve(args) == 2
+    assert "cannot listen" in capsys.readouterr().err
+
+    class Server:
+        server_address = ("127.0.0.1", 9999)
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            pass
+
+    monkeypatch.setattr(cli, "_make_preview_server", lambda *arguments: Server())
+    assert cli._cmd_serve(args) == 0
+    assert "stopped" in capsys.readouterr().out
