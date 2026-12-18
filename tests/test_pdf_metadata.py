@@ -1188,3 +1188,78 @@ def test_pdfua2_wraps_link_inside_li():
     kids = _kids(item_out)
     assert len(kids) == 1
     assert kids[0].get_object()["/S"] == "/LBody"
+
+
+def _pdf_with_resources(entries):
+    from pypdf import PdfWriter
+    from pypdf.generic import DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=100, height=100)
+    resources = DictionaryObject()
+    for key, value in entries.items():
+        resources[NameObject(key)] = value
+    page[NameObject("/Resources")] = resources
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def test_pdfa1_rejects_transparency():
+    from pypdf.generic import DictionaryObject, FloatObject, NameObject
+
+    state = DictionaryObject({NameObject("/ca"): FloatObject(0.5)})
+    pdf = _pdf_with_resources({"/ExtGState": DictionaryObject({NameObject("/GS1"): state})})
+    with pytest.raises(ValueError, match="PDF/A-1 does not allow transparency"):
+        apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b")
+
+
+def test_pdfa1_rejects_soft_mask_and_blend_mode():
+    from pypdf.generic import DictionaryObject, NameObject
+
+    soft = DictionaryObject({NameObject("/SMask"): DictionaryObject()})
+    pdf = _pdf_with_resources({"/ExtGState": DictionaryObject({NameObject("/GS1"): soft})})
+    with pytest.raises(ValueError, match="soft masks"):
+        apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b")
+    blend = DictionaryObject({NameObject("/BM"): NameObject("/Multiply")})
+    pdf = _pdf_with_resources({"/ExtGState": DictionaryObject({NameObject("/GS1"): blend})})
+    with pytest.raises(ValueError, match="blend modes"):
+        apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b")
+
+
+def test_pdfa1_rejects_transparency_group():
+    from pypdf import PdfWriter
+    from pypdf.generic import DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=10, height=10)
+    page[NameObject("/Group")] = DictionaryObject({NameObject("/S"): NameObject("/Transparency")})
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    with pytest.raises(ValueError, match="transparency groups"):
+        apply_pdf_metadata(buffer.getvalue(), pdf_a="1b")
+
+
+def test_pdfa1_rejects_jpeg2000_and_soft_masked_images():
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+    image = DecodedStreamObject()
+    image.set_data(b"\x00\x00")
+    image.update({NameObject("/Subtype"): NameObject("/Image"), NameObject("/Filter"): NameObject("/JPXDecode")})
+    pdf = _pdf_with_resources({"/XObject": DictionaryObject({NameObject("/Im1"): image})})
+    with pytest.raises(ValueError, match="JPEG 2000"):
+        apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b")
+    masked = DecodedStreamObject()
+    masked.set_data(b"\x00\x00")
+    masked.update({NameObject("/Subtype"): NameObject("/Image"), NameObject("/SMask"): DictionaryObject()})
+    pdf = _pdf_with_resources({"/XObject": DictionaryObject({NameObject("/Im2"): masked})})
+    with pytest.raises(ValueError, match="soft-masked images"):
+        apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b")
+
+
+def test_pdfa1_accepts_opaque_state():
+    from pypdf.generic import DictionaryObject, FloatObject, NameObject
+
+    state = DictionaryObject({NameObject("/ca"): FloatObject(1.0), NameObject("/BM"): NameObject("/Normal")})
+    pdf = _pdf_with_resources({"/ExtGState": DictionaryObject({NameObject("/GS1"): state})})
+    assert apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b").startswith(b"%PDF-1.4")

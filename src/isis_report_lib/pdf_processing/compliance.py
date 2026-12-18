@@ -589,6 +589,69 @@ def _apply_structure_destinations(writer: Any) -> None:
                 action_dict[NameObject("/D")] = action_converted
 
 
+def _check_pdfa1_restrictions(writer: Any) -> None:
+    """Reject content that PDF/A-1 forbids (transparency, JPEG 2000).
+
+    PDF/A-1 is based on PDF 1.4, which has no transparency and no JPEG 2000
+    images. Failing closed with an actionable message is better than writing a
+    file that a validator rejects.
+    """
+    from pypdf.generic import ArrayObject, DictionaryObject
+
+    from isis_report_lib.errors import PdfError
+
+    def reject(detail: str) -> None:
+        raise PdfError(f"PDF/A-1 does not allow {detail}; use PDF/A-2b or PDF/A-3b instead")
+
+    for page in writer.pages:
+        group = page.get("/Group")
+        if group is not None and _resolve(writer, group).get("/S") == "/Transparency":
+            reject("transparency groups")
+        resources = page.get("/Resources")
+        resources = _resolve(writer, resources) if resources is not None else None
+        if not isinstance(resources, DictionaryObject):
+            continue
+        states = resources.get("/ExtGState")
+        states = _resolve(writer, states) if states is not None else None
+        if isinstance(states, DictionaryObject):
+            for name, entry in states.items():
+                state = _resolve(writer, entry)
+                if not isinstance(state, DictionaryObject):
+                    continue
+                for key in ("/CA", "/ca"):
+                    alpha = state.get(key)
+                    if alpha is not None:
+                        try:
+                            transparent = float(alpha) < 1.0
+                        except (TypeError, ValueError):
+                            transparent = False
+                        if transparent:
+                            reject(f"transparency (ExtGState {name} sets {key} {alpha})")
+                blend = state.get("/BM")
+                if blend is not None and str(blend) not in ("/Normal", "/Compatible"):
+                    reject(f"blend modes (ExtGState {name} uses {blend})")
+                if state.get("/SMask") is not None:
+                    reject(f"soft masks (ExtGState {name})")
+        xobjects = resources.get("/XObject")
+        xobjects = _resolve(writer, xobjects) if xobjects is not None else None
+        if isinstance(xobjects, DictionaryObject):
+            for name, entry in xobjects.items():
+                stream = _resolve(writer, entry)
+                if not isinstance(stream, DictionaryObject):
+                    continue
+                filters = stream.get("/Filter")
+                if isinstance(filters, ArrayObject):
+                    filter_names = [str(item) for item in filters]
+                elif filters is not None:
+                    filter_names = [str(filters)]
+                else:
+                    filter_names = []
+                if "/JPXDecode" in filter_names:
+                    reject(f"JPEG 2000 images (XObject {name})")
+                if stream.get("/SMask") is not None:
+                    reject(f"soft-masked images (XObject {name})")
+
+
 def _prepare_pdf_ua2(writer: Any) -> None:
     """Apply the PDF/UA-2 structure repairs on top of Chromium's tagging."""
     from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, TextStringObject
