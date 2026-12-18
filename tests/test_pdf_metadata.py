@@ -1263,3 +1263,22 @@ def test_pdfa1_accepts_opaque_state():
     state = DictionaryObject({NameObject("/ca"): FloatObject(1.0), NameObject("/BM"): NameObject("/Normal")})
     pdf = _pdf_with_resources({"/ExtGState": DictionaryObject({NameObject("/GS1"): state})})
     assert apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b").startswith(b"%PDF-1.4")
+
+
+def test_pdfa1_filter_array_and_compatible_blend():
+    from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject
+
+    image = DecodedStreamObject()
+    image.set_data(b"\x00\x00")
+    image.update(
+        {
+            NameObject("/Subtype"): NameObject("/Image"),
+            NameObject("/Filter"): ArrayObject([NameObject("/FlateDecode"), NameObject("/JPXDecode")]),
+        }
+    )
+    pdf = _pdf_with_resources({"/XObject": DictionaryObject({NameObject("/Im1"): image})})
+    with pytest.raises(ValueError, match="JPEG 2000"):
+        apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b")
+    state = DictionaryObject({NameObject("/BM"): NameObject("/Compatible"), NameObject("/ca"): FloatObject(1.0)})
+    pdf = _pdf_with_resources({"/ExtGState": DictionaryObject({NameObject("/GS1"): state})})
+    assert apply_pdf_metadata(pdf, {"title": "T"}, pdf_a="1b").startswith(b"%PDF-1.4")
