@@ -10,17 +10,19 @@ class XlsxOptions(TypedDict, total=False):
 
     ``excel_table`` wraps every data table in an Excel table (ListObject with
     its own filter and structured reference); ``totals_formula`` writes live
-    ``SUBTOTAL`` formulas in total rows; ``reproducible`` rewrites the zip with
-    fixed timestamps and document dates for byte-stable output. The first two
-    disable the native fast path.
+    ``SUBTOTAL`` formulas in total rows; ``merge_title`` merges the title and
+    subtitle across the table columns (it forces the random-access writer);
+    ``reproducible`` rewrites the zip with fixed timestamps and document dates
+    for byte-stable output.
     """
 
     excel_table: bool
     totals_formula: bool
+    merge_title: bool
     reproducible: bool
 
 
-_XLSX_OPTION_KEYS = {"excel_table", "totals_formula", "reproducible"}
+_XLSX_OPTION_KEYS = {"excel_table", "totals_formula", "reproducible", "merge_title"}
 
 
 def _make_reproducible(data: bytes) -> bytes:

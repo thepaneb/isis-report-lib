@@ -350,8 +350,8 @@ fronts.
   brand kits (`default`, `mono`, `forest`, `sunset`) or custom tokens
   (`brand_color`, `strips`, `header_contrast`, `font`), applied to HTML/PDF and
   the XLSX header (the logo stays in `meta.logo`).
-- **Opt-in merged cells** in XLSX (forces the random-access writer when
-  requested).
+- **Opt-in merged cells** - **done (2026-12-18)**: `xlsx_options={"merge_title":
+  True}` merges the title/subtitle (it forces the random-access writer).
 - **Regenerate the public gallery** with the newer features.
 
 ### Adoption

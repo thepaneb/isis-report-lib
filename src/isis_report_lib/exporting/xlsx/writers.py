@@ -64,7 +64,7 @@ def write_workbook(
             return
 
     meta = meta or {}
-    if _needs_random_access(tables):
+    if _needs_random_access(tables) or xlsx_options.get("merge_title"):
         _write_random_access(tables, summaries, meta, target, xlsx_options)
     else:
         _write_only(tables, summaries, meta, target, xlsx_options)
@@ -339,9 +339,13 @@ def _write_random_access(
         row_idx = 1
         if meta.get("title"):
             ws.cell(row=row_idx, column=1, value=meta["title"]).font = title_font
+            if options.get("merge_title") and len(table.columns) > 1:
+                ws.merge_cells(start_row=row_idx, start_column=1, end_row=row_idx, end_column=len(table.columns))
             row_idx += 1
         if meta.get("sub_title"):
             ws.cell(row=row_idx, column=1, value=meta["sub_title"])
+            if options.get("merge_title") and len(table.columns) > 1:
+                ws.merge_cells(start_row=row_idx, start_column=1, end_row=row_idx, end_column=len(table.columns))
             row_idx += 1
         header_row = row_idx
         spanner_row = None
@@ -418,6 +422,8 @@ def _write_random_access(
         row_idx = 1
         if meta.get("title"):
             ws.cell(row=row_idx, column=1, value=meta["title"]).font = title_font
+            if options.get("merge_title"):
+                ws.merge_cells(start_row=row_idx, start_column=1, end_row=row_idx, end_column=2)
             row_idx += 1
         ws.cell(row=row_idx, column=1, value=localized_label(meta.get("locale"), "item")).font = header_font
         ws.cell(row=row_idx, column=1).fill = header_fill

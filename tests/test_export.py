@@ -1396,3 +1396,19 @@ def test_native_workbook_localizes_sheet_headers():
     sheets = {sheet["name"]: sheet for sheet in seen["sheets"]}
     assert sheets["Summary"]["header"] == ["Item", "Valor"]
     assert sheets["Notes"]["header"] == ["Tabela", "Ref.", "Nota"]
+
+
+def test_xlsx_merge_title_option():
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {"title": "T", "sub_title": "S"},
+        "layout": {"a": {"label": "A"}, "b": {"label": "B"}},
+        "data": [{"a": 1, "b": 2}],
+    }
+    plain = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert not list(plain.merged_cells.ranges)
+    merged = load_workbook(io.BytesIO(generate_xlsx(payload, xlsx_options={"merge_title": True}))).active
+    ranges = [str(entry) for entry in merged.merged_cells.ranges]
+    assert "A1:B1" in ranges
+    assert "A2:B2" in ranges
