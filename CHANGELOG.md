@@ -7,6 +7,10 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
+## [Unreleased]
+### Added
+- `isis-report serve --watch` reloads the preview automatically when the input file or the templates in `--template-dir` change (mtime polling, no dependencies).
+
 ## [1.6.0] - 2026-12-18
 ### Added
 - Cell tooltips: field `tooltip` (static text) or `tooltip_field` (another field's value) adds a `title` attribute to the HTML cells, escaped like any attribute.

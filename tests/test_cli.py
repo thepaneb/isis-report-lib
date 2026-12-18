@@ -702,7 +702,7 @@ def test_cmd_serve_render_error(monkeypatch, tmp_path):
         def server_close(self):
             pass
 
-    def factory(host, port, render):
+    def factory(host, port, render, version=None):
         captured["render"] = render
         return Server()
 
@@ -710,3 +710,71 @@ def test_cmd_serve_render_error(monkeypatch, tmp_path):
     args = cli.build_parser().parse_args(["serve", str(tmp_path / "missing.toon")])
     assert cli._cmd_serve(args) == 0
     assert b"isis-report: error:" in captured["render"]()
+
+
+def test_serve_version_endpoint():
+    import http.client
+    import threading
+
+    from isis_report_lib.cli import _make_preview_server
+
+    server = _make_preview_server("127.0.0.1", 0, lambda: b"<html>page</html>", lambda: 3)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        connection.request("GET", "/__version")
+        assert connection.getresponse().read() == b"3"
+        connection.request("GET", "/")
+        assert connection.getresponse().read() == b"<html>page</html>"
+        connection.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_version_counter_tracks_changes(tmp_path):
+    import os
+
+    from isis_report_lib.cli import _version_counter
+
+    path = tmp_path / "input.json"
+    path.write_text("{}", encoding="utf-8")
+    counter = _version_counter(lambda: [path])
+    assert counter() == 0
+    assert counter() == 0
+    stat = path.stat()
+    os.utime(path, (stat.st_atime, stat.st_mtime + 5))
+    assert counter() == 1
+    assert counter() == 1
+
+
+def test_cmd_serve_watch_injects_reload(monkeypatch, tmp_path):
+    from isis_report_lib import cli
+
+    captured = {}
+
+    class Server:
+        server_address = ("127.0.0.1", 9999)
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            pass
+
+    def factory(host, port, render, version=None):
+        captured["render"] = render
+        captured["version"] = version
+        return Server()
+
+    monkeypatch.setattr(cli, "_make_preview_server", factory)
+    source = tmp_path / "in.json"
+    source.write_text(json.dumps({"meta": {"title": "T"}, "data": [{"v": 1}]}), encoding="utf-8")
+    args = cli.build_parser().parse_args(["serve", str(source), "--watch"])
+    assert cli._cmd_serve(args) == 0
+    body = captured["render"]()
+    assert b"/__version" in body
+    assert captured["version"]() == 0
