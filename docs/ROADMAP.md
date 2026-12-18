@@ -327,8 +327,8 @@ fronts.
   `pdf_options`).
 - **PDF/A-1 fail-closed with an actionable error** for transparency/JPEG 2000
   (Rust 1.3.0) instead of emitting a file veraPDF rejects.
-- **20-locale formatting matrix** - the Rust matrix grew from 13 to 20; our
-  tests cover 7.
+- **20-locale formatting matrix** - **done (2026-12-17)**: the golden matrix
+  now covers 20 locales for int/float/percent/currency/date.
 
 **New fronts**
 - **i18n of built-in strings** - **done (2026-12-17)**: the `bool` mask and the

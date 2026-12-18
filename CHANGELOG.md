@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Locale matrix expanded to 20 locales (it-IT, nl-NL, pl-PL, tr-TR, ko-KR, zh-TW, fr-CA, es-MX, de-AT, sv-SE, uk-UA, th-TH, fa-IR added), locking the Babel/CLDR output for int/float/percent/currency/date.
 - Fluent PDF option builders: `PdfProfile`, `PdfPermissions`, `PdfEncryption` and `PdfMetadata` chain into the plain `pdf_options` dict (`to_dict()`).
 - Docs: JasperReports migration guide in English and PT-BR (concept mapping, a worked example, what changes and what does not map).
 - Public quota helpers: `normalize_limits(limits)` validates a limits mapping and `check_quotas(payload, limits=None)` enforces the operator cap (payload `meta.limits` may only tighten it) before rendering, raising `QuotaExceededError`.
