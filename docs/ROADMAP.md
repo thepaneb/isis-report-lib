@@ -47,6 +47,9 @@ mask plugins, `serve`, per-payload batches, `Report` context manager, PDF/A-1
 fail-closed, 20-locale matrix, fluent PDF builders, `from_rows`, quota helpers,
 the JasperReports guide) plus the PDF/UA-2 corpus repairs.
 
+**Update (2026-12-18):** 1.6.0 is released with native Excel sparklines, the
+`Watermark`/`Media` builders, `ReadOptions` and cell tooltips.
+
 ### Evolution survey (2026-12-15)
 
 Cross-check of the Rust port (1.1.0), the report-tool ecosystem (WeasyPrint,
