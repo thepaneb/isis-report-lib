@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-18
 ### Added
 - Cell tooltips: field `tooltip` (static text) or `tooltip_field` (another field's value) adds a `title` attribute to the HTML cells, escaped like any attribute.
 - `xlsx_options={"native_sparklines": True}` writes real Excel sparklines (the x14 extension injected into the sheet XML) for `sparkline` columns, with the numbers in hidden helper columns; the openpyxl writer is used.
