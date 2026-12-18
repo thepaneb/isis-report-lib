@@ -119,6 +119,7 @@ from isis_report_lib.signing import (
     verify_pdf,
 )
 from isis_report_lib.text import TextOptions
+from isis_report_lib.themes import THEMES, normalize_theme
 from isis_report_lib.toon import ToonParser, parse_toon
 
 try:
@@ -151,6 +152,8 @@ __all__ = [
     "SignatureError",
     "ToonParser",
     "parse_toon",
+    "THEMES",
+    "normalize_theme",
     "format_value",
     "formatter_for",
     "register_mask",

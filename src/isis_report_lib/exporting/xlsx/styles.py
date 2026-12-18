@@ -193,7 +193,9 @@ def _xlsx_part_styles(meta: dict[str, Any]) -> tuple[Any, Any, Any]:
         italic=header.get("italic", False),
         color=_argb(header.get("color", "FFFFFF")),
     )
-    header_fill = PatternFill("solid", fgColor=_argb(header.get("background", "0A2F46")))
+    header_fill = PatternFill(
+        "solid", fgColor=_argb(header.get("background", (meta.get("theme_tokens") or {}).get("brand_color", "0A2F46")))
+    )
     title_font = Font(
         bold=title.get("bold", True),
         italic=title.get("italic", False),

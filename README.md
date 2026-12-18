@@ -449,7 +449,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `style` (`{header|title|subtitle|summary: {color, background, bold, italic}}` location-based styling in HTML and XLSX), `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
+| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `style` (`{header|title|subtitle|summary: {color, background, bold, italic}}` location-based styling in HTML and XLSX), `theme` (a built-in name such as `mono`/`forest`/`sunset` or a `{brand_color, strips, header_contrast, font}` object), `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 

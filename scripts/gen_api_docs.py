@@ -40,6 +40,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Service", "isis_report_lib.service"),
     ("Report facade", "isis_report_lib.report"),
     ("`.toon` parser", "isis_report_lib.toon"),
+    ("Themes", "isis_report_lib.themes"),
     ("Crosstab", "isis_report_lib.crosstab"),
 )
 
@@ -50,6 +51,7 @@ _ROLE_RE = re.compile(r":(?:func|class|meth|attr|mod|data|exc|obj):`([^`]+)`")
 _CONSTANT_MODULES = {
     "DEFAULT_LIMITS": "isis_report_lib.service",
     "HMAC_MIN_KEY_BYTES": "isis_report_lib.signing",
+    "THEMES": "isis_report_lib.themes",
 }
 
 

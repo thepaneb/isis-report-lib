@@ -119,6 +119,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - Prefere builders? `PdfProfile().with_pdf_a("2b").with_metadata(PdfMetadata().with_title("T")).to_dict()` produz o mesmo dict de `pdf_options` (`PdfPermissions`/`PdfEncryption` encadeiam junto).
 - Para pré-visualizar enquanto edita: `isis-report serve payload.toon --open` sobe um servidor local (127.0.0.1) que re-renderiza o HTML a cada reload.
 - Máscaras próprias: `register_mask("stars", lambda value, field: "★" * int(value))` (ou um entry point `isis_report_lib.masks`); `available_masks()` lista as disponíveis.
+- Tema (brand kit): `meta.theme: "forest"` (ou `mono`, `sunset`, `default`) ou um objeto `{brand_color, strips, header_contrast, font}`; `meta.accent_color` continua tendo prioridade sobre a cor da marca.
 - Campo `spanner: "Grupo"` coloca colunas consecutivas sob um rótulo de cabeçalho compartilhado (cabeçalho multi-nível) em HTML/PDF e XLSX.
 - Campo `width: "12ch"` (ou um número percentual) define a largura da coluna: HTML usa `colgroup`, XLSX mapeia `ch` exatamente e escala `%`.
 - Campos de header/footer de grupo são renderizados por nome (uma chave ausente não descarta outro campo); `hide_if_missing: true` omite o campo quando o registro não tem essa chave.

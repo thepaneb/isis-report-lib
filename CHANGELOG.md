@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Template themes (brand kits): `meta.theme` accepts a built-in name (`default`, `mono`, `forest`, `sunset`) or a `{brand_color, strips, header_contrast, font}` object, applied to the HTML/PDF and the XLSX header; `meta.accent_color` still wins.
 - Plugin registry for masks: `register_mask(name, formatter)` and `available_masks()`, plus `isis_report_lib.masks` entry points (built-in masks cannot be overridden, broken plugins are skipped).
 - `isis-report serve INPUT [--host] [--port] [--open]`: a localhost preview server that re-renders the report HTML on every request (errors shown in the page).
 - `generate_many_with`/`agenerate_many_with`: batch PDF generation where each item is a `(payload, pdf_options)` pair, and `Report` is now a context manager (`close()` drops its cache and later exports raise).
