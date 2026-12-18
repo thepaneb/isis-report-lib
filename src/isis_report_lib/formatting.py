@@ -614,6 +614,73 @@ def match_rule(value: Any, rule: dict[str, Any]) -> bool:
 
 RELATIVE_OPS = ("max", "min", "above_average")
 VALIDATION_TYPES = ("list", "number")
+ROW_RULE_KEYS = CONDITION_OPS + STYLE_KEYS + ("field",)
+
+
+def normalize_row_rules(spec: Any, where: str = "row_rules") -> list[dict[str, Any]]:
+    """Validate row-level rules (``[{field, operator(s), style}]``)."""
+    if spec is None:
+        return []
+    if not isinstance(spec, list):
+        raise ValueError(f"Invalid {where} (must be a list): {spec!r}")
+    rules: list[dict[str, Any]] = []
+    for rule in spec:
+        if not isinstance(rule, dict):
+            raise ValueError(f"Invalid {where} entry (must be an object): {rule!r}")
+        unknown = set(rule) - set(ROW_RULE_KEYS)
+        if unknown:
+            raise ValueError(f"Invalid {where} keys {sorted(unknown)!r}: {rule!r}")
+        field = rule.get("field")
+        if not isinstance(field, str) or not field.strip():
+            raise ValueError(f"Invalid {where} field: {rule!r}")
+        if not any(key in CONDITION_OPS for key in rule):
+            raise ValueError(f"Invalid {where} entry (needs a comparison operator): {rule!r}")
+        style = {key: rule[key] for key in STYLE_KEYS if key in rule}
+        if not style:
+            raise ValueError(f"Invalid {where} entry (needs a style key): {rule!r}")
+        normalized: dict[str, Any] = {"field": field.strip()}
+        normalized.update({key: value for key, value in rule.items() if key in CONDITION_OPS})
+        for key in ("color", "background"):
+            if key in style:
+                red, green, blue = _parse_hex_color(style[key], f"{where}.{key}")
+                style[key] = f"#{red:02x}{green:02x}{blue:02x}"
+        normalized.update(style)
+        rules.append(normalized)
+    return rules
+
+
+def match_row_rule(row: Any, rules: list[dict[str, Any]] | None) -> dict[str, Any]:
+    """Style dict of the first matching row rule ({} when none match)."""
+    for rule in rules or []:
+        if not isinstance(rule, dict):
+            continue
+        field = rule.get("field")
+        condition = {key: value for key, value in rule.items() if key in CONDITION_OPS}
+        value = row.get(field) if isinstance(row, dict) and field in row else None
+        if match_rule(value, condition):
+            return {key: rule[key] for key in STYLE_KEYS if key in rule}
+    return {}
+
+
+def _style_css(style: dict[str, Any]) -> str:
+    """Inline CSS for a style dict (color/background/bold/italic)."""
+    parts = []
+    if style.get("color"):
+        parts.append(f"color:{style['color']}")
+    if style.get("background"):
+        parts.append(f"background:{style['background']}")
+    if style.get("bold"):
+        parts.append("font-weight:bold")
+    if style.get("italic"):
+        parts.append("font-style:italic")
+    return ";".join(parts)
+
+
+def row_style(row: Any, rules: list[dict[str, Any]] | None) -> str:
+    """Inline CSS for the first matching row rule ("" when none match)."""
+    return _style_css(match_row_rule(row, rules))
+
+
 _WIDTH_RE = re.compile(r"^\d+(?:\.\d+)?(?:%|ch|px|em|rem|pt|in|cm|mm)$")
 
 

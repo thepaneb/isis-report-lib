@@ -50,6 +50,7 @@ def _collect(
             ]
             details = item.get("details", {}) or {}
             layouts = frag.get("details", {}) or {}
+            row_rules = frag.get("row_rules", {}) or {}
             for tkey, tlayout in layouts.items():
                 table = details.get(tkey, {})
                 rows = [r for r in table.get("rows", []) if isinstance(r, dict)]
@@ -57,6 +58,8 @@ def _collect(
                     continue
                 columns = _merge_columns([c for c, _ in ctx], tlayout)
                 sheet = table_for(tkey, columns)
+                if row_rules.get(tkey) and not sheet.row_rules:
+                    sheet.row_rules = list(row_rules[tkey])
                 if table.get("empty_text"):
                     sheet.note = table["empty_text"]
                 _attach_notes(sheet, _notes_from_columns(columns))

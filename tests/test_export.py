@@ -1435,3 +1435,26 @@ def test_xlsx_native_sparklines():
     workbook = load_workbook(io.BytesIO(data))
     assert workbook.active["B3"].value is None
     assert workbook.active.column_dimensions["C"].hidden is True
+
+
+def test_row_rules_html_and_xlsx():
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_xlsx, render_html
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {
+            "items": {
+                "$row_rules": [{"field": "status", "equals": "late", "background": "#ffeeee", "bold": True}],
+                "status": {"label": "Status"},
+                "qty": {"label": "Qty", "format_mask": "int"},
+            }
+        },
+        "data": [{"items": [{"status": "ok", "qty": 1}, {"status": "late", "qty": 2}]}],
+    }
+    html = render_html(payload)
+    assert html.count('style="background:#ffeeee;font-weight:bold"') == 1
+    sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).worksheets[0]
+    assert sheet.cell(row=4, column=1).fill.fgColor.rgb.upper() == "FFFFEEEE"
+    assert sheet.cell(row=3, column=1).fill.fgColor.rgb.upper() != "FFFFEEEE"

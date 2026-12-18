@@ -20,6 +20,7 @@ from isis_report_lib.exporting.xlsx.styles import (
     _add_native_chart,
     _add_validation,
     _apply_data_bars,
+    _apply_row_style,
     _argb,
     _explicit_width,
     _sheet_name,
@@ -132,7 +133,7 @@ def _write_only(
     from openpyxl.utils import get_column_letter
     from openpyxl.workbook import Workbook
 
-    from isis_report_lib.formatting import cell_style_dict, localized_label, scale_fill
+    from isis_report_lib.formatting import cell_style_dict, localized_label, match_row_rule, scale_fill
 
     currency_symbol = _currency_symbol(meta)
     wb = Workbook(write_only=True)
@@ -218,8 +219,9 @@ def _write_only(
         ws.append([_write_cell(ws, header, font=header_font, fill=header_fill, alignment=wrap) for header in headers])
         if not table.rows and table.note:
             ws.append([_write_cell(ws, table.note, font=note_font)])
-        for pos, row in enumerate(_iter_rows(table)):
+        for pos, (record, row) in enumerate(zip(table.rows, _iter_rows(table), strict=True)):
             is_total = pos in table.total_rows
+            record_style = match_row_rule(record, table.row_rules)
             cells = []
             series: dict[int, Any] = {}
             for index, (raw, column, value) in enumerate(row):
@@ -227,6 +229,8 @@ def _write_only(
                 if is_total:
                     cell.font = bold
                     cell.border = thin_top
+                if record_style:
+                    _apply_row_style(cell, record_style)
                 style_cell(cell, raw, column)
                 number_format = formats[index]
                 if number_format and isinstance(value, (int, float)):
@@ -353,7 +357,7 @@ def _write_random_access(
         sheet.title = _sheet_name(name, used)
         return sheet
 
-    from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, scale_fill
+    from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, match_row_rule, scale_fill
 
     header_font, header_fill, title_font = _xlsx_part_styles(meta)
     bold = Font(bold=True)
@@ -437,6 +441,7 @@ def _write_random_access(
         for pos, record in enumerate(table.rows):
             row_idx += 1
             is_total = pos in table.total_rows
+            record_style = match_row_rule(record, table.row_rules)
             for col, column in enumerate(table.columns, start=1):
                 raw = record.get(column.key)
                 mapped = field_text(raw, column.field)
@@ -446,6 +451,8 @@ def _write_random_access(
                 if is_total:
                     cell.font = bold
                     cell.border = thin_top
+                if record_style:
+                    _apply_row_style(cell, record_style)
                 apply_cell_style(cell, raw, column)
                 number_format = _number_format(column.mask, currency_symbol)
                 if number_format and isinstance(value, (int, float)):

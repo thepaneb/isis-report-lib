@@ -59,6 +59,8 @@ Report parameters (Phase 1 + running balances):
 - ``"$page_break": "before" | "after"`` - force a page break before or after
   each group row of that level (PDF/HTML).
 - ``"$caption": "text"`` on a detail list - caption rendered above its table.
+- ``"$row_rules": [{"field": name, "equals"|..., "background"|"color"|"bold"|"italic"}]``
+  on a detail list - the first matching rule styles the whole row (HTML and XLSX).
 - field ``"running_balance": "<source field>"`` — cumulative sum of the source
   field in row order (new ``balance``-style columns, e.g. bank statements).
 
