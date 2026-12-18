@@ -49,7 +49,7 @@ def _subtotal_formula(column: Column, col_index: int, header_row: int, total_pos
 
 def _native_unsupported(tables: list[Table], options: dict[str, Any]) -> bool:
     """True when an option or field feature is not covered by the native core."""
-    if options.get("excel_table") or options.get("totals_formula") or options.get("merge_title"):
+    if options.get("excel_table") or options.get("totals_formula") or options.get("merge_title") or options.get("native_sparklines"):
         return True
     return any(column.field.get("validation") for table in tables for column in table.columns)
 

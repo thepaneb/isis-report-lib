@@ -13,16 +13,18 @@ class XlsxOptions(TypedDict, total=False):
     ``SUBTOTAL`` formulas in total rows; ``merge_title`` merges the title and
     subtitle across the table columns (it forces the random-access writer);
     ``reproducible`` rewrites the zip with fixed timestamps and document dates
-    for byte-stable output.
+    for byte-stable output; ``native_sparklines`` writes real Excel sparklines
+    (x14 extension) for ``sparkline`` columns.
     """
 
     excel_table: bool
     totals_formula: bool
     merge_title: bool
     reproducible: bool
+    native_sparklines: bool
 
 
-_XLSX_OPTION_KEYS = {"excel_table", "totals_formula", "reproducible", "merge_title"}
+_XLSX_OPTION_KEYS = {"excel_table", "totals_formula", "reproducible", "merge_title", "native_sparklines"}
 
 
 def _make_reproducible(data: bytes) -> bytes:

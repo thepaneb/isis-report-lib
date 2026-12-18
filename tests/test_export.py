@@ -1412,3 +1412,26 @@ def test_xlsx_merge_title_option():
     ranges = [str(entry) for entry in merged.merged_cells.ranges]
     assert "A1:B1" in ranges
     assert "A2:B2" in ranges
+
+
+def test_xlsx_native_sparklines():
+    import zipfile
+
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"v": {"label": "V"}, "trend": {"label": "Trend", "format_mask": "sparkline"}},
+        "data": [{"v": 1, "trend": [1, 3, 2]}, {"v": 2, "trend": [4, 2, 5]}],
+    }
+    plain = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert plain.cell(row=3, column=2).value  # block-art fallback
+    data = generate_xlsx(payload, xlsx_options={"native_sparklines": True})
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        sheet = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert "x14:sparklineGroups" in sheet
+    assert "<xm:sqref>B3</xm:sqref>" in sheet
+    assert "<xm:f>data!C3:E3</xm:f>" in sheet
+    workbook = load_workbook(io.BytesIO(data))
+    assert workbook.active["B3"].value is None
+    assert workbook.active.column_dimensions["C"].hidden is True

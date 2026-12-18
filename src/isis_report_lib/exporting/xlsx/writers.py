@@ -14,6 +14,7 @@ from isis_report_lib.exporting.values import (
 )
 from isis_report_lib.exporting.xlsx import native as _native
 from isis_report_lib.exporting.xlsx.options import _make_reproducible, _normalize_xlsx_options
+from isis_report_lib.exporting.xlsx.sparklines import inject_sparklines
 from isis_report_lib.exporting.xlsx.styles import (
     _add_excel_table,
     _add_native_chart,
@@ -137,6 +138,7 @@ def _write_only(
     wb = Workbook(write_only=True)
     used: set[str] = set()
     table_names: set[str] = set()
+    sparkline_sheets: dict[int, list[dict[str, Any]]] = {}
     header_font, header_fill, title_font = _xlsx_part_styles(meta)
     bold = Font(bold=True)
     note_font = Font(italic=True, color=_argb("6B7280"))
@@ -169,14 +171,33 @@ def _write_only(
         formats = [_number_format(column.mask, currency_symbol) for column in table.columns]
         headers = _unique_headers([_column_label(column) for column in table.columns])
         use_table = bool(options.get("excel_table")) and bool(table.rows) and bool(table.columns)
+        is_native_spark = bool(options.get("native_sparklines"))
+        spark_specs: list[dict[str, Any]] = []
+        if is_native_spark:
+            helper = len(table.columns)
+            for index, column in enumerate(table.columns):
+                if column.mask != "sparkline":
+                    continue
+                length = 0
+                for record in table.rows:
+                    value = record.get(column.key)
+                    if isinstance(value, (list, tuple)):
+                        length = max(length, len(value))
+                if length:
+                    spark_specs.append({"column": index, "first": helper, "length": length})
+                    helper += length
         widths = [len(header) for header in headers]
         for row in _iter_rows(table):
             for index, (_raw, _column, value) in enumerate(row):
                 widths[index] = max(widths[index], len(str(value if value is not None else "")))
         ws = new_sheet(table.key)
+        sheet_index = len(wb.worksheets)
         for index, width in enumerate(widths):
             clamped = min(max(width + 2, 10), 50)
             ws.column_dimensions[get_column_letter(index + 1)].width = _explicit_width(table.columns[index], clamped)
+        for spec in spark_specs:
+            for helper in range(spec["first"], spec["first"] + spec["length"]):
+                ws.column_dimensions[get_column_letter(helper + 1)].hidden = True
         row_idx = 1
         if meta.get("title"):
             row_idx += 1
@@ -200,6 +221,7 @@ def _write_only(
         for pos, row in enumerate(_iter_rows(table)):
             is_total = pos in table.total_rows
             cells = []
+            series: dict[int, Any] = {}
             for index, (raw, column, value) in enumerate(row):
                 cell = _write_cell(ws, value)
                 if is_total:
@@ -213,12 +235,35 @@ def _write_only(
                     formula = _native._subtotal_formula(column, index, header_row, pos)
                     if formula:
                         cell.value = formula
+                if spark_specs and column.mask == "sparkline":
+                    cell.value = None
+                    series[index] = list(raw) if isinstance(raw, (list, tuple)) else []
                 cell.alignment = wrap
                 cells.append(cell)
+            for spec in spark_specs:
+                numbers = series.get(spec["column"], [])
+                for position in range(spec["length"]):
+                    cells.append(_write_cell(ws, numbers[position] if position < len(numbers) else None))
             ws.append(cells)
         _apply_data_bars(ws, header_row, table)
         for index, column in enumerate(table.columns):
             _add_validation(ws, header_row, column, index, len(table.rows))
+        if spark_specs:
+            groups = []
+            for spec in spark_specs:
+                groups.append(
+                    {
+                        "sheet": ws.title,
+                        "kind": "line",
+                        "color": "FF0A2F46",
+                        "target_col": get_column_letter(spec["column"] + 1),
+                        "source_first": get_column_letter(spec["first"] + 1),
+                        "source_last": get_column_letter(spec["first"] + spec["length"]),
+                        "first_row": header_row + 1,
+                        "last_row": header_row + len(table.rows),
+                    }
+                )
+            sparkline_sheets[sheet_index] = groups
         if use_table:
             _add_excel_table(ws, header_row, headers, len(table.rows), _table_name(table.key, table_names))
 
@@ -273,7 +318,12 @@ def _write_only(
         for table_key, ref, text in note_rows:
             ws.append([table_key, ref, text])
 
-    wb.save(stream)
+    if sparkline_sheets:
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        stream.write(inject_sparklines(buffer.getvalue(), sparkline_sheets))
+    else:
+        wb.save(stream)
 
 
 def _write_random_access(
