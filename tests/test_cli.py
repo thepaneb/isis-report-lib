@@ -778,3 +778,19 @@ def test_cmd_serve_watch_injects_reload(monkeypatch, tmp_path):
     body = captured["render"]()
     assert b"/__version" in body
     assert captured["version"]() == 0
+
+
+def test_init_scaffolds_a_project(tmp_path):
+    import json
+
+    from isis_report_lib import render_html
+
+    target = tmp_path / "project"
+    assert main(["init", str(target)]) == 0
+    payload = json.loads((target / "payload.json").read_text(encoding="utf-8"))
+    html = render_html(payload, template_dir=target / "templates", template_name="report.jinja")
+    assert "Sales report" in html
+    assert "Prepared by" in html
+    assert (target / "README.md").exists()
+    assert main(["init", str(target)]) == 2  # refuses to overwrite
+    assert main(["init", str(target), "--force"]) == 0
