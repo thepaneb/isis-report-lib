@@ -1197,3 +1197,33 @@ async def test_agenerate_many_with_options(monkeypatch):
         await agenerate_many_with([payload])
     with pytest.raises(ValueError, match="max_concurrency"):
         await agenerate_many_with([], max_concurrency=0)
+
+
+def test_render_html_tooltips():
+    from isis_report_lib import render_html
+
+    html = render_html(
+        {
+            "meta": {"title": "T"},
+            "layout": {
+                "items": {
+                    "qty": {"label": "Qty", "tooltip": "Units sold"},
+                    "note": {"label": "Note"},
+                    "price": {"label": "Price", "tooltip_field": "note"},
+                }
+            },
+            "data": [{"items": [{"qty": 1, "note": 'say "hi" <b>', "price": 2.0}]}],
+        }
+    )
+    assert 'title="Units sold"' in html
+    assert "title=" in html
+    assert "&#34;hi&#34; &lt;b&gt;" in html
+
+
+def test_tooltip_options_are_validated():
+    from isis_report_lib.layout import build_report
+
+    with pytest.raises(ValueError, match="tooltip"):
+        build_report([{"v": 1}], {"v": {"label": "V", "tooltip": ""}})
+    with pytest.raises(ValueError, match="tooltip_field"):
+        build_report([{"v": 1}], {"v": {"label": "V", "tooltip_field": 1}})

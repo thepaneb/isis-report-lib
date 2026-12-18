@@ -47,7 +47,8 @@ Report parameters (Phase 1 + running balances):
   (``half_even`` default, ``half_up``, ``half_down``, ``up``, ``down``,
   ``ceiling``, ``floor``). Field ``"decimal": true`` makes ``sum``/``avg`` and
   ``running_balance`` accumulate with ``Decimal`` (from ``str(value)``) instead
-  of floats.
+  of floats. Fields ``"tooltip"`` (static text) and ``"tooltip_field"`` (another
+  field's value) add a `title` attribute to the HTML cells.
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —
