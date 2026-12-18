@@ -8,7 +8,7 @@ from typing import Any
 
 from isis_report_lib.pdf_processing.attachments import _normalize_attachments
 from isis_report_lib.pdf_processing.common import _PDF_A4_VALUES, _PDF_A_PROFILES, _PDF_A_VALUES, _pypdf
-from isis_report_lib.pdf_processing.compliance import _add_cid_sets, _prepare_pdf_ua2
+from isis_report_lib.pdf_processing.compliance import _add_cid_sets, _check_pdfa1_restrictions, _prepare_pdf_ua2
 from isis_report_lib.pdf_processing.encryption import _normalize_encryption, _permission_flags
 from isis_report_lib.pdf_processing.metadata import _add_output_intent, _normalize_metadata, _xmp
 
@@ -124,6 +124,8 @@ def apply_pdf_metadata(
         if "/Lang" not in root and "language" not in values:
             root[NameObject("/Lang")] = TextStringObject("en-US")
         _add_output_intent(writer)
+        if part == "1":
+            _check_pdfa1_restrictions(writer)
     if pdf_ua or pdf_ua2 or pdf_a:
         ua_metadata = dict(values)
         ua_metadata.setdefault("title", str(reader.metadata.title) if reader.metadata and reader.metadata.title else "Report")

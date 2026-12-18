@@ -325,8 +325,9 @@ fronts.
   plain dicts.
 - **`generate_many_with`** - per-payload options in a batch (Python shares one
   `pdf_options`).
-- **PDF/A-1 fail-closed with an actionable error** for transparency/JPEG 2000
-  (Rust 1.3.0) instead of emitting a file veraPDF rejects.
+- **PDF/A-1 fail-closed with an actionable error** - **done (2026-12-18)**:
+  transparency (alpha < 1, blend modes, soft masks, transparency groups),
+  soft-masked images and JPEG 2000 are rejected pointing to PDF/A-2b/3b.
 - **20-locale formatting matrix** - **done (2026-12-17)**: the golden matrix
   now covers 20 locales for int/float/percent/currency/date.
 
