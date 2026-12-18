@@ -96,6 +96,7 @@ from isis_report_lib.pdf_metadata import (
     inspect_pdf_security,
     list_pdf_attachments,
 )
+from isis_report_lib.pdf_options import PdfEncryption, PdfMetadata, PdfPermissions, PdfProfile
 from isis_report_lib.rendering import RenderOptions
 from isis_report_lib.report import Report
 from isis_report_lib.service import (
@@ -125,6 +126,10 @@ __all__ = [
     "MetaInfo",
     "ReportPayload",
     "PdfOptions",
+    "PdfProfile",
+    "PdfPermissions",
+    "PdfEncryption",
+    "PdfMetadata",
     "XlsxOptions",
     "CsvOptions",
     "TextOptions",

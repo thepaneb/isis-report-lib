@@ -156,3 +156,43 @@ def test_pdf_log_callbacks_redact_and_strip_query(caplog):
     assert "PDF page error: boom" in text
     assert "PDF request failed (image): https://example.com/a.png" in text
     assert "secret" not in text
+
+
+def test_pdf_profile_builders():
+    from isis_report_lib import PdfEncryption, PdfMetadata, PdfPermissions, PdfProfile
+
+    profile = (
+        PdfProfile()
+        .with_pdf_a("2b")
+        .with_page_size("A4", landscape=True)
+        .with_metadata(PdfMetadata().with_title("Board").with_language("pt-BR"))
+        .with_encryption(PdfEncryption("user", "owner").with_permissions(PdfPermissions().deny("copy")))
+    )
+    assert profile.to_dict() == {
+        "pdf_a": "2b",
+        "format": "A4",
+        "landscape": True,
+        "metadata": {"title": "Board", "language": "pt-BR"},
+        "encryption": {"user_password": "user", "owner_password": "owner", "permissions": {"copy": False}},
+    }
+
+
+def test_pdf_profile_ua_versions():
+    from isis_report_lib import PdfProfile
+
+    assert PdfProfile().with_pdf_ua().to_dict() == {"pdf_ua": True}
+    assert PdfProfile().with_pdf_ua(2).to_dict() == {"pdf_ua2": True}
+    with pytest.raises(ValueError, match="PDF/UA version"):
+        PdfProfile().with_pdf_ua(3)
+
+
+def test_pdf_profile_dicts_and_escape_hatch():
+    from isis_report_lib import PdfEncryption, PdfPermissions, PdfProfile
+
+    options = PdfProfile().with_encryption({"user_password": "u"}).with_option("print_background", False).to_dict()
+    assert options == {"encryption": {"user_password": "u"}, "print_background": False}
+    assert PdfEncryption().with_permissions({"print": True}).to_dict() == {
+        "user_password": "",
+        "permissions": {"print": True},
+    }
+    assert PdfPermissions().allow("print").deny("copy").to_dict() == {"print": True, "copy": False}
