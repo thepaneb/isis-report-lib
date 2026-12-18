@@ -55,12 +55,14 @@ from isis_report_lib.errors import (
 from isis_report_lib.export import collect_tables
 from isis_report_lib.exporting import CsvOptions, XlsxOptions
 from isis_report_lib.formatting import (
+    available_masks,
     cell_style,
     cell_style_dict,
     field_text,
     format_value,
     formatter_for,
     match_rule,
+    register_mask,
     sparkline_text,
 )
 from isis_report_lib.inputs import (
@@ -151,6 +153,8 @@ __all__ = [
     "parse_toon",
     "format_value",
     "formatter_for",
+    "register_mask",
+    "available_masks",
     "field_text",
     "sparkline_text",
     "match_rule",

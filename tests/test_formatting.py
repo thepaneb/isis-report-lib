@@ -452,3 +452,63 @@ def test_localized_label_fallbacks():
     assert localized_label("xx-YY", "yes") == "Yes"  # unknown language
     assert localized_label(None, "value") == "Value"
     assert localized_label("pt-BR", "unknown-key") == "unknown-key"  # unknown key
+
+
+def test_custom_mask_registration(monkeypatch):
+    import isis_report_lib.formatting as formatting
+
+    monkeypatch.setattr(formatting, "_plugins_loaded", True)
+    calls = []
+
+    def stars(value, field):
+        calls.append(field)
+        return "*" * int(value)
+
+    monkeypatch.setitem(formatting._CUSTOM_MASKS, "stars", stars)
+    assert format_value(3, "stars") == "***"
+    assert format_value(2, "stars", field={"label": "S"}) == "**"
+    assert calls[-1] == {"label": "S"}
+    assert "stars" in formatting.available_masks()
+
+
+def test_register_mask_validation(monkeypatch):
+    import isis_report_lib.formatting as formatting
+
+    monkeypatch.setattr(formatting, "_plugins_loaded", True)
+    with pytest.raises(ValueError, match="non-empty string"):
+        formatting.register_mask("", print)
+    with pytest.raises(ValueError, match="built-in mask"):
+        formatting.register_mask("int", print)
+    with pytest.raises(ValueError, match="callable"):
+        formatting.register_mask("custom", "nope")
+
+
+def test_mask_entry_points_are_loaded(monkeypatch):
+    import importlib.metadata
+
+    import isis_report_lib.formatting as formatting
+
+    class Entry:
+        name = "shout"
+
+        def load(self):
+            return lambda value, field: str(value).upper()
+
+    class Broken:
+        name = "broken"
+
+        def load(self):
+            raise ImportError("missing")
+
+    class Clashing:
+        name = "int"
+
+        def load(self):
+            return lambda value, field: "clash"
+
+    monkeypatch.setattr(importlib.metadata, "entry_points", lambda group: [Entry(), Broken(), Clashing()])
+    monkeypatch.setattr(formatting, "_plugins_loaded", False)
+    monkeypatch.setattr(formatting, "_CUSTOM_MASKS", {})
+    assert format_value("hi", "shout") == "HI"
+    masks = formatting.available_masks()
+    assert "shout" in masks and "broken" not in masks and "int" not in masks

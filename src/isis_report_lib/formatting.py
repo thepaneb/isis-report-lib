@@ -66,6 +66,55 @@ def localized_label(locale: str | None, key: str) -> str:
     return labels.get(key, _LABELS["en"].get(key, key))
 
 
+_CUSTOM_MASKS: dict[str, Any] = {}
+_plugins_loaded = False
+
+
+def register_mask(name: str, formatter: Any) -> None:
+    """Register a custom ``format_mask`` (built-in names cannot be overridden).
+
+    ``formatter`` is called as ``formatter(value, field)`` where ``field`` is
+    the layout field dict (or ``None``) and must return the display text.
+    """
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError(f"Invalid mask name (must be a non-empty string): {name!r}")
+    clean = name.strip()
+    if clean in _NAMED_MASKS:
+        raise ValueError(f"Cannot override the built-in mask {clean!r}")
+    if not callable(formatter):
+        raise ValueError(f"Invalid mask formatter (must be callable): {formatter!r}")
+    _CUSTOM_MASKS[clean] = formatter
+
+
+def _load_mask_plugins() -> None:
+    """Load ``isis_report_lib.masks`` entry points once (broken ones are skipped)."""
+    global _plugins_loaded
+    if _plugins_loaded:
+        return
+    _plugins_loaded = True
+    from importlib.metadata import entry_points
+
+    try:
+        entries = entry_points(group="isis_report_lib.masks")
+    except Exception:  # noqa: BLE001 - packaging metadata is optional
+        return
+    for entry in entries:
+        try:
+            formatter = entry.load()
+        except Exception:  # noqa: BLE001, S112 - a broken plugin must not break reports
+            continue
+        try:
+            register_mask(entry.name, formatter)
+        except ValueError:
+            continue
+
+
+def available_masks() -> dict[str, Any]:
+    """Custom masks registered in code or through ``isis_report_lib.masks`` entry points."""
+    _load_mask_plugins()
+    return dict(_CUSTOM_MASKS)
+
+
 @contextlib.contextmanager
 def _rounding_context(spec: str | None):
     """Temporarily set the Decimal rounding used by Babel's quantization."""
@@ -234,6 +283,10 @@ def _format_plain(
     if rounding is not None and rounding not in _ROUNDINGS:
         raise FormattingError(f"Unknown rounding mode: {rounding!r} (expected one of {sorted(_ROUNDINGS)})")
     if format_mask not in _NAMED_MASKS:
+        _load_mask_plugins()
+        custom = _CUSTOM_MASKS.get(format_mask)
+        if custom is not None:
+            return str(custom(value, field if isinstance(field, dict) else None))
         if _is_number_pattern(format_mask):
             try:
                 with _rounding_context(rounding):

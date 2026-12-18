@@ -577,6 +577,25 @@ def formatter_for(meta: dict[str, typing.Any])
 
 Build the `fmt(value, mask)` helper bound to the payload's locale/currency.
 
+### `register_mask`
+
+```python
+def register_mask(name: str, formatter: Any) -> None
+```
+
+Register a custom `format_mask` (built-in names cannot be overridden).
+
+`formatter` is called as `formatter(value, field)` where `field` is
+the layout field dict (or `None`) and must return the display text.
+
+### `available_masks`
+
+```python
+def available_masks() -> dict[str, typing.Any]
+```
+
+Custom masks registered in code or through `isis_report_lib.masks` entry points.
+
 ### `field_text`
 
 ```python
