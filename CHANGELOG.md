@@ -13,6 +13,9 @@ release last.
 - `Watermark` and `Media` builders: `Watermark("DRAFT").with_opacity(0.1).to_dict()` for `meta.watermark` and `Media.image(bytes, mime_type)` for data-URI images (still validated on use).
 - `ReadOptions` TypedDict documenting the shared options of the reader-based input builders.
 
+### Changed
+- Internal: the CIDSet pass walks the page resources (and form XObjects) instead of iterating `PdfWriter._objects`, and the remaining `_add_object` use is isolated in `pdf_processing.common._add_object`.
+
 ## [1.5.0] - 2026-12-18
 ### Added
 - `xlsx_options={"merge_title": True}` merges the title and subtitle across the table columns (it forces the random-access writer and disables the native fast path).

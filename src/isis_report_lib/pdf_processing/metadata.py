@@ -7,7 +7,7 @@ from importlib.resources import files
 from typing import Any
 from xml.sax.saxutils import escape
 
-from isis_report_lib.pdf_processing.common import _PDF_A_PROFILES
+from isis_report_lib.pdf_processing.common import _PDF_A_PROFILES, _add_object
 
 _METADATA_KEYS = {"title", "author", "subject", "keywords", "language", "creator"}
 
@@ -93,7 +93,7 @@ def _add_output_intent(writer: Any) -> None:
     profile = DecodedStreamObject()
     profile.set_data(_srgb_profile())
     profile.update({NameObject("/N"): NumberObject(3), NameObject("/Alternate"): NameObject("/DeviceRGB")})
-    profile_ref = writer._add_object(profile)
+    profile_ref = _add_object(writer, profile)
     intent = DictionaryObject(
         {
             NameObject("/Type"): NameObject("/OutputIntent"),
@@ -103,4 +103,4 @@ def _add_output_intent(writer: Any) -> None:
             NameObject("/DestOutputProfile"): profile_ref,
         }
     )
-    writer.root_object[NameObject("/OutputIntents")] = ArrayObject([writer._add_object(intent)])
+    writer.root_object[NameObject("/OutputIntents")] = ArrayObject([_add_object(writer, intent)])
