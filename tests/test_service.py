@@ -1176,3 +1176,24 @@ def test_normalize_limits_and_check_quotas():
         check_quotas(loosened, limits={"max_rows": 100})
     with pytest_module.raises(ValueError, match="must be an object"):
         check_quotas("nope")
+
+
+async def test_agenerate_many_with_options(monkeypatch):
+    from isis_report_lib import agenerate_many_with
+    from isis_report_lib import pdf as pdf_module
+
+    seen = []
+
+    async def fake_pdf(html, allowed_hosts=None, debug_dir=None, **options):
+        seen.append(options.get("format"))
+        return b"%PDF-fake"
+
+    monkeypatch.setattr(pdf_module, "get_pdf_from_html", fake_pdf)
+    payload = {"meta": {"title": "T"}, "data": [{"v": 1}]}
+    results = await agenerate_many_with([(payload, {"format": "A3"}), (payload, {"format": "Letter"})], max_concurrency=1)
+    assert results == [b"%PDF-fake", b"%PDF-fake"]
+    assert seen == ["A3", "Letter"]
+    with pytest.raises(ValueError, match="pairs"):
+        await agenerate_many_with([payload])
+    with pytest.raises(ValueError, match="max_concurrency"):
+        await agenerate_many_with([], max_concurrency=0)

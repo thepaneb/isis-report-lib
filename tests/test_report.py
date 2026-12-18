@@ -102,3 +102,12 @@ def test_report_repr_and_notebook_display():
     assert report._repr_html_() == report.render_html()
     assert "Order" in report._repr_html_()
     assert "Report(title='Order'" in repr(report)
+
+
+def test_report_context_manager():
+    from isis_report_lib import Report, generate_csv
+
+    with Report(PAYLOAD) as report:
+        assert report.export_csv() == generate_csv(PAYLOAD)
+    with pytest.raises(ValueError, match="closed"):
+        report.export_csv()

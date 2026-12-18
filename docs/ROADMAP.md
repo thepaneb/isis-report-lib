@@ -323,8 +323,8 @@ fronts.
   names or dicts, short rows filled with `None`, wider rows rejected.
 - **`ReadOptions`, `Media`/`Watermark` types** - reader options and media are
   plain dicts.
-- **`generate_many_with`** - per-payload options in a batch (Python shares one
-  `pdf_options`).
+- **`generate_many_with`** - **done (2026-12-18)**: `(payload, pdf_options)`
+  pairs in a batch (`agenerate_many_with` too).
 - **PDF/A-1 fail-closed with an actionable error** - **done (2026-12-18)**:
   transparency (alpha < 1, blend modes, soft masks, transparency groups),
   soft-masked images and JPEG 2000 are rejected pointing to PDF/A-2b/3b.
@@ -340,7 +340,9 @@ fronts.
 - **JasperReports migration guide** - **done (2026-12-17)**:
   `docs/jasper-migration.md` (and the PT-BR mirror) maps JRXML concepts to
   payloads, with a worked example and the gaps.
-- **`Report` as a context manager** and option chaining.
+- **`Report` as a context manager** - **done (2026-12-18)**: `with Report(payload)
+  as report:` and `close()` (later exports raise). Option chaining is covered by
+  the fluent PDF builders.
 - **Template themes** - a brand kit (colors, fonts, logo presets).
 - **Opt-in merged cells** in XLSX (forces the random-access writer when
   requested).

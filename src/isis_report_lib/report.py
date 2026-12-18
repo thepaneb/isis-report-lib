@@ -31,7 +31,7 @@ class Report:
 
         self._payload = _normalize_payload(payload)
         self._limits = limits
-        self._prepared = prepare_report(self._payload, limits=limits)
+        self._prepared: tuple[dict[str, Any], dict[str, Any], dict[str, Any]] | None = prepare_report(self._payload, limits=limits)
 
     @classmethod
     def from_toon(cls, text: str, limits: dict[str, int] | None = None) -> Report:
@@ -40,10 +40,26 @@ class Report:
 
         return cls(parse_toon(text), limits)
 
+    def __enter__(self) -> Report:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Drop the cached preparation (the report cannot be exported afterwards)."""
+        self._prepared = None
+
+    @property
+    def _data(self) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        if self._prepared is None:
+            raise ValueError("Report is closed")
+        return self._prepared
+
     @property
     def meta(self) -> dict[str, Any]:
         """Display metadata of the prepared report (title, locale, printed_at, ...)."""
-        return self._prepared[2]
+        return self._data[2]
 
     def __repr__(self) -> str:
         meta = self.meta
@@ -56,7 +72,7 @@ class Report:
     def _tables(self) -> tuple[list[Any], list[tuple[str, Any, str]]]:
         from isis_report_lib.exporting import collect_tables
 
-        dataset, layout, meta = self._prepared
+        dataset, layout, meta = self._data
         return collect_tables(dataset, layout, meta)
 
     def render_html(
@@ -68,7 +84,7 @@ class Report:
         """Render the intermediate HTML (no browser)."""
         from isis_report_lib.rendering import render_report_html
 
-        dataset, layout, meta = self._prepared
+        dataset, layout, meta = self._data
         name = template_name
         if "sections" in self._payload and template_name == "tabular.jinja":
             name = "sections.jinja"
@@ -79,14 +95,14 @@ class Report:
         from isis_report_lib.exporting import build_workbook
 
         tables, summaries = self._tables()
-        return build_workbook(tables, summaries, self._prepared[2], xlsx_options)
+        return build_workbook(tables, summaries, self._data[2], xlsx_options)
 
     def export_csv(self, delimiter: str = ",", bom: bool = False) -> str:
         """Render the CSV text (optionally with a UTF-8 BOM)."""
         from isis_report_lib.exporting import render_csv
 
         tables, summaries = self._tables()
-        text = render_csv(tables, summaries, self._prepared[2], delimiter=delimiter)
+        text = render_csv(tables, summaries, self._data[2], delimiter=delimiter)
         return "\ufeff" + text if bom else text
 
     def export_markdown(self) -> str:
@@ -94,14 +110,14 @@ class Report:
         from isis_report_lib.exporting import render_markdown
 
         tables, summaries = self._tables()
-        return render_markdown(tables, summaries, self._prepared[2])
+        return render_markdown(tables, summaries, self._data[2])
 
     def export_json(self) -> str:
         """Export the tables and summary as a JSON document."""
         from isis_report_lib.exporting import render_json
 
         tables, summaries = self._tables()
-        return render_json(tables, summaries, self._prepared[2])
+        return render_json(tables, summaries, self._data[2])
 
     def export_text(self, sanitize: bool = True) -> str:
         """Visible-only plain-text export for LLM/RAG ingestion."""
