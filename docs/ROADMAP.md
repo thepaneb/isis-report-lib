@@ -42,6 +42,11 @@ the next evolution points.
 captions, page breaks, column widths, notebook display, from_markdown and
 from_parquet, property tests, automated axe and the free-threaded job).
 
+**Update (2026-12-18):** 1.5.0 is released with the survey-5 items (themes,
+mask plugins, `serve`, per-payload batches, `Report` context manager, PDF/A-1
+fail-closed, 20-locale matrix, fluent PDF builders, `from_rows`, quota helpers,
+the JasperReports guide) plus the PDF/UA-2 corpus repairs.
+
 ### Evolution survey (2026-12-15)
 
 Cross-check of the Rust port (1.1.0), the report-tool ecosystem (WeasyPrint,

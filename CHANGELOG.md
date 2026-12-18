@@ -7,7 +7,7 @@ All notable changes to this project are documented here. Format follows
 draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-18
 ### Added
 - `xlsx_options={"merge_title": True}` merges the title and subtitle across the table columns (it forces the random-access writer and disables the native fast path).
 - Template themes (brand kits): `meta.theme` accepts a built-in name (`default`, `mono`, `forest`, `sunset`) or a `{brand_color, strips, header_contrast, font}` object, applied to the HTML/PDF and the XLSX header; `meta.accent_color` still wins.
