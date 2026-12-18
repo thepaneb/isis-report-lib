@@ -119,6 +119,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - `pdf_options={"reproducible": True}` normaliza os timestamps do PDF/XMP e deriva um `/ID` estável no trailer (defina um `meta.printed_at` fixo; incompatível com criptografia).
 - Prefere builders? `PdfProfile().with_pdf_a("2b").with_metadata(PdfMetadata().with_title("T")).to_dict()` produz o mesmo dict de `pdf_options` (`PdfPermissions`/`PdfEncryption` encadeiam junto).
 - Para pré-visualizar enquanto edita: `isis-report serve payload.toon --open` sobe um servidor local (127.0.0.1) que re-renderiza o HTML a cada reload; adicione `--watch` para a página recarregar sozinha quando o payload ou os templates mudarem.
+- Projeto novo? `isis-report init my-report` cria `payload.json`, `templates/report.jinja` e um `README.md` prontos para rodar.
 - Máscaras próprias: `register_mask("stars", lambda value, field: "★" * int(value))` (ou um entry point `isis_report_lib.masks`); `available_masks()` lista as disponíveis.
 - Tema (brand kit): `meta.theme: "forest"` (ou `mono`, `sunset`, `default`) ou um objeto `{brand_color, strips, header_contrast, font}`; `meta.accent_color` continua tendo prioridade sobre a cor da marca.
 - Marca d'água e mídia: `Watermark("DRAFT").with_opacity(0.1).to_dict()` e `Media.image(png_bytes)` (data URI; validado no uso).

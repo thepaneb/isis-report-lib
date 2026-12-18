@@ -118,6 +118,9 @@ pdf = await agenerate_pdf_from_toon(toon_text)
 ## CLI
 
 ```bash
+# Scaffold a starter project (payload, template, README)
+isis-report init my-report
+
 # PDF from .toon, .json, .jsonl or .csv (format guessed from extension)
 isis-report generate examples/sales_order.toon -o report.pdf
 isis-report generate payload.json --page-format Letter

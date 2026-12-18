@@ -136,6 +136,11 @@ def build_parser() -> argparse.ArgumentParser:
     _add_quota_args(serve)
     serve.set_defaults(func=_cmd_serve)
 
+    init = sub.add_parser("init", help="Scaffold a starter report project.")
+    init.add_argument("directory", type=Path, nargs="?", default=Path("."), help="Target directory (default: .).")
+    init.add_argument("--force", action="store_true", help="Overwrite existing files.")
+    init.set_defaults(func=_cmd_init)
+
     keygen = sub.add_parser("keygen", help="Generate a signing key.")
     keygen.add_argument("--kind", choices=["hmac", "ed25519"], default="hmac", help="Key kind (default: hmac).")
     keygen.add_argument("-o", "--output", type=Path, required=True, help="Private key/secret output file.")
@@ -715,6 +720,84 @@ def _cmd_serve(args: argparse.Namespace) -> int:
         print("\nstopped")
     finally:
         server.server_close()
+    return 0
+
+
+_INIT_PAYLOAD = """{
+  "meta": {"title": "Sales report", "locale": "pt-BR"},
+  "layout": {
+    "company": {"label": "Company", "format_mask": "str"},
+    "orders": {
+      "order": {"label": "Order", "format_mask": "int"},
+      "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum", "decimal": true},
+      "items": {
+        "product": {"label": "Product"},
+        "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"},
+        "price": {"label": "Price", "format_mask": "currency"}
+      }
+    }
+  },
+  "data": [
+    {
+      "company": "ACME",
+      "orders": [
+        {
+          "order": 1,
+          "total": 150.0,
+          "items": [
+            {"product": "Pen", "qty": 2, "price": 25.0},
+            {"product": "Notebook", "qty": 5, "price": 20.0}
+          ]
+        }
+      ]
+    }
+  ]
+}
+"""
+
+_INIT_TEMPLATE = """{% extends 'tabular.jinja' %}
+{% from 'components.jinja' import signature_block %}
+{% block content %}
+{{ super() }}
+{{ signature_block('Prepared by', role='Analyst', date=meta.printed_at) }}
+{% endblock %}
+"""
+
+_INIT_README = """# My isis-report project
+
+- `payload.json` - an example report payload (meta + layout + data).
+- `templates/report.jinja` - a custom template extending the bundled one.
+
+Generate a PDF:
+
+```bash
+isis-report generate payload.json -o report.pdf \\
+  --template-dir templates --template-name report.jinja
+```
+
+Live preview while editing:
+
+```bash
+isis-report serve payload.json --open --watch
+```
+"""
+
+
+def _cmd_init(args: argparse.Namespace) -> int:
+    target = args.directory
+    files = {
+        target / "payload.json": _INIT_PAYLOAD,
+        target / "templates" / "report.jinja": _INIT_TEMPLATE,
+        target / "README.md": _INIT_README,
+    }
+    existing = [str(path) for path in files if path.exists()]
+    if existing and not args.force:
+        print(f"isis-report: error: already exists (use --force): {', '.join(existing)}", file=sys.stderr)
+        return 2
+    for path, content in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        print(str(path))
     return 0
 
 
