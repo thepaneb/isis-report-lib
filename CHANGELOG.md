@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Plugin registry for masks: `register_mask(name, formatter)` and `available_masks()`, plus `isis_report_lib.masks` entry points (built-in masks cannot be overridden, broken plugins are skipped).
 - `isis-report serve INPUT [--host] [--port] [--open]`: a localhost preview server that re-renders the report HTML on every request (errors shown in the page).
 - `generate_many_with`/`agenerate_many_with`: batch PDF generation where each item is a `(payload, pdf_options)` pair, and `Report` is now a context manager (`close()` drops its cache and later exports raise).
 - PDF/A-1 fails closed: transparency (constant alpha below 1, blend modes, soft masks, transparency groups), soft-masked images and JPEG 2000 images are rejected with an actionable error pointing to PDF/A-2b/3b instead of writing a file a validator rejects

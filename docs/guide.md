@@ -117,6 +117,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `pdf_options={"reproducible": True}` normalizes the PDF/XMP timestamps and derives a stable trailer `/ID` (set a fixed `meta.printed_at`; incompatible with encryption).
 - Prefer builders? `PdfProfile().with_pdf_a("2b").with_metadata(PdfMetadata().with_title("T")).to_dict()` produces the same `pdf_options` dict (`PdfPermissions`/`PdfEncryption` chain into it too).
 - To preview while editing: `isis-report serve payload.toon --open` starts a local server (127.0.0.1) that re-renders the HTML on every reload.
+- Custom masks: `register_mask("stars", lambda value, field: "★" * int(value))` (or an `isis_report_lib.masks` entry point); `available_masks()` lists them.
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
 - Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`.
 - Group header/footer fields render by name (a missing key no longer drops another field); `hide_if_missing: true` omits that field when the record has no such key.
