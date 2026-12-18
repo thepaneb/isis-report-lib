@@ -121,6 +121,20 @@ def build_parser() -> argparse.ArgumentParser:
     sch.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
     sch.set_defaults(func=_cmd_schema)
 
+    serve = sub.add_parser("serve", help="Serve a live HTML preview of a report on localhost.")
+    serve.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
+    serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1, local only).")
+    serve.add_argument("-p", "--port", type=int, default=8000, help="Port (default: 8000; 0 picks a free one).")
+    serve.add_argument("--open", action="store_true", help="Open the preview in the default browser.")
+    serve.add_argument("--input-format", choices=["auto", "json", "jsonl", "toon", "csv"], default="auto")
+    serve.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
+    serve.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes.")
+    serve.add_argument("--delimiter", default=",", help="CSV delimiter for input (default: ',').")
+    serve.add_argument("--template-dir", type=Path, default=None, help="Directory with custom .jinja templates.")
+    serve.add_argument("--template-name", default="tabular.jinja", help="Template file to render (default: tabular.jinja).")
+    _add_quota_args(serve)
+    serve.set_defaults(func=_cmd_serve)
+
     keygen = sub.add_parser("keygen", help="Generate a signing key.")
     keygen.add_argument("--kind", choices=["hmac", "ed25519"], default="hmac", help="Key kind (default: hmac).")
     keygen.add_argument("-o", "--output", type=Path, required=True, help="Private key/secret output file.")
@@ -601,6 +615,60 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
         if info.description:
             details.append(info.description)
         print(f"  - {info.name} ({', '.join(details)})")
+    return 0
+
+
+def _make_preview_server(host: str, port: int, render: Any) -> Any:
+    """Local preview HTTP server; every GET re-renders the report."""
+    import http.server
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 - http.server API
+            body = render()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args: object) -> None:
+            return
+
+    return http.server.ThreadingHTTPServer((host, port), Handler)
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    import webbrowser
+    from html import escape
+
+    limits = _limits_from_args(args)
+
+    def render() -> bytes:
+        try:
+            fmt = _detect_format(args.input, args.input_format)
+            payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
+            payload = _apply_locale(payload, args.locale)
+            html = render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits)
+            return html.encode("utf-8")
+        except Exception as error:  # noqa: BLE001 - show the error in the preview instead of crashing
+            message = escape(str(error))
+            return f"<pre style='color:#b00020;font-family:monospace'>isis-report: error: {message}</pre>".encode()
+
+    try:
+        server = _make_preview_server(args.host, args.port, render)
+    except OSError as error:
+        print(f"isis-report: error: cannot listen on {args.host}:{args.port}: {error}", file=sys.stderr)
+        return 2
+    url = f"http://{args.host}:{server.server_address[1]}/"
+    print(f"serving {args.input} at {url} (Ctrl+C to stop)")
+    if args.open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        server.server_close()
     return 0
 
 
