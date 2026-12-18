@@ -617,3 +617,48 @@ def test_from_rows_errors(args, message):
 
     with pytest.raises(ValueError, match=message):
         from_rows(*args)
+
+
+def test_from_xml():
+    from isis_report_lib.inputs import from_xml
+
+    document = (
+        "<report>"
+        '<row id="1"><name>Pen</name><qty>2</qty><price><v>1.5</v></price></row>'
+        '<row id="2"><name>Book</name><qty>1</qty><price><v>9.0</v></price></row>'
+        "</report>"
+    )
+    payload = from_xml(document.splitlines() and _write_text(document), meta={"title": "T"})
+    assert payload["meta"] == {"title": "T"}
+    assert payload["data"] == [
+        {"@id": 1, "name": "Pen", "qty": 2, "price": 1.5},
+        {"@id": 2, "name": "Book", "qty": 1, "price": 9.0},
+    ]
+    plain = from_xml(_write_text(document), coerce=False)
+    assert plain["data"][0]["qty"] == "2"
+
+
+def _write_text(document):
+    import tempfile
+    from pathlib import Path
+
+    path = Path(tempfile.mkdtemp()) / "data.xml"
+    path.write_text(document, encoding="utf-8")
+    return path
+
+
+def test_from_xml_record_tag_and_errors():
+    import io
+
+    from isis_report_lib import InputError
+    from isis_report_lib.inputs import from_xml
+
+    document = "<report><row><a>1</a></row><other><b>2</b></other></report>"
+    assert from_xml(io.StringIO(document), record_tag="row")["data"] == [{"a": 1}]
+    assert len(from_xml(io.StringIO(document))["data"]) == 2
+    with pytest.raises(InputError, match="DOCTYPE"):
+        from_xml(io.StringIO('<!DOCTYPE x [<!ENTITY a "b">]><x><y>&a;</y></x>'))
+    with pytest.raises(InputError, match="Invalid XML"):
+        from_xml(io.StringIO("<report><row>"))
+    with pytest.raises(InputError, match="XML source"):
+        from_xml(42)
