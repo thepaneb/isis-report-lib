@@ -119,9 +119,12 @@ adapters), but growth left clean-code debts:
 - **Fix the `crosstab` → `export` inversion** - **done (2026-12-15)**:
   `Column`/`Table` moved to `models.py` so the domain does not import an
   adapter.
-- **Reduce private pypdf API use** (`_add_object`, `_objects`,
-  `_open_pdf_reader`) where a public alternative exists, and isolate it where
-  it does not.
+- **Reduce private pypdf API use** - **done (2026-12-18)**:
+  `writer._objects` is gone (the CIDSet pass now walks the page resources and
+  form XObjects through the public API); `writer._add_object` is isolated in
+  `pdf_processing.common._add_object` as the single documented dependency; the
+  reproducible `/ID` still sets `writer._file_identifiers`, which has no public
+  equivalent.
 - **Consolidate local imports**: they avoid cycles but hide the dependency
   graph; keep them only where a real boundary requires it.
 

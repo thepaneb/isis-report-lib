@@ -159,7 +159,7 @@ def repair_untagged_content(writer: Any) -> None:
     """Wrap page content that is neither tagged nor an artifact (PDF/UA-2 8.2.2)."""
     from pypdf.generic import ArrayObject, DecodedStreamObject, NameObject
 
-    from isis_report_lib.pdf_processing.common import _resolve
+    from isis_report_lib.pdf_processing.common import _add_object, _resolve
 
     for page in writer.pages:
         contents = page.get("/Contents")
@@ -172,4 +172,4 @@ def repair_untagged_content(writer: Any) -> None:
             continue
         stream = DecodedStreamObject()
         stream.set_data(marked)
-        page[NameObject("/Contents")] = writer._add_object(stream)
+        page[NameObject("/Contents")] = _add_object(writer, stream)

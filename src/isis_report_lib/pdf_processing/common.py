@@ -50,6 +50,15 @@ def _pypdf():
     return pypdf
 
 
+def _add_object(writer: Any, obj: Any) -> Any:
+    """Add an indirect object and return its reference.
+
+    pypdf has no public equivalent of ``PdfWriter._add_object``; this helper is
+    the single place that depends on it.
+    """
+    return writer._add_object(obj)
+
+
 def _resolve(writer: Any, obj: Any) -> Any:
     """Dereference an indirect object (writers keep the same object identity)."""
     from pypdf.generic import IndirectObject

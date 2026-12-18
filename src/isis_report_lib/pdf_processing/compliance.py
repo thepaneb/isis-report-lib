@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from isis_report_lib.pdf_processing.artifacts import repair_untagged_content
-from isis_report_lib.pdf_processing.common import _MAX_STRUCTURE_DEPTH, _mark, _resolve
+from isis_report_lib.pdf_processing.common import _MAX_STRUCTURE_DEPTH, _add_object, _mark, _resolve
 
 _UA2_NAMESPACE = "http://iso.org/pdf2/ssn"
 
@@ -51,21 +51,46 @@ def _width_cids(widths: Any) -> set[int]:
     return cids
 
 
+def _collect_type0_fonts(writer: Any, resources: Any, fonts: dict[int, Any], depth: int = 0) -> None:
+    """Type0 fonts reachable from a resources dictionary (form XObjects included)."""
+    from pypdf.generic import DictionaryObject, IndirectObject
+
+    if depth > 8:
+        return
+    resources = _resolve(writer, resources) if resources is not None else None
+    if not isinstance(resources, DictionaryObject):
+        return
+    entries = resources.get("/Font")
+    entries = _resolve(writer, entries) if entries is not None else None
+    if isinstance(entries, DictionaryObject):
+        for ref in entries.values():
+            if not isinstance(ref, IndirectObject):
+                continue
+            font = _resolve(writer, ref)
+            if isinstance(font, DictionaryObject) and font.get("/Subtype") == "/Type0":
+                fonts[ref.idnum] = font
+    xobjects = resources.get("/XObject")
+    xobjects = _resolve(writer, xobjects) if xobjects is not None else None
+    if isinstance(xobjects, DictionaryObject):
+        for ref in xobjects.values():
+            xobject = _resolve(writer, ref) if isinstance(ref, IndirectObject) else ref
+            if isinstance(xobject, DictionaryObject) and xobject.get("/Subtype") == "/Form":
+                _collect_type0_fonts(writer, xobject.get("/Resources") or resources, fonts, depth + 1)
+
+
 def _add_cid_sets(writer: Any) -> None:
     """Attach a CIDSet stream to every Type0 font descriptor (PDF/A-1b)."""
     from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, IndirectObject, NameObject
 
     used: dict[int, set[int]] = {}
+    fonts: dict[int, Any] = {}
     for page in writer.pages:
         _scan_stream_cids(writer, page.get_contents(), page.get("/Resources"), used, 0)
+        _collect_type0_fonts(writer, page.get("/Resources"), fonts)
 
     pending: dict[int, set[int]] = {}
     descriptors: dict[int, Any] = {}
-    for index, obj in enumerate(writer._objects, start=1):
-        if not isinstance(obj, DictionaryObject):
-            continue
-        if obj.get("/Type") != "/Font" or obj.get("/Subtype") != "/Type0":
-            continue
+    for index, obj in fonts.items():
         descendants = obj.get("/DescendantFonts")
         descendants = _resolve(writer, descendants) if descendants is not None else None
         if not isinstance(descendants, ArrayObject) or not descendants:
@@ -84,7 +109,7 @@ def _add_cid_sets(writer: Any) -> None:
         stream = DecodedStreamObject()
         stream.set_data(_cid_set_bytes(cids))
         descriptor = _resolve(writer, descriptors[descriptor_id])
-        descriptor[NameObject("/CIDSet")] = writer._add_object(stream)
+        descriptor[NameObject("/CIDSet")] = _add_object(writer, stream)
 
 
 def _scan_stream_cids(writer: Any, contents: Any, resources: Any, used: dict[int, set[int]], depth: int) -> None:
@@ -178,7 +203,7 @@ def _new_struct(writer: Any, kind: str, parent: Any, kid: Any) -> Any:
             NameObject("/K"): kid,
         }
     )
-    return writer._add_object(element)
+    return _add_object(writer, element)
 
 
 def _flatten_non_struct(writer: Any, ref: Any, seen: set, depth: int) -> None:
@@ -673,7 +698,7 @@ def _prepare_pdf_ua2(writer: Any) -> None:
             NameObject("/NS"): TextStringObject(_UA2_NAMESPACE),
         }
     )
-    namespace_ref = writer._add_object(namespace)
+    namespace_ref = _add_object(writer, namespace)
     _resolve(writer, document_element)[NameObject("/NS")] = namespace_ref
     struct_root_dict[NameObject("/Namespaces")] = ArrayObject([namespace_ref])
     _flatten_non_struct(writer, document_element, set(), 0)
