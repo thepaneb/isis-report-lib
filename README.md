@@ -542,6 +542,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `generate_pdf(payload, pdf_options?, allowed_hosts?, limits?, debug_dir?) -> bytes` | sync PDF from dict/`ReportPayload`; `allowed_hosts=[...]` allow-lists outbound http(s) hosts (default denies all network); `limits` is the operator quota cap; `debug_dir` writes the opt-in HTML/PNG/trace dump |
 | `agenerate_pdf(...)` | same, async |
 | `generate_many(payloads, max_concurrency=4, ..., limits?) -> list[bytes]` / `agenerate_many` | concurrent PDFs sharing the pool, results in input order (per-call `allowed_hosts`/`limits` supported) |
+| `generate_many_with(items, max_concurrency=4, ...) -> list[bytes]` / `agenerate_many_with` | concurrent PDFs where `items` are `(payload, pdf_options)` pairs (one option set per report) |
 | `generate_pdf_from_toon(text, ..., limits?, debug_dir?)` / `agenerate_pdf_from_toon` | PDF from `.toon` (same `allowed_hosts`/`limits`/`debug_dir` keywords) |
 | `generate_xlsx(payload, limits?, xlsx_options?) -> bytes` / `agenerate_xlsx` / `..._from_toon` | .xlsx workbook, no browser (needs `.[xlsx]` extra); `xlsx_options={"excel_table": True, "totals_formula": True}` adds Excel tables and live SUBTOTAL total rows |
 | `write_xlsx(payload, stream, limits?)` / `write_csv(payload, stream, ...)` | stream the XLSX/CSV to a file-like object instead of returning bytes/text |
@@ -558,7 +559,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |
 | `inspect_pdf_security(pdf, password?)` | `PdfSecurityInfo`: cipher, encryption version/revision, key length, metadata encryption and permission bits |
 | `TabularReportService(pdf_options?, limits?, debug_dir?)` | pipeline `execute(payload)` (Fetch→Process→HTML→PDF) |
-| `Report(payload, limits?)` | prepared payload with cached shaping: `render_html`, `export_pdf`/`aexport_pdf`, `export_xlsx`, `export_csv`, `export_markdown`, `export_json`, `export_text` |
+| `Report(payload, limits?)` | prepared payload with cached shaping: `render_html`, `export_pdf`/`aexport_pdf`, `export_xlsx`, `export_csv`, `export_markdown`, `export_json`, `export_text`; usable as a context manager (`close()` drops the cache) |
 
 ## Tests
 

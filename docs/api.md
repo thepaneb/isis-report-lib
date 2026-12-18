@@ -55,6 +55,17 @@ Requires the optional `[pdf]` extra (Playwright + Chromium).
 Pages share the browser pool; `max_concurrency` caps simultaneous pages.
 For mixed options per report, use `asyncio.gather` over `agenerate_pdf` directly.
 
+### `agenerate_many_with`
+
+```python
+async def agenerate_many_with(items: list[tuple[dict[str, typing.Any] | isis_report_lib.models.ReportPayload, dict[str, typing.Any] | None]], max_concurrency: int = 4, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> list[bytes]
+```
+
+Generate several PDFs concurrently, each with its own `pdf_options`.
+
+`items` is a list of `(payload, pdf_options)` pairs; results keep the
+input order. Requires the optional `[pdf]` extra (Playwright + Chromium).
+
 ### `generate_many`
 
 ```python
@@ -64,6 +75,14 @@ def generate_many(payloads: list[dict[str, typing.Any] | isis_report_lib.models.
 Generate several PDFs concurrently (sync); results come back in input order.
 
 Requires the optional `[pdf]` extra (Playwright + Chromium).
+
+### `generate_many_with`
+
+```python
+def generate_many_with(items: list[tuple[dict[str, typing.Any] | isis_report_lib.models.ReportPayload, dict[str, typing.Any] | None]], max_concurrency: int = 4, template_dir: str | pathlib.Path | None = None, template_name: str = 'tabular.jinja', allowed_hosts: list[str] | None = None, limits: dict[str, int] | None = None) -> list[bytes]
+```
+
+Generate several PDFs concurrently with per-payload options (sync).
 
 ### `agenerate_pdf_from_toon`
 
@@ -1237,6 +1256,14 @@ Example::
     workbook = report.export_xlsx({"excel_table": True})
 
 `limits` is the operator quota cap; the payload may only tighten it.
+
+#### `close`
+
+```python
+def close(self) -> 'None'
+```
+
+Drop the cached preparation (the report cannot be exported afterwards).
 
 #### `render_html`
 

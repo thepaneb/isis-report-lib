@@ -250,6 +250,46 @@ def generate_many(
     return _run(agenerate_many(payloads, pdf_options, max_concurrency, template_dir, template_name, allowed_hosts, limits))
 
 
+async def agenerate_many_with(
+    items: list[tuple[dict[str, Any] | ReportPayload, dict[str, Any] | None]],
+    max_concurrency: int = 4,
+    template_dir: str | Path | None = None,
+    template_name: str = "tabular.jinja",
+    allowed_hosts: list[str] | None = None,
+    limits: dict[str, int] | None = None,
+) -> list[bytes]:
+    """Generate several PDFs concurrently, each with its own ``pdf_options``.
+
+    ``items`` is a list of ``(payload, pdf_options)`` pairs; results keep the
+    input order. Requires the optional ``[pdf]`` extra (Playwright + Chromium).
+    """
+    if max_concurrency < 1:
+        raise ValueError(f"max_concurrency must be >= 1, got {max_concurrency!r}")
+    for item in items:
+        if not isinstance(item, (tuple, list)) or len(item) != 2:
+            raise ValueError(f"items must be (payload, pdf_options) pairs, got {item!r}")
+    semaphore = asyncio.Semaphore(max_concurrency)
+
+    async def _one(item: tuple[dict[str, Any] | ReportPayload, dict[str, Any] | None]) -> bytes:
+        payload, options = item
+        async with semaphore:
+            return await agenerate_pdf(payload, options, template_dir, template_name, allowed_hosts, limits)
+
+    return list(await asyncio.gather(*[_one(item) for item in items]))
+
+
+def generate_many_with(
+    items: list[tuple[dict[str, Any] | ReportPayload, dict[str, Any] | None]],
+    max_concurrency: int = 4,
+    template_dir: str | Path | None = None,
+    template_name: str = "tabular.jinja",
+    allowed_hosts: list[str] | None = None,
+    limits: dict[str, int] | None = None,
+) -> list[bytes]:
+    """Generate several PDFs concurrently with per-payload options (sync)."""
+    return _run(agenerate_many_with(items, max_concurrency, template_dir, template_name, allowed_hosts, limits))
+
+
 def generate_xlsx(
     payload: dict[str, Any] | ReportPayload,
     limits: dict[str, int] | None = None,

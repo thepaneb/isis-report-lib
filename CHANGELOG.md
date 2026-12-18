@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `generate_many_with`/`agenerate_many_with`: batch PDF generation where each item is a `(payload, pdf_options)` pair, and `Report` is now a context manager (`close()` drops its cache and later exports raise).
 - PDF/A-1 fails closed: transparency (constant alpha below 1, blend modes, soft masks, transparency groups), soft-masked images and JPEG 2000 images are rejected with an actionable error pointing to PDF/A-2b/3b instead of writing a file a validator rejects
 - Locale matrix expanded to 20 locales (it-IT, nl-NL, pl-PL, tr-TR, ko-KR, zh-TW, fr-CA, es-MX, de-AT, sv-SE, uk-UA, th-TH, fa-IR added), locking the Babel/CLDR output for int/float/percent/currency/date.
 - Fluent PDF option builders: `PdfProfile`, `PdfPermissions`, `PdfEncryption` and `PdfMetadata` chain into the plain `pdf_options` dict (`to_dict()`).
