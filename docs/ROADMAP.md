@@ -382,6 +382,41 @@ fronts.
 - **Regenerate the public gallery** - **done (2026-12-18)**: regenerated from
   `examples/board_pack.py`.
 
+### Evolution survey 6 (2026-12-18)
+
+Sixth survey after `1.6.0`, focused on Rust parity, documentation tooling and
+migration packages.
+
+**Rust parity**
+- Surface parity is closed (builders, `from_rows`, `ReadOptions`/`Media`/
+  `Watermark`, quota helpers, PDF/A-1 fail-closed, 20 locales). The Rust port
+  now keeps a parity matrix against the Python test suite, so the remaining
+  differences are representational: `validate_payload_shape` is covered by
+  `payload_schema()` + `prepare_report`, and the `Limits`/`Payload`/`Meta`
+  wrapper types are replaced by `DEFAULT_LIMITS`, validated dicts and the
+  pydantic `MetaInfo`/`ReportPayload`.
+
+**Documentation tooling**
+- Adopt **Diátaxis** for the docs structure (tutorial / how-to / reference /
+  explanation).
+- Add **Vale** (prose lint, Google or Microsoft style as a base),
+  **markdownlint** and **lychee** (link checking) to CI.
+- Optional: `typos`/`cspell` with a bilingual dictionary.
+- No site change: Zensical stays (mdBook, Docusaurus, Quarto, Antora and Read
+  the Docs were considered and not needed).
+
+**Skills, playbooks and toolboxes for migration**
+1. An embedded **agent skill** (`SKILL.md`): how to generate reports, the safe
+   payload contract and the pitfalls, distributed in the wheel, the docs and
+   the repo.
+2. A **migration playbook**: the JasperReports guide plus a step-by-step
+   checklist (inventory, map bands, validate with veraPDF, decommission).
+3. An executable **toolbox**: `init`, `schema`, `serve`, `inspect` and the
+   GitHub Action in one indexed page (JSON + docs) with ready examples.
+4. A **check**: a project validator (payload/template against the schema) on
+   top of `release_preflight.py --self-test`.
+5. **Distribution**: wheel package data, GitHub Release, docs site and GHCR.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
