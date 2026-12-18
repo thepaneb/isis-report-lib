@@ -690,9 +690,10 @@ Options for the XLSX writer.
 
 `excel_table` wraps every data table in an Excel table (ListObject with
 its own filter and structured reference); `totals_formula` writes live
-`SUBTOTAL` formulas in total rows; `reproducible` rewrites the zip with
-fixed timestamps and document dates for byte-stable output. The first two
-disable the native fast path.
+`SUBTOTAL` formulas in total rows; `merge_title` merges the title and
+subtitle across the table columns (it forces the random-access writer);
+`reproducible` rewrites the zip with fixed timestamps and document dates
+for byte-stable output.
 
 ### `CsvOptions`
 
