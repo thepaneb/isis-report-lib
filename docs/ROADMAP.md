@@ -336,8 +336,9 @@ fronts.
   names, CSV markers and CLI messages stay English as stable identifiers.
 - **`isis-report serve`** - local HTML preview for development.
 - **Plugin registry** (entry points) for third-party masks and sections.
-- **JasperReports migration guide** - the recent issues came from that
-  migration.
+- **JasperReports migration guide** - **done (2026-12-17)**:
+  `docs/jasper-migration.md` (and the PT-BR mirror) maps JRXML concepts to
+  payloads, with a worked example and the gaps.
 - **`Report` as a context manager** and option chaining.
 - **Template themes** - a brand kit (colors, fonts, logo presets).
 - **Opt-in merged cells** in XLSX (forces the random-access writer when
