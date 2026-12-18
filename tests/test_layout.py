@@ -549,3 +549,18 @@ def test_decimal_option_is_normalized():
     assert layout["groups"]["header"][0]["decimal"] is True
     with pytest.raises(ValueError, match="decimal"):
         build_report([{"v": 1}], {"v": {"label": "V", "decimal": "yes"}})
+
+
+def test_row_rules_validation():
+    from isis_report_lib.layout import build_report
+
+    data = [{"items": [{"v": 1}]}]
+    fields = {"v": {"label": "V"}}
+    with pytest.raises(ValueError, match="row_rules"):
+        build_report(data, {"items": {**fields, "$row_rules": "nope"}})
+    with pytest.raises(ValueError, match="row_rules"):
+        build_report(data, {"items": {**fields, "$row_rules": [{"field": "v", "equals": 1}]}})
+    with pytest.raises(ValueError, match="row_rules"):
+        build_report(data, {"items": {**fields, "$row_rules": [{"equals": 1, "bold": True}]}})
+    with pytest.raises(ValueError, match="row_rules"):
+        build_report(data, {"items": {**fields, "$row_rules": [{"field": "v", "equals": 1, "background": "red"}]}})

@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Row-level style rules: `$row_rules: [{field, equals, background, ...}]` on a detail list styles the whole matching row in HTML/PDF and XLSX (openpyxl and the native core).
 - `isis-report serve --watch` reloads the preview automatically when the input file or the templates in `--template-dir` change (mtime polling, no dependencies).
 
 ## [1.6.0] - 2026-12-18

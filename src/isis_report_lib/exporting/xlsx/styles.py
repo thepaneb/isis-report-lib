@@ -75,6 +75,20 @@ def _explicit_width(column: Column, computed: float) -> float:
     return computed
 
 
+def _apply_row_style(cell: Any, style: dict[str, Any]) -> None:
+    """Layer a row-level style under the cell (fill and font)."""
+    from openpyxl.styles import Font, PatternFill
+
+    if style.get("background"):
+        cell.fill = PatternFill("solid", fgColor=_argb(style["background"]))
+    if style.get("color") or style.get("bold") or style.get("italic"):
+        cell.font = Font(
+            color=_argb(style["color"]) if style.get("color") else cell.font.color,
+            bold=bool(style.get("bold", cell.font.bold or False)),
+            italic=bool(style.get("italic", cell.font.italic or False)),
+        )
+
+
 def _add_excel_table(ws: Any, header_row: int, headers: list[str], rows: int, name: str) -> None:
     """Wrap the header + data range in an Excel table (ListObject)."""
     import warnings

@@ -19,7 +19,7 @@
 {% macro render_group_footer(rows, layout, zip, fmt, level, cellstyle) %}
     {{render_section("group-footer-%i" % level, rows, layout, zip, fmt, cellstyle)}}
 {% endmacro %}
-{% macro render_detail(rows, footer, layout, zip, fmt, cellstyle, empty_text="", caption="") %}
+{% macro render_detail(rows, footer, layout, zip, fmt, cellstyle, empty_text="", caption="", row_rules=[]) %}
     {% if not rows and not footer and empty_text %}
     <p class="empty-table">{{empty_text}}</p>
     {% else %}
@@ -46,7 +46,7 @@
         </thead>
         <tbody>
             {% for row in rows %}
-                <tr>
+                <tr{% if row_rules %} style="{{ rowstyle(row, row_rules) }}"{% endif %}>
                     {% for field in layout %}
                         <td{% if field.tooltip_field and row[field.tooltip_field] is defined and row[field.tooltip_field] is not none %} title="{{ row[field.tooltip_field] }}"{% elif field.tooltip %} title="{{ field.tooltip }}"{% endif %} style="text-align: {{ text_align(field.alignment) }};{{cellstyle(row[field.name], field)}}"><p>{{fmt(row[field.name], field.format_mask, field=field)}}</p></td>
                     {% endfor %}
@@ -65,10 +65,10 @@
     </table>
     {% endif %}
 {% endmacro %}
-{% macro render_details(details, layouts, zip, fmt, cellstyle, captions={}) %}
+{% macro render_details(details, layouts, zip, fmt, cellstyle, captions={}, row_rules={}) %}
     {% for key, table in details.items() %}
         {% if key in layouts %}
-            {{render_detail(table.rows, table.footer, layouts[key], zip, fmt, cellstyle, table.get('empty_text', ''), captions.get(key, ''))}}
+            {{render_detail(table.rows, table.footer, layouts[key], zip, fmt, cellstyle, table.get('empty_text', ''), captions.get(key, ''), row_rules.get(key, []))}}
         {% endif %}
     {% endfor %}
 {% endmacro %}
@@ -82,7 +82,7 @@
             {{render_group(row.groups, layout.groups, zip, fmt, level + 1, cellstyle)}}
         {% endif %}
         {% if row.details and layout.details %}
-            {{render_details(row.details, layout.details, zip, fmt, cellstyle, layout.get('captions', {}))}}
+            {{render_details(row.details, layout.details, zip, fmt, cellstyle, layout.get('captions', {}), layout.get('row_rules', {}))}}
         {% endif %}
         {% if row.footer and layout.footer %}
             {{render_group_footer(row.footer, layout.footer, zip, fmt, level, cellstyle)}}

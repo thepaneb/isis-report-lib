@@ -38,6 +38,7 @@ class Table:
     note: str = ""
     notes: list[tuple[str, str]] = field(default_factory=list)
     chart: dict[str, Any] | None = None
+    row_rules: list[dict[str, Any]] = field(default_factory=list)
 
 
 class MetaInfo(BaseModel):

@@ -285,6 +285,7 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
 
     details: dict[str, Any] = {}
     captions: dict[str, str] = {}
+    row_rules: dict[str, Any] = {}
     for gkey, sub in group_nodes.items():
         if _has_nested_groups(sub):
             continue
@@ -294,6 +295,10 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
             if not isinstance(caption, str) or not caption.strip():
                 raise ValueError(f"Invalid $caption for {gkey!r} (must be a non-empty string): {caption!r}")
             captions[gkey] = caption.strip()
+        if sub_options.get("row_rules") is not None:
+            from isis_report_lib.formatting import normalize_row_rules
+
+            row_rules[gkey] = normalize_row_rules(sub_options["row_rules"], f"{gkey} row_rules")
         details[gkey] = [format_field(k, sub_fields[k]) for k in _visible_fields(sub_fields, child_rows[gkey])]
         _apply_color_domains(details[gkey], child_rows[gkey])
         _apply_spanner_spans(details[gkey])
@@ -301,6 +306,8 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
     fragment: dict[str, Any] = {"header": header}
     if captions:
         fragment["captions"] = captions
+    if row_rules:
+        fragment["row_rules"] = row_rules
     if page_break is not None:
         fragment["page_break"] = page_break
     if child_layout is not None:

@@ -78,7 +78,7 @@ def _native_workbook(
     date values, empty-table notes, validations, Excel tables and total
     formulas, and for location-based ``meta.style``.
     """
-    from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, scale_fill
+    from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, match_row_rule, scale_fill
 
     if not tables and not summaries:
         return None
@@ -114,6 +114,7 @@ def _native_workbook(
         overrides: list[list[int]] = []
         for row_index, record in enumerate(table.rows):
             is_total = row_index in table.total_rows
+            record_style = match_row_rule(record, table.row_rules)
             row: list[Any] = []
             for col_index, column in enumerate(table.columns):
                 raw = record.get(column.key)
@@ -126,10 +127,10 @@ def _native_workbook(
                     return None
                 style = cell_style_dict(raw, {"cell_rules": column.rules})
                 entry = (
-                    style.get("color"),
-                    style.get("background") or scale_fill(raw, column.field),
-                    bool(style.get("bold", is_total)),
-                    bool(style.get("italic", False)),
+                    style.get("color") or record_style.get("color"),
+                    style.get("background") or scale_fill(raw, column.field) or record_style.get("background"),
+                    bool(style.get("bold", record_style.get("bold", is_total))),
+                    bool(style.get("italic", record_style.get("italic", False))),
                 )
                 if entry != (None, None, is_total, False):
                     index = palette.get(entry)

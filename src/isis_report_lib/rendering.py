@@ -73,7 +73,7 @@ async def arender_report_html(
     """
     from jinja2.sandbox import SecurityError
 
-    from isis_report_lib.formatting import cell_style, formatter_for, part_style
+    from isis_report_lib.formatting import cell_style, formatter_for, part_style, row_style
 
     env = get_jinja_env(template_dir)
     try:
@@ -84,6 +84,7 @@ async def arender_report_html(
             meta=meta,
             fmt=formatter_for(meta),
             cellstyle=cell_style,
+            rowstyle=row_style,
             partstyle=lambda location: part_style(meta.get("style"), location),
             interactive=interactive,
             sanitize=sanitize_html,
@@ -106,7 +107,7 @@ def render_report_html(
     """Synchronous version of the HTML rendering (see :func:`arender_report_html`)."""
     from jinja2.sandbox import SecurityError
 
-    from isis_report_lib.formatting import cell_style, formatter_for, part_style
+    from isis_report_lib.formatting import cell_style, formatter_for, part_style, row_style
 
     env = get_jinja_env(template_dir)
     try:
@@ -117,6 +118,7 @@ def render_report_html(
             meta=meta,
             fmt=formatter_for(meta),
             cellstyle=cell_style,
+            rowstyle=row_style,
             partstyle=lambda location: part_style(meta.get("style"), location),
             interactive=interactive,
             sanitize=sanitize_html,
