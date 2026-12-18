@@ -138,10 +138,14 @@ fronts that are still open or new.
 **Presentation**
 - **Column spanners** - **done (2026-12-15)**: field `spanner` groups consecutive
   columns under one header label (HTML/PDF) and merged header cells in XLSX.
-- **Optional interactive HTML** (sort/filter): the no-JS policy applies to the
-  PDF browser context, not to an HTML page handed to the user.
-- **More chart kinds**: heatmap, radar, waterfall.
-- **Merged cells in XLSX** remain blocked by the write-only path.
+- **Optional interactive HTML** - **done (2026-12-16)**: `render_html(payload,
+  interactive=True)` adds a dependency-free sort/filter script to the HTML
+  output only (the PDF path stays script-free).
+- **More chart kinds** - **done (2026-12-16)**: heatmap, radar and waterfall
+  (plus area/scatter/stacked/gauge earlier).
+- **Merged cells in XLSX** - **done opt-in (2026-12-18)**:
+  `xlsx_options={"merge_title": True}` merges the title/subtitle and forces the
+  random-access writer.
 
 **Output formats**
 - **Markdown** - **done (2026-12-15)**: `generate_markdown` and the CLI
@@ -150,15 +154,19 @@ fronts that are still open or new.
   `write_parquet` (optional pyarrow), with CLI `--format json`/`parquet`.
 
 **Contract and typing**
-- Typed options for CSV, text and the service (PDF/XLSX are done).
+- Typed options for CSV, text and the service - **done**: `CsvOptions`,
+  `TextOptions`, `RenderOptions`, `PdfOptions`, `XlsxOptions` TypedDicts.
 - Extend the exception hierarchy to the PDF-option, input and signing
-  boundaries (payload/quota/formatting/template are done).
+  boundaries - **done**: `PdfOptionError`, `InputError`, `SignatureError`.
 
 **Performance and memory**
-- The two measured ceilings remain: Babel formatting (~50% of HTML/CSV) and
-  HTML streaming (no gain without a template refactor).
-- **A 1M-row benchmark job** (weekly) on top of the 100k CI budgets.
-- **Split `xlsx.py` (692 lines) and `layout.py` (594)** next.
+- The Babel ceiling - **done (2026-12-16)**: the fast formatter is 2.1-2.3x
+  faster and byte-identical across 1082 locales. HTML streaming stays
+  deprioritized (the template refactor showed no gain).
+- **A 1M-row benchmark job** - **done (2026-12-16)**: the weekly
+  `Weekly benchmark` workflow reports timings and peak memory.
+- **Split `xlsx.py` and `layout.py`** - **done (2026-12-16)**: both are packages
+  now (`exporting/xlsx`, `layout`).
 
 **Accessibility**
 - **Audit the generated HTML** - **done (2026-12-15)**: chart SVGs have
@@ -177,12 +185,12 @@ fronts that are still open or new.
   out-of-scope items and accepted risks.
 
 **Documentation**
-- PT-BR still English-only for `api` (generated), ASVS, STANDARDS, ROADMAP and
-  contributing.
+- PT-BR - **done (2026-12-17)**: ASVS and contributing are translated;
+  `api` (generated), STANDARDS and ROADMAP stay English by decision.
 
 **Distribution**
-- Manual: release posts (15/12 and 17/12), Python Weekly and the post
-  registration in `paneb-editorial`.
+- Manual: the release posts, Python Weekly and the post registration in
+  `paneb-editorial`.
 
 ### Evolution survey 3 (2026-12-15)
 
@@ -197,8 +205,9 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 - **Excel input** - **done (2026-12-15)**: `from_excel` reads an `.xlsx`
   workbook (path or file object) with sheet selection, header row, duplicate
   name suffixing and an early row limit (openpyxl is already optional).
-- **JSON CLI errors** - `inspect` has `--json`, but CLI failures only go to
-  stderr as text.
+- **JSON CLI errors** - **done (2026-12-17)**: `isis-report generate --json`
+  prints `{output, format}` (and `{error}` on stderr), and `inspect` has its
+  own `--json`.
 
 **Presentation**
 - **Optional interactive HTML** - **done (2026-12-16)**: `interactive=True`
@@ -206,7 +215,7 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
   output only; the PDF path stays script-free.
 - **Heatmap/radar/waterfall charts** - **done (2026-12-16)**: all three in the
   inline SVG builder (radar also maps to a native Excel radar chart).
-- **Merged cells in XLSX** - blocked by the write-only path.
+- **Merged cells in XLSX** - **done opt-in (2026-12-18)**: `merge_title`.
 
 **Engineering and quality**
 - **Reproducible output** - **done (2026-12-16)**: `xlsx_options=
@@ -236,7 +245,7 @@ TODO/FIXME markers; the largest modules are `xlsx.py` (707), `layout.py` (617),
 - **PT-BR remaining** - **done (2026-12-17)**: ASVS and contributing are
   translated; STANDARDS and ROADMAP stay English as the canonical, frequently
   changing sources, and the API reference is generated in English by design.
-- **Publish 1.3.0** and the manual editorial items.
+- **Publish 1.3.0** - **done**: 1.3.0, 1.4.0 and 1.5.0 are on PyPI; the manual editorial items remain.
 
 **Suggested priority:** `Report` facade, `from_excel`, interactive HTML,
 reproducible output, 1.3.0.
@@ -249,8 +258,7 @@ one mixes new fronts with carried-over leftovers.
 **Integration and ergonomics (new)**
 - **Notebook display** - **done (2026-12-16)**: `Report._repr_html_` renders inline
   in Jupyter (plus a concise `__repr__`).
-- **JSON CLI output** (`--json` for output and errors) - still open from
-  survey 3; only `inspect` has it.
+- **JSON CLI output** - **done (2026-12-17)**: `generate --json` (see above).
 - **Symmetric inputs** - **done (2026-12-17)**: `from_excel`, `from_parquet`
   and `from_markdown` exist alongside the CSV/JSON/TOON/DataFrame/Polars/
   Arrow/DuckDB/DB-API builders.
@@ -265,7 +273,7 @@ one mixes new fronts with carried-over leftovers.
   to a stacked bar chart. `scatter` stays SVG-only (Excel scatter needs numeric
   x values, our labels are categorical) and `waterfall` has no openpyxl chart
   class.
-- **Merged cells in XLSX** - still blocked by the write-only path.
+- **Merged cells in XLSX** - **done opt-in (2026-12-18)**: `merge_title`.
 - **Native Excel sparklines** - openpyxl cannot; it would need xlsxwriter.
 
 **PDF and conformance**
@@ -306,7 +314,7 @@ one mixes new fronts with carried-over leftovers.
 - **PT-BR remaining** - **done (2026-12-17)**: ASVS and contributing are
   translated; STANDARDS and ROADMAP stay English as the canonical, frequently
   changing sources, and the API reference is generated in English by design.
-- **Pending release posts** (1.2.0 and 1.3.0) and **Python Weekly**.
+- **Pending release posts** (1.2.0 to 1.5.0) and **Python Weekly**.
 
 **Suggested priority:** notebook display, JSON CLI + `from_parquet`, a wider
 native core, the free-threaded job, automated axe.
@@ -357,7 +365,8 @@ fronts.
   the XLSX header (the logo stays in `meta.logo`).
 - **Opt-in merged cells** - **done (2026-12-18)**: `xlsx_options={"merge_title":
   True}` merges the title/subtitle (it forces the random-access writer).
-- **Regenerate the public gallery** with the newer features.
+- **Regenerate the public gallery** - **done (2026-12-18)**: regenerated from
+  `examples/board_pack.py`.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
