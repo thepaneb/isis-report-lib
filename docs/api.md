@@ -323,7 +323,7 @@ Render a visible-only, sanitized plain-text export (sync) from `.toon`.
 ### `MetaInfo`
 
 ```python
-class MetaInfo(*, title: str | None = None, sub_title: str | None = None, company: str | None = None, mode: str = 'exact', page: dict[str, Any] | None = None, locale: str | None = None, direction: Literal['ltr', 'rtl'] | None = None, currency: str | None = None, accent_color: str | None = None, logo: str | None = None, watermark: Any = None, printed_at: Any = None, summary_side: Any = None, source_note: Any = None, empty_text: Any = None, limits: Any = None, style: Any = None) -> None
+class MetaInfo(*, title: str | None = None, sub_title: str | None = None, company: str | None = None, mode: str = 'exact', page: dict[str, Any] | None = None, locale: str | None = None, direction: Literal['ltr', 'rtl'] | None = None, currency: str | None = None, accent_color: str | None = None, logo: str | None = None, watermark: Any = None, printed_at: Any = None, summary_side: Any = None, source_note: Any = None, empty_text: Any = None, limits: Any = None, style: Any = None, theme: Any = None) -> None
 ```
 
 Report metadata.
@@ -1373,6 +1373,30 @@ def parse_toon(text: str) -> dict[str, typing.Any]
 ```
 
 Functional shortcut: `ToonParser().parse(text)`.
+
+## Themes
+
+### `THEMES`
+
+**Value:** `{'default': {'brand_color': '#0a2f46', 'strips': '#f2f2f2', 'header_contrast': '#f1f1f1', 'font': 'sans-serif, Arial, Helvetica'}, 'mono': {'brand_color': '#333333', 'strips': '#f5f5f5', 'header_contrast': '#eeeeee', 'font': "Georgia, 'Times New Roman', serif"}, 'forest': {'brand_color': '#1b7a3d', 'strips': '#eef5ef', 'header_contrast': '#e8f0e9', 'font': 'sans-serif, Arial, Helvetica'}, 'sunset': {'brand_color': '#b8860b', 'strips': '#fdf3e3', 'header_contrast': '#f7ead2', 'font': 'sans-serif, Arial, Helvetica'}}`
+
+dict() -> new empty dictionary
+dict(mapping) -> new dictionary initialized from a mapping object's
+    (key, value) pairs
+dict(iterable) -> new dictionary initialized as if via:
+    d = {}
+    for k, v in iterable:
+        d[k] = v
+dict(**kwargs) -> new dictionary initialized with the name=value pairs
+    in the keyword argument list.  For example:  dict(one=1, two=2)
+
+### `normalize_theme`
+
+```python
+def normalize_theme(spec: 'Any') -> 'dict[str, str]'
+```
+
+Resolve `meta.theme` (a built-in name or a token object) to tokens.
 
 ## Crosstab
 

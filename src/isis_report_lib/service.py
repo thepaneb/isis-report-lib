@@ -43,6 +43,12 @@ def with_meta_defaults(meta: dict[str, Any]) -> dict[str, Any]:
         from isis_report_lib.formatting import normalize_part_styles
 
         meta["style"] = normalize_part_styles(meta["style"])
+    if meta.get("theme") is not None:
+        from isis_report_lib.themes import normalize_theme
+
+        tokens = normalize_theme(meta["theme"])
+        if tokens:
+            meta["theme_tokens"] = tokens
     return meta
 
 

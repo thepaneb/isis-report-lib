@@ -346,7 +346,10 @@ fronts.
 - **`Report` as a context manager** - **done (2026-12-18)**: `with Report(payload)
   as report:` and `close()` (later exports raise). Option chaining is covered by
   the fluent PDF builders.
-- **Template themes** - a brand kit (colors, fonts, logo presets).
+- **Template themes** - **done (2026-12-18)**: `meta.theme` with built-in
+  brand kits (`default`, `mono`, `forest`, `sunset`) or custom tokens
+  (`brand_color`, `strips`, `header_contrast`, `font`), applied to HTML/PDF and
+  the XLSX header (the logo stays in `meta.logo`).
 - **Opt-in merged cells** in XLSX (forces the random-access writer when
   requested).
 - **Regenerate the public gallery** with the newer features.
