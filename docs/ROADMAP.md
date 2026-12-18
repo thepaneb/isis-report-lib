@@ -274,7 +274,9 @@ one mixes new fronts with carried-over leftovers.
   x values, our labels are categorical) and `waterfall` has no openpyxl chart
   class.
 - **Merged cells in XLSX** - **done opt-in (2026-12-18)**: `merge_title`.
-- **Native Excel sparklines** - openpyxl cannot; it would need xlsxwriter.
+- **Native Excel sparklines** - **done (2026-12-18)** without xlsxwriter:
+  `xlsx_options={"native_sparklines": True}` writes the numbers to hidden
+  helper columns and injects the x14 sparkline extension into the sheet XML.
 
 **PDF and conformance**
 - **Typed AFRelationship for attachments** - **done (2026-12-17)**:
