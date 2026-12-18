@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `from_xml(source)` reads an XML document into a payload (one record per child of the root element, attributes as `@name` fields). It rejects DOCTYPE/entity declarations before parsing (no entity expansion), caps the input at the default max payload size and coerces values like `from_csv`.
 - Row-level style rules: `$row_rules: [{field, equals, background, ...}]` on a detail list styles the whole matching row in HTML/PDF and XLSX (openpyxl and the native core).
 - `isis-report serve --watch` reloads the preview automatically when the input file or the templates in `--template-dir` change (mtime polling, no dependencies).
 

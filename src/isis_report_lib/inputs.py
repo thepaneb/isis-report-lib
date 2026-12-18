@@ -490,6 +490,62 @@ def from_rows(
     return _with_meta_layout({"data": records}, meta, layout)
 
 
+def from_xml(
+    source: str | Path | Any,
+    meta: dict[str, Any] | None = None,
+    layout: dict[str, Any] | None = None,
+    record_tag: str | None = None,
+    encoding: str = "utf-8",
+    coerce: bool = True,
+) -> dict[str, Any]:
+    """Build a payload from an XML document (path or text file object).
+
+    Each direct child of the root element becomes a record (or only the ones
+    named ``record_tag``): child elements become fields (their full text) and
+    attributes become ``@name`` fields. Documents with a DOCTYPE or entity
+    declarations are rejected, so no entity expansion can happen, and the input
+    is capped at the default max payload size. Values are lightly coerced like
+    :func:`from_csv` unless ``coerce=False``.
+    """
+    import xml.etree.ElementTree as element_tree
+
+    from isis_report_lib.service import DEFAULT_LIMITS
+    from isis_report_lib.toon import ToonParser
+
+    if isinstance(source, (str, Path)):
+        data = Path(source).read_bytes()
+    elif hasattr(source, "read"):
+        data = source.read()
+    else:
+        raise InputError(f"Invalid XML source (expected a path or text file object): {type(source).__name__}")
+    if isinstance(data, str):
+        data = data.encode(encoding)
+    if not isinstance(data, (bytes, bytearray)):
+        raise InputError(f"Invalid XML source (expected text, got {type(data).__name__})")
+    raw = bytes(data)
+    if len(raw) > DEFAULT_LIMITS["max_bytes"]:
+        raise InputError(f"XML input is {len(raw)} bytes, exceeding the {DEFAULT_LIMITS['max_bytes']} byte limit")
+    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
+        raise InputError("XML input with a DOCTYPE or entity declarations is not accepted")
+    try:
+        root = element_tree.fromstring(raw)  # noqa: S314 - DOCTYPE/entity declarations are rejected above
+    except element_tree.ParseError as error:
+        raise InputError(f"Invalid XML: {error}") from error
+    convert = ToonParser._convert_value if coerce else (lambda value: value)
+    records = []
+    for element in root:
+        if not isinstance(element.tag, str) or (record_tag is not None and element.tag != record_tag):
+            continue
+        record: dict[str, Any] = {f"@{name}": convert(value) for name, value in element.attrib.items()}
+        for child in element:
+            if not isinstance(child.tag, str):
+                continue
+            text = "".join(child.itertext()).strip()
+            record[child.tag] = convert(text) if text else None
+        records.append(record)
+    return _with_meta_layout({"data": records}, meta, layout)
+
+
 def from_json(
     source: str | Path | Any,
     meta: dict[str, Any] | None = None,
