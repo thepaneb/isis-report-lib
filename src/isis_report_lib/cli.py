@@ -141,6 +141,11 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--force", action="store_true", help="Overwrite existing files.")
     init.set_defaults(func=_cmd_init)
 
+    validate = sub.add_parser("validate", help="Validate payload and template files of a project.")
+    validate.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: the current directory).")
+    validate.add_argument("--json", action="store_true", help="Print the report as JSON.")
+    validate.set_defaults(func=_cmd_validate)
+
     skill = sub.add_parser("skill", help="Print the bundled agent skill (SKILL.md).")
     skill.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
     skill.set_defaults(func=_cmd_skill)
@@ -815,6 +820,76 @@ def _cmd_skill(args: argparse.Namespace) -> int:
     else:
         print(text, end="" if text.endswith("\n") else "\n")
     return 0
+
+
+_VALIDATE_SUFFIXES = {".json", ".jsonl", ".toon", ".csv", ".jinja"}
+
+
+def _load_any_payload(path: Path) -> dict[str, Any]:
+    """Load a payload from a JSON, JSONL, TOON or CSV file."""
+    from isis_report_lib.inputs import from_csv, from_json, from_jsonl
+    from isis_report_lib.toon import parse_toon
+
+    suffix = path.suffix.lower()
+    if suffix == ".json":
+        return from_json(path)
+    if suffix == ".jsonl":
+        return from_jsonl(path)
+    if suffix == ".toon":
+        return parse_toon(path.read_text(encoding="utf-8"))
+    return from_csv(path)
+
+
+def _validate_file(path: Path) -> str | None:
+    """Validate one payload or template file; return an error message or None."""
+    from isis_report_lib.rendering import get_jinja_env
+    from isis_report_lib.service import prepare_report
+
+    try:
+        if path.suffix.lower() == ".jinja":
+            env = get_jinja_env(path.parent)
+            env.get_template(path.name)
+            for dependency in _template_dependencies(env.parse(path.read_text(encoding="utf-8"))):
+                env.get_template(dependency)
+            return None
+        prepare_report(_load_any_payload(path))
+        return None
+    except Exception as error:  # noqa: BLE001 - report every validation failure
+        return f"{path}: {error}"
+
+
+def _template_dependencies(ast: Any) -> set[str]:
+    """Names of the templates this one extends, includes or imports."""
+    from jinja2 import nodes
+
+    names: set[str] = set()
+    for child in ast.find_all(nodes.Node):
+        target = getattr(child, "template", None)
+        if isinstance(child, (nodes.Extends, nodes.Include, nodes.Import, nodes.FromImport)) and isinstance(target, nodes.Const):
+            names.add(str(target.value))
+    return names
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    roots = args.paths or [Path(".")]
+    files: list[Path] = []
+    for root in roots:
+        if root.is_dir():
+            files.extend(sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in _VALIDATE_SUFFIXES))
+        elif root.is_file():
+            files.append(root)
+        else:
+            print(f"isis-report: error: not found: {root}", file=sys.stderr)
+            return 2
+    problems = [message for path in files if (message := _validate_file(path)) is not None]
+    if args.json:
+        print(json.dumps({"checked": len(files), "problems": problems}, ensure_ascii=False, indent=2))
+    else:
+        for problem in problems:
+            print(f"isis-report: error: {problem}", file=sys.stderr)
+        if not problems:
+            print(f"OK: {len(files)} file(s) validated")
+    return 1 if problems else 0
 
 
 def main(argv: list[str] | None = None) -> int:

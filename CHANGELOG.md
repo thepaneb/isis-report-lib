@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `isis-report validate [PATH ...] [--json]`: validates payload files (JSON, JSONL, TOON, CSV) through the schema and layout build, and Jinja templates (syntax plus every extends/include/import target).
 - JasperReports migration playbook: a ten-step checklist (inventory, ranking, shape mapping, field porting, extras, side-by-side comparison, conformance, automation, decommission) in the EN and PT guides.
 - Executable toolbox: `docs/toolbox.md` (EN/PT) indexes every executable surface (`init`, `generate`, `render`, `schema`, `serve`, `inspect`, `skill`, `keygen`, `sign`, `verify`, the GitHub Action, the Python API and Docker) backed by a machine-readable `docs/toolbox.json`; tests keep the index in sync with the CLI and the pages.
 - Docs tooling in CI: PyMarkdown (`pymarkdown`, with a tuned `.pymarkdown.json`), Vale (prose, with the project style and vocabulary in `.vale/`) and lychee (offline link/fragment check of the Markdown sources).

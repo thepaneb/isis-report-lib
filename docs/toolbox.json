@@ -38,6 +38,12 @@
       "summary": "Inspect a PDF: pages, encryption details and embedded files (extract with --extract)."
     },
     {
+      "id": "validate",
+      "kind": "cli",
+      "command": "isis-report validate my-report",
+      "summary": "Validate payloads against the schema and templates against Jinja (recursively; --json for a report)."
+    },
+    {
       "id": "skill",
       "kind": "cli",
       "command": "isis-report skill -o SKILL.md",

@@ -812,3 +812,21 @@ def test_agent_skill_is_bundled():
     text = agent_skill()
     assert "description:" in text
     assert "PdfProfile" in text or "pdf_options" in text
+
+
+def test_validate_command(tmp_path, capsys):
+    assert main(["init", str(tmp_path / "project")]) == 0
+    capsys.readouterr()
+    assert main(["validate", str(tmp_path / "project")]) == 0
+    assert "validated" in capsys.readouterr().out
+    payload = tmp_path / "project" / "payload.json"
+    payload.write_text("{not json", encoding="utf-8")
+    assert main(["validate", str(tmp_path / "project")]) == 1
+    assert "payload.json" in capsys.readouterr().err
+    template = tmp_path / "project" / "templates" / "report.jinja"
+    template.write_text("{% extends 'missing.jinja' %}", encoding="utf-8")
+    payload.write_text('{"meta": {"title": "T"}, "data": [{"v": 1}]}', encoding="utf-8")
+    assert main(["validate", str(tmp_path / "project")]) == 1
+    assert main(["validate", str(tmp_path / "project"), "--json"]) == 1
+    assert "problems" in capsys.readouterr().out
+    assert main(["validate", str(tmp_path / "missing")]) == 2
