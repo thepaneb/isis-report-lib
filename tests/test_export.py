@@ -1487,3 +1487,18 @@ def test_docx_missing_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "docx", None)
     with pytest.raises(ImportError, match="docx"):
         _require_docx()
+
+
+def test_generate_docx_edges():
+    docx = pytest.importorskip("docx")
+
+    from isis_report_lib import generate_docx_from_toon
+    from isis_report_lib.exporting.docx import write_docx
+
+    toon = "meta:\n  title: T\n  source_note: src\ndata[1]:\n  - v: 1\n"
+    data = generate_docx_from_toon(toon)
+    document = docx.Document(io.BytesIO(data))
+    texts = [paragraph.text for paragraph in document.paragraphs]
+    assert any("src" in text for text in texts)
+    with pytest.raises(ValueError, match="stream"):
+        write_docx([], [], {}, None)
