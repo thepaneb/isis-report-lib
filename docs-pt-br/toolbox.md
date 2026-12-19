@@ -1,0 +1,70 @@
+# Toolbox
+
+Todas as superfícies executáveis do projeto numa página. O índice legível por
+máquina é o [`toolbox.json`](toolbox.json) (mantido em sincronia com o CLI por um
+teste).
+
+## Começar um projeto
+
+```bash
+isis-report init my-report
+cd my-report
+isis-report serve payload.json --open --watch
+```
+
+## Gerar
+
+```bash
+isis-report generate payload.json -o report.pdf
+isis-report generate payload.json -o report.xlsx
+isis-report generate payload.json -o report.html --interactive
+isis-report generate payload.json -o report.md
+isis-report generate payload.json --format jsonl -o report.jsonl
+isis-report render payload.json -o report.html --interactive
+isis-report render payload.json --format text
+```
+
+## Explorar e inspecionar
+
+```bash
+isis-report schema -o payload.schema.json
+isis-report inspect report.pdf --json
+isis-report inspect report.pdf --extract data.csv -o data.csv
+```
+
+## Assinar
+
+```bash
+isis-report keygen --kind ed25519 -o private.pem --public-out public.pem
+isis-report sign report.pdf --key-file private.pem --alg ed25519 -o report.signed.pdf
+isis-report verify report.signed.pdf --key-file public.pem --alg ed25519
+```
+
+## Integrar
+
+```python
+from isis_report_lib import Report
+
+report = Report(payload)
+report.export_xlsx({"excel_table": True})
+```
+
+```yaml
+- uses: thepaneb/isis-report-lib/.github/actions/render@v1.6.0
+  with:
+    input: payload.json
+    output: report.pdf
+    format: pdf
+```
+
+```bash
+docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.6.0 generate payload.json -o report.pdf
+```
+
+## Para agentes
+
+```bash
+isis-report skill -o SKILL.md
+```
+
+Veja [Skill de agente](agent-skill.md) para o que ela cobre.

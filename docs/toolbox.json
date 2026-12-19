@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "id": "init",
+      "kind": "cli",
+      "command": "isis-report init my-report",
+      "summary": "Scaffold a starter project (payload.json, templates/report.jinja, README.md)."
+    },
+    {
+      "id": "generate",
+      "kind": "cli",
+      "command": "isis-report generate payload.json -o report.pdf",
+      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet)."
+    },
+    {
+      "id": "render",
+      "kind": "cli",
+      "command": "isis-report render payload.json -o report.html --interactive",
+      "summary": "Render intermediate HTML (optionally interactive) or plain text without a browser."
+    },
+    {
+      "id": "schema",
+      "kind": "cli",
+      "command": "isis-report schema -o payload.schema.json",
+      "summary": "Print the payload JSON Schema for editors and validation."
+    },
+    {
+      "id": "serve",
+      "kind": "cli",
+      "command": "isis-report serve payload.json --open --watch",
+      "summary": "Live HTML preview on localhost, reloading when the payload or templates change."
+    },
+    {
+      "id": "inspect",
+      "kind": "cli",
+      "command": "isis-report inspect report.pdf --json",
+      "summary": "Inspect a PDF: pages, encryption details and embedded files (extract with --extract)."
+    },
+    {
+      "id": "skill",
+      "kind": "cli",
+      "command": "isis-report skill -o SKILL.md",
+      "summary": "Export the bundled agent skill (SKILL.md)."
+    },
+    {
+      "id": "keygen",
+      "kind": "cli",
+      "command": "isis-report keygen --kind ed25519 -o private.pem --public-out public.pem",
+      "summary": "Generate an HMAC secret or an Ed25519 keypair."
+    },
+    {
+      "id": "sign",
+      "kind": "cli",
+      "command": "isis-report sign report.pdf --key-file private.pem --alg ed25519 -o report.signed.pdf",
+      "summary": "Append a tamper-evident seal to a PDF."
+    },
+    {
+      "id": "verify",
+      "kind": "cli",
+      "command": "isis-report verify report.signed.pdf --key-file public.pem --alg ed25519",
+      "summary": "Verify a seal (exit 0 = valid)."
+    },
+    {
+      "id": "action",
+      "kind": "integration",
+      "command": "uses: thepaneb/isis-report-lib/.github/actions/render@v1.6.0",
+      "summary": "Composite GitHub Action that installs the library and renders a report in a workflow."
+    },
+    {
+      "id": "api",
+      "kind": "integration",
+      "command": "from isis_report_lib import Report; Report(payload).export_xlsx()",
+      "summary": "Python API: prepared report with cached shaping and export methods."
+    },
+    {
+      "id": "docker",
+      "kind": "integration",
+      "command": "docker run --rm -v \"$PWD:/work\" ghcr.io/thepaneb/isis-report-lib:1.6.0 generate payload.json -o report.pdf",
+      "summary": "Container image with Chromium and the CLI."
+    }
+  ]
+}
