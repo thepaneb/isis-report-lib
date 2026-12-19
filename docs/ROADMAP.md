@@ -2,7 +2,7 @@
 
 Single source of truth for *what comes next*, so plans don't live only in
 chat memory. Status is updated when a PR merges (move the item to
-[Done](#done-v010--v0110), never delete it).
+[Done](#done-v010-to-v0110), never delete it).
 
 Guiding maxim: **faithful presentation of data beats rigid layout.**
 Non-goals are listed at the bottom and stay out unless the maxim demands
@@ -696,7 +696,7 @@ accepted; revisit if a co-maintainer joins.
   (envelope `key_id` selects first) and ordered key lists; CLI `verify`
   takes repeatable `--key-file`. Rotation runbook in `STANDARDS.md` §3.3.
 
-## Done (v0.1.0 → v0.11.0)
+## Done (v0.1.0 to v0.11.0)
 
 - **v0.1.0–v0.2.0**: library extraction, dual sync/async API, CLI, Jinja2 + Playwright core.
 - **Report parameters**: `meta.page`, `aggregate` (sum/count/avg/min/max), `$print_when`, `$order_by`, `visible`/`visible_when`, multi-table details.
