@@ -830,3 +830,15 @@ def test_validate_command(tmp_path, capsys):
     assert main(["validate", str(tmp_path / "project"), "--json"]) == 1
     assert "problems" in capsys.readouterr().out
     assert main(["validate", str(tmp_path / "missing")]) == 2
+
+
+def test_validate_multiple_formats(tmp_path, capsys):
+    toon = tmp_path / "data.toon"
+    toon.write_text("meta:\n  title: T\ndata[1]:\n  - v: 1\n", encoding="utf-8")
+    jsonl = tmp_path / "data.jsonl"
+    jsonl.write_text('{"v": 1}\n{"v": 2}\n', encoding="utf-8")
+    csv = tmp_path / "data.csv"
+    csv.write_text("v\n1\n2\n", encoding="utf-8")
+    assert main(["validate", str(toon), str(jsonl), str(csv), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report == {"checked": 3, "problems": []}
