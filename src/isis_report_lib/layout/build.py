@@ -1,5 +1,7 @@
 """The build_report pipeline: aggregates, running balance and layout building."""
 
+from decimal import Decimal, InvalidOperation
+from statistics import median
 from typing import Any
 
 from isis_report_lib.layout.convert import _child_records, _is_group_node, split_layout_node
@@ -35,8 +37,6 @@ def aggregate_values(rows: list[dict[str, Any]], field: str, func: str, decimal_
                 seen.add(str(row[field]))
         return len(seen)
     if decimal_mode and func in ("sum", "avg"):
-        from decimal import Decimal, InvalidOperation
-
         decimals: list[Decimal] = []
         for row in rows:
             if not isinstance(row, dict):
@@ -64,8 +64,6 @@ def aggregate_values(rows: list[dict[str, Any]], field: str, func: str, decimal_
     if func == "avg":
         return sum(numbers) / len(numbers)
     if func == "median":
-        from statistics import median
-
         return median(numbers)
     if func == "min":
         return min(numbers)

@@ -1,6 +1,7 @@
 """Public API of the library (sync + async)."""
 
 import asyncio
+import concurrent.futures
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,6 @@ def _run(coro):
     except RuntimeError:
         return asyncio.run(_scoped())
     # A loop is already running (e.g. Jupyter): run in a separate thread to avoid blocking.
-    import concurrent.futures
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         return pool.submit(lambda: asyncio.run(_scoped())).result()

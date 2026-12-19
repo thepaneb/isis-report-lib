@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import zipfile
+from io import BytesIO
 from typing import Any, TypedDict
 
 
@@ -30,8 +32,6 @@ _XLSX_OPTION_KEYS = {"excel_table", "totals_formula", "reproducible", "merge_tit
 def _make_reproducible(data: bytes) -> bytes:
     """Rewrite an XLSX zip with fixed entry timestamps and document dates."""
     import re
-    import zipfile
-    from io import BytesIO
 
     fixed = (1980, 1, 1, 0, 0, 0)
     stamp = b"1970-01-01T00:00:00Z"

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+from functools import partial
 from typing import Any, TypedDict
 
 from isis_report_lib.exporting.values import _column_label, _guard_formula
@@ -17,7 +19,6 @@ def write_csv(
 ) -> None:
     """Write tables + summary as CSV text to ``stream`` (locale-formatted values)."""
     import csv as csv_module
-    from functools import partial
 
     from isis_report_lib.formatting import format_value
 
@@ -53,7 +54,6 @@ def render_csv(
     delimiter: str = ",",
 ) -> str:
     """Render tables + summary as CSV text (locale-formatted values)."""
-    import io
 
     out = io.StringIO()
     write_csv(tables, summaries, meta, out, delimiter)

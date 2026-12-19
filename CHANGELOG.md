@@ -20,6 +20,9 @@ release last.
 - Row-level style rules: `$row_rules: [{field, equals, background, ...}]` on a detail list styles the whole matching row in HTML/PDF and XLSX (openpyxl and the native core).
 - `isis-report serve --watch` reloads the preview automatically when the input file or the templates in `--template-dir` change (mtime polling, no dependencies).
 
+### Changed
+- Internal: stdlib imports moved to module level across the package; the remaining local imports are optional dependencies or deliberate cycle breaks.
+
 ## [1.6.0] - 2026-12-18
 ### Added
 - Cell tooltips: field `tooltip` (static text) or `tooltip_field` (another field's value) adds a `title` attribute to the HTML cells, escaped like any attribute.

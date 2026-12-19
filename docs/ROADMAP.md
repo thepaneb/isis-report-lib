@@ -128,8 +128,10 @@ adapters), but growth left clean-code debts:
   `pdf_processing.common._add_object` as the single documented dependency; the
   reproducible `/ID` still sets `writer._file_identifiers`, which has no public
   equivalent.
-- **Consolidate local imports**: they avoid cycles but hide the dependency
-  graph; keep them only where a real boundary requires it.
+- **Consolidate local imports** - **done (2026-12-18)**: every remaining
+  function-level import is a real boundary (an optional dependency such as
+  pypdf, openpyxl, Playwright, pyarrow or segno, or a deliberate cycle break
+  such as `formatting` → `charts`); the stdlib imports moved to module level.
 
 ### Evolution survey 2 (2026-12-15)
 

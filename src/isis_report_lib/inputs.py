@@ -11,6 +11,7 @@ import csv as csv_module
 import json
 import math
 import re
+import zipfile
 from importlib import import_module
 from pathlib import Path
 from typing import Any, TextIO, TypedDict
@@ -258,7 +259,6 @@ def from_excel(
     types (numbers, dates, booleans, strings). Requires the optional ``[xlsx]``
     extra (openpyxl).
     """
-    import zipfile
 
     try:
         import openpyxl
