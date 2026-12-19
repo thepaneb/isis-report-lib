@@ -111,6 +111,7 @@ from isis_report_lib.service import (
     TabularReportService,
     check_quotas,
     normalize_limits,
+    validate_payload,
 )
 from isis_report_lib.signing import (
     HMAC_MIN_KEY_BYTES,
@@ -209,6 +210,7 @@ __all__ = [
     "agent_skill",
     "normalize_limits",
     "check_quotas",
+    "validate_payload",
     "Crosstab",
     "build_crosstab",
     "qr_code",

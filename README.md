@@ -562,6 +562,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` / `from_markdown(...)` / `from_xml(...)` / `from_rows(rows, columns?)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
+| `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
 | `PdfProfile()` / `PdfPermissions()` / `PdfEncryption()` / `PdfMetadata()` | fluent builders for `pdf_options` (`PdfProfile().with_pdf_a("2b").with_encryption(...).to_dict()`) |
 | `Watermark(text)` / `Media.image(bytes, mime_type?)` | builders for `meta.watermark` (chainable, `to_dict()`) and data-URI images (still validated on use) |
