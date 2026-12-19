@@ -18,7 +18,7 @@ import os
 import re
 from collections.abc import Mapping
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote_to_bytes
 
 BACKENDS = ("chromium", "weasyprint")
 DEFAULT_BACKEND = "chromium"
@@ -129,7 +129,6 @@ def _deny_external_urls(url: str, *args: Any, **kwargs: Any):
         from weasyprint.urls import URLFetcher
     except (ImportError, OSError):  # older releases / no native libraries: response mapping
         from base64 import b64decode
-        from urllib.parse import unquote_to_bytes
 
         header, _, payload = url[5:].partition(",")
         is_base64 = header.endswith(";base64")

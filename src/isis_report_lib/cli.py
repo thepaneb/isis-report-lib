@@ -1,9 +1,12 @@
 """Command-line interface: ``isis-report generate`` and ``isis-report render``."""
 
 import argparse
+import http.server
 import json
 import os
 import sys
+import webbrowser
+from html import escape
 from pathlib import Path
 from typing import Any, overload
 
@@ -635,7 +638,6 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 
 def _make_preview_server(host: str, port: int, render: Any, version: Any = None) -> Any:
     """Local preview HTTP server; every GET re-renders the report."""
-    import http.server
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 - http.server API
@@ -679,9 +681,6 @@ def _version_counter(files: Any) -> Any:
 
 
 def _cmd_serve(args: argparse.Namespace) -> int:
-    import webbrowser
-    from html import escape
-
     limits = _limits_from_args(args)
     version = None
 

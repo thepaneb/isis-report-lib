@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import re
 from typing import Any
@@ -139,8 +140,6 @@ def apply_pdf_metadata(
         _add_cid_sets(writer)
     if pdf_a:
         if reproducible:
-            import hashlib
-
             from pypdf.generic import ArrayObject, ByteStringObject
 
             digest = hashlib.sha256(_normalize_pdf_dates(pdf_bytes)).digest()[:16]

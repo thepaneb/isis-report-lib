@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 from isis_report_lib.exporting.values import _column_label, _guard_formula
@@ -20,7 +21,6 @@ def _md_row(values: list[Any]) -> str:
 
 def render_markdown(tables: list[Table], summaries: list[tuple[str, Any, str]], meta: dict[str, Any] | None = None) -> str:
     """Render tables + summary as GitHub-flavored Markdown."""
-    from functools import partial
 
     from isis_report_lib.exporting.csv import _cell_text
     from isis_report_lib.formatting import format_value
