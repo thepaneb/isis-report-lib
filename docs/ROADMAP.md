@@ -2,7 +2,7 @@
 
 Single source of truth for *what comes next*, so plans don't live only in
 chat memory. Status is updated when a PR merges (move the item to
-[Done](#done-v010-v0110), never delete it).
+[Done](#done-v010--v0110), never delete it).
 
 Guiding maxim: **faithful presentation of data beats rigid layout.**
 Non-goals are listed at the bottom and stay out unless the maxim demands

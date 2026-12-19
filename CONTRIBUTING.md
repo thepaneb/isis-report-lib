@@ -122,6 +122,8 @@ python -m pytest tests -q --cov=isis_report_lib  # coverage gate: 85%
 python -m ruff check src tests demo fuzz
 python -m ruff format --check src tests demo fuzz
 python -m mypy src
+python -m pymarkdown --config .pymarkdown.json scan README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br -e docs/api.md
+vale README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br   # needs the Vale binary
 python -m zensical build --strict             # only when docs change
 python scripts/gen_api_docs.py --check        # public API/docstring changes
 python scripts/gen_gallery.py                 # only when gallery artifacts change
