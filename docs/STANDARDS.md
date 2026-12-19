@@ -19,7 +19,7 @@ a feature so effort goes to the prioritized items first.
 
 ### 1.1 The pipeline
 
-```
+```text
 payload (dict | ReportPayload | .toon)
   → Fetch → Process → HTML → PDF        (service.TabularReportService.execute)
   → XLSX / CSV                          (export, no browser)

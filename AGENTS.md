@@ -18,7 +18,8 @@ rendering, export, signing, or trust boundaries.
    `rendering.get_jinja_env()` (importlib.resources). Never use paths relative to `cwd`.
 
 ## Layout
-```
+
+```text
 src/isis_report_lib/
 ├── __init__.py    # public exports (update __all__ when exposing something new)
 ├── api.py         # generate_pdf/agenerate_pdf, ..._from_toon, render_html/...
@@ -109,6 +110,7 @@ git checkout -b feat/xyz
 python -m ruff check src tests && python -m pytest tests -q
 git push -u origin feat/xyz   # then open a PR; merge after the gate passes
 ```
+
 Release flow: push tag `vX.Y.Z` → `publish.yml` builds, attests, attaches the
 wheel/sdist, reproducible CycloneDX `sbom.json` and `provenance.intoto.jsonl`
 to a **draft** GitHub Release, uploads to PyPI (TestPyPI for `rc` tags) via

@@ -55,10 +55,9 @@ intent with documented limits), **N/A** (no such surface in this project).
 | 6.2.8 | L2 | Pass | `hmac.compare_digest` for HMAC; Ed25519 verify is constant-time in `cryptography` |
 | 6.3.1 | L1L2 | Pass | `secrets.token_bytes` for HMAC keys; keygen/sign enforce ≥32 bytes, while `verify_pdf` accepts legacy short keys with a rotation warning |
 | 6.4.1/6.4.2 | L2L3 | Partial | Library never persists keys or PDF passwords and never logs them; rotation is supported in-library via `key_id`-selected keyrings (`verify_pdf` mapping/list, repeatable CLI `--key-file`); vault/HSM and password storage stay the deployer's duty |
-| V6.1.x | — | N/A | PDF encryption is opt-in output protection, not PII at-rest storage; key/password storage and rotation policy stay with the deployer |
+| V6.1.x | - | N/A | PDF encryption is opt-in output protection, not PII at-rest storage; key/password storage and rotation policy stay with the deployer |
 
-
-## V7 — Error Handling and Logging
+## V7 - Error Handling and Logging
 
 | Req | Lvl | Verdict | Evidence |
 |---|---|---|---|

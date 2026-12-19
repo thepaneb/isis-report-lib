@@ -78,6 +78,20 @@ jobs:
       - name: Format tooling scripts
         run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py
 
+      - name: Lint Markdown docs
+        run: python -m pymarkdown --config .pymarkdown.json scan README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br -e docs/api.md
+
+      - name: Install Vale
+        # Prose linter (Go binary); the style and vocabulary live in .vale/.
+        run: |
+          curl -sSL https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz -o vale.tar.gz
+          tar -xzf vale.tar.gz vale
+          sudo mv vale /usr/local/bin/vale
+          rm vale.tar.gz
+
+      - name: Lint prose (Vale)
+        run: vale README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br
+
       - name: Check generated logo assets
         run: python scripts/gen_logo_assets.py --check
 
