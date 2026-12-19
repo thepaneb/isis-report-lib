@@ -157,6 +157,22 @@ def generate_csv(payload: dict[str, Any] | isis_report_lib.models.ReportPayload,
 
 Generate CSV text (sync, no browser needed).
 
+### `generate_docx`
+
+```python
+def generate_docx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> bytes
+```
+
+Generate a Word (.docx) document (sync, no browser needed; needs `[docx]`).
+
+### `generate_docx_from_toon`
+
+```python
+def generate_docx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes
+```
+
+Generate a Word (.docx) document (sync) from `.toon` text.
+
 ### `agenerate_csv_from_toon`
 
 ```python

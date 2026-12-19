@@ -10,6 +10,7 @@ from isis_report_lib import (
     collect_tables,
     generate_csv,
     generate_csv_from_toon,
+    generate_docx,
     generate_xlsx,
     generate_xlsx_from_toon,
 )
@@ -1458,3 +1459,31 @@ def test_row_rules_html_and_xlsx():
     sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).worksheets[0]
     assert sheet.cell(row=4, column=1).fill.fgColor.rgb.upper() == "FFFFEEEE"
     assert sheet.cell(row=3, column=1).fill.fgColor.rgb.upper() != "FFFFEEEE"
+
+
+def test_generate_docx():
+    docx = pytest.importorskip("docx")
+
+    payload = {
+        "meta": {"title": "Board", "sub_title": "Q1", "locale": "en-US"},
+        "layout": {"name": {"label": "Name"}, "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"}},
+        "data": [{"name": "Pen", "qty": 2}, {"name": "Book", "qty": 3}],
+    }
+    data = generate_docx(payload)
+    assert data[:2] == b"PK"
+    document = docx.Document(io.BytesIO(data))
+    texts = [paragraph.text for paragraph in document.paragraphs]
+    assert "Board" in texts and "Q1" in texts
+    assert len(document.tables) == 2
+    assert [cell.text for cell in document.tables[0].rows[0].cells] == ["Name", "Qty"]
+    assert document.tables[0].rows[1].cells[0].text == "Pen"
+
+
+def test_docx_missing_extra(monkeypatch):
+    import sys
+
+    from isis_report_lib.exporting.docx import _require_docx
+
+    monkeypatch.setitem(sys.modules, "docx", None)
+    with pytest.raises(ImportError, match="docx"):
+        _require_docx()

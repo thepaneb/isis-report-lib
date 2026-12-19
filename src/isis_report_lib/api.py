@@ -450,6 +450,25 @@ def write_parquet(
     _write_parquet(tables, stream, table)
 
 
+def generate_docx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> bytes:
+    """Generate a Word (.docx) document (sync, no browser needed; needs ``[docx]``)."""
+    import io
+
+    from isis_report_lib.exporting import collect_tables, write_docx
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    buffer = io.BytesIO()
+    write_docx(tables, summaries, meta, buffer)
+    return buffer.getvalue()
+
+
+def generate_docx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes:
+    """Generate a Word (.docx) document (sync) from `.toon` text."""
+    return generate_docx(parse_toon(text), limits)
+
+
 async def arender_text(
     payload: dict[str, Any] | ReportPayload,
     *,

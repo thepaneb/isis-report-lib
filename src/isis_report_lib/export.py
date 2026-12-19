@@ -9,8 +9,10 @@ from isis_report_lib.exporting import (
     collect_tables,
     render_csv,
     render_json,
+    render_jsonl,
     render_markdown,
     write_csv,
+    write_docx,
     write_parquet,
     write_workbook,
 )
@@ -23,8 +25,10 @@ __all__ = [
     "collect_tables",
     "render_csv",
     "render_json",
+    "render_jsonl",
     "render_markdown",
     "write_csv",
+    "write_docx",
     "write_parquet",
     "write_workbook",
 ]
