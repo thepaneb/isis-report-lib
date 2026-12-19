@@ -1467,6 +1467,20 @@ def normalize_theme(spec: 'Any') -> 'dict[str, str]'
 
 Resolve `meta.theme` (a built-in name or a token object) to tokens.
 
+## Skills
+
+### `agent_skill`
+
+```python
+def agent_skill() -> 'str'
+```
+
+Return the bundled `isis-report` skill text (Markdown with frontmatter).
+
+The skill teaches an agent the payload contract, the output formats, the
+PDF options, the security rules and the common pitfalls. It ships inside
+the wheel under `isis_report_lib/assets/skills/isis-report/SKILL.md`.
+
 ## Crosstab
 
 ### `Crosstab`
