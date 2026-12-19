@@ -1327,6 +1327,19 @@ Raise `QuotaExceededError` when `payload` exceeds the limits.
 it, partial mappings are merged over the defaults). The payload's
 `meta.limits` may only tighten the result.
 
+### `validate_payload`
+
+```python
+def validate_payload(payload: Any) -> dict[str, typing.Any]
+```
+
+Validate a payload fully and return it normalized.
+
+Runs the same preparation as the generators (envelope, layout, sections and
+field rules, no rendering or browser) and raises `PayloadError` (a
+`ValueError`) when it is invalid. Quotas are a separate check
+(`check_quotas`).
+
 ## Report facade
 
 ### `Report`

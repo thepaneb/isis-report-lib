@@ -389,12 +389,11 @@ migration packages.
 
 **Rust parity**
 - Surface parity is closed (builders, `from_rows`, `ReadOptions`/`Media`/
-  `Watermark`, quota helpers, PDF/A-1 fail-closed, 20 locales). The Rust port
-  now keeps a parity matrix against the Python test suite, so the remaining
-  differences are representational: `validate_payload_shape` is covered by
-  `payload_schema()` + `prepare_report`, and the `Limits`/`Payload`/`Meta`
-  wrapper types are replaced by `DEFAULT_LIMITS`, validated dicts and the
-  pydantic `MetaInfo`/`ReportPayload`.
+  `Watermark`, quota helpers, `validate_payload`, PDF/A-1 fail-closed, 20
+  locales). The Rust port now keeps a parity matrix against the Python test
+  suite, so the remaining differences are representational: the
+  `Limits`/`Payload`/`Meta` wrapper types are replaced by `DEFAULT_LIMITS`,
+  validated dicts and the pydantic `MetaInfo`/`ReportPayload`.
 
 **Documentation tooling**
 - Adopt **Diátaxis** for the docs structure (tutorial / how-to / reference /

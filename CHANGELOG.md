@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `validate_payload(payload)` runs the full payload validation (envelope, layout, sections, field rules) and returns the normalized dict, complementing `normalize_limits`/`check_quotas`.
 - `isis-report validate [PATH ...] [--json]`: validates payload files (JSON, JSONL, TOON, CSV) through the schema and layout build, and Jinja templates (syntax plus every extends/include/import target).
 - JasperReports migration playbook: a ten-step checklist (inventory, ranking, shape mapping, field porting, extras, side-by-side comparison, conformance, automation, decommission) in the EN and PT guides.
 - Executable toolbox: `docs/toolbox.md` (EN/PT) indexes every executable surface (`init`, `generate`, `render`, `schema`, `serve`, `inspect`, `skill`, `keygen`, `sign`, `verify`, the GitHub Action, the Python API and Docker) backed by a machine-readable `docs/toolbox.json`; tests keep the index in sync with the CLI and the pages.

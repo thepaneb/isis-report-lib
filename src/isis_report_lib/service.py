@@ -111,6 +111,24 @@ def check_quotas(payload: dict[str, Any], limits: dict[str, int] | None = None) 
     _check_payload_quotas(payload, _effective_limits(operator, payload_limits))
 
 
+def validate_payload(payload: Any) -> dict[str, Any]:
+    """Validate a payload fully and return it normalized.
+
+    Runs the same preparation as the generators (envelope, layout, sections and
+    field rules, no rendering or browser) and raises ``PayloadError`` (a
+    ``ValueError``) when it is invalid. Quotas are a separate check
+    (:func:`check_quotas`).
+    """
+    from isis_report_lib.api import _normalize_payload
+
+    try:
+        normalized = _normalize_payload(payload)
+    except (TypeError, ValueError) as error:
+        raise PayloadError(f"Invalid payload: {error}") from None
+    prepare_report(normalized)
+    return normalized
+
+
 def _count_data_records(data: Any) -> int:
     """Count record objects in a data tree (every dict under lists counts, at any depth).
 

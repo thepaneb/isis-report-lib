@@ -1227,3 +1227,13 @@ def test_tooltip_options_are_validated():
         build_report([{"v": 1}], {"v": {"label": "V", "tooltip": ""}})
     with pytest.raises(ValueError, match="tooltip_field"):
         build_report([{"v": 1}], {"v": {"label": "V", "tooltip_field": 1}})
+
+
+def test_validate_payload_helper():
+    from isis_report_lib import PayloadError, validate_payload
+
+    normalized = validate_payload({"meta": {"title": "T"}, "data": [{"v": 1}]})
+    assert normalized["meta"]["title"] == "T"
+    assert validate_payload({"data": [1, 2]})["data"] == [1, 2]
+    with pytest.raises(PayloadError, match="Invalid payload"):
+        validate_payload({"meta": "bad"})
