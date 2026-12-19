@@ -1,0 +1,69 @@
+# Toolbox
+
+Every executable surface of the project in one page. The machine-readable
+index is [`toolbox.json`](toolbox.json) (kept in sync with the CLI by a test).
+
+## Start a project
+
+```bash
+isis-report init my-report
+cd my-report
+isis-report serve payload.json --open --watch
+```
+
+## Generate
+
+```bash
+isis-report generate payload.json -o report.pdf
+isis-report generate payload.json -o report.xlsx
+isis-report generate payload.json -o report.html --interactive
+isis-report generate payload.json -o report.md
+isis-report generate payload.json --format jsonl -o report.jsonl
+isis-report render payload.json -o report.html --interactive
+isis-report render payload.json --format text
+```
+
+## Explore and inspect
+
+```bash
+isis-report schema -o payload.schema.json
+isis-report inspect report.pdf --json
+isis-report inspect report.pdf --extract data.csv -o data.csv
+```
+
+## Sign
+
+```bash
+isis-report keygen --kind ed25519 -o private.pem --public-out public.pem
+isis-report sign report.pdf --key-file private.pem --alg ed25519 -o report.signed.pdf
+isis-report verify report.signed.pdf --key-file public.pem --alg ed25519
+```
+
+## Integrate
+
+```python
+from isis_report_lib import Report
+
+report = Report(payload)
+report.export_xlsx({"excel_table": True})
+```
+
+```yaml
+- uses: thepaneb/isis-report-lib/.github/actions/render@v1.6.0
+  with:
+    input: payload.json
+    output: report.pdf
+    format: pdf
+```
+
+```bash
+docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.6.0 generate payload.json -o report.pdf
+```
+
+## For agents
+
+```bash
+isis-report skill -o SKILL.md
+```
+
+See [Agent skill](agent-skill.md) for what it covers.
