@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- DOCX output: `generate_docx`/`generate_docx_from_toon` (and `exporting.write_docx`) write a Word document with headings, tables and a summary; the CLI accepts `--format docx` or a `.docx` output (optional `[docx]` extra, python-docx).
 - `validate_payload(payload)` runs the full payload validation (envelope, layout, sections, field rules) and returns the normalized dict, complementing `normalize_limits`/`check_quotas`.
 - `isis-report validate [PATH ...] [--json]`: validates payload files (JSON, JSONL, TOON, CSV) through the schema and layout build, and Jinja templates (syntax plus every extends/include/import target).
 - JasperReports migration playbook: a ten-step checklist (inventory, ranking, shape mapping, field porting, extras, side-by-side comparison, conformance, automation, decommission) in the EN and PT guides.

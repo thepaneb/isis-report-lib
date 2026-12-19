@@ -13,6 +13,7 @@ from typing import Any, overload
 from isis_report_lib import __version__
 from isis_report_lib.api import (
     generate_csv,
+    generate_docx,
     generate_json,
     generate_jsonl,
     generate_markdown,
@@ -67,7 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gen.add_argument(
         "--format",
-        choices=["auto", "pdf", "xlsx", "csv", "html", "text", "markdown", "json", "jsonl", "parquet"],
+        choices=["auto", "pdf", "xlsx", "csv", "html", "text", "markdown", "json", "jsonl", "parquet", "docx"],
         default="auto",
         help="Output format (default: guessed from -o, else pdf).",
     )
@@ -335,6 +336,8 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         elif output_format == "parquet":
             with open(output, "wb") as handle:
                 write_parquet(payload, handle, limits=limits)
+        elif output_format == "docx":
+            output.write_bytes(generate_docx(payload, limits=limits))
         else:  # html
             output.write_text(
                 render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
@@ -370,7 +373,7 @@ def _detect_output_format(args: argparse.Namespace) -> str:
             return "text"
         if suffix in ("md", "markdown"):
             return "markdown"
-        if suffix in ("json", "jsonl", "parquet"):
+        if suffix in ("json", "jsonl", "parquet", "docx"):
             return suffix
         if suffix in ("pdf", "xlsx", "csv", "html"):
             return suffix

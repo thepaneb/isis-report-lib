@@ -249,7 +249,8 @@ Markdown tables (CLI: `--format markdown` or a `.md` output).
 `generate_jsonl(payload)` does the same one object per line (for streaming),
 and
 `write_parquet(payload, stream)` writes one table as Parquet (needs the
-`[arrow]` extra).
+`[arrow]` extra) and `generate_docx(payload)` writes a Word document (needs the
+`[docx]` extra).
 `Report(payload)` prepares the payload once and reuses it across exports:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
 `report.export_markdown()`, `report.export_json()`, `report.export_text()` and

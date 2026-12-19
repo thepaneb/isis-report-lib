@@ -248,7 +248,8 @@ Markdown (GitHub-flavored; CLI: `--format markdown` ou saída `.md`).
 `generate_jsonl(payload)` faz o mesmo com um objeto por linha (para streaming)
 e
 `write_parquet(payload, stream)` grava uma tabela em Parquet (precisa do extra
-`[arrow]`).
+`[arrow]`) e `generate_docx(payload)` grava um documento Word (precisa do extra
+`[docx]`).
 `Report(payload)` prepara o payload uma vez e reutiliza em todas as exportações:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
 `report.export_markdown()`, `report.export_json()`, `report.export_text()` e

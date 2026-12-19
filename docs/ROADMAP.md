@@ -424,9 +424,9 @@ Seventh survey after `1.6.0` and the sixth survey's work landed, focused on new
 output formats and extension points.
 
 **Outputs and formats**
-- **DOCX output** - there is no Word support at all (`docx` does not appear in
-  the source); tables, headings and captions via optional `python-docx` would
-  cover corporate flows.
+- **DOCX output** - **done (2026-12-19)**: `generate_docx` writes a Word
+  document (headings, tables, summary) through the optional `[docx]` extra
+  (python-docx); the CLI accepts `--format docx`.
 - **Images in cells** (`image: true` on a field) - reviewed in survey 6 and not
   adopted; feasible now that the media gate validates data URIs per cell.
 - **Examples in the JSON Schema** - `payload_schema()` has no `examples`, which

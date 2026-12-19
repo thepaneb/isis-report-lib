@@ -70,6 +70,7 @@ pip install "isis-report-lib[polars]"   # Polars DataFrame input
 pip install "isis-report-lib[arrow]"    # PyArrow Table input
 pip install "isis-report-lib[duckdb]"   # DuckDB query input
 pip install "isis-report-lib[barcode]"  # QR code helper (segno)
+pip install "isis-report-lib[docx]"     # Word (.docx) output
 ```
 
 Dev:
@@ -139,7 +140,7 @@ isis-report generate examples/sales_order.toon -o report.csv
 isis-report generate examples/sales_order.toon -o report.html
 isis-report generate examples/sales_order.toon -o report.md
 isis-report generate examples/sales_order.toon -o report.txt
-isis-report generate input.toon --format text   # or markdown | json | jsonl | xlsx | csv | html | pdf
+isis-report generate input.toon --format text   # or markdown | json | jsonl | xlsx | csv | html | docx | pdf
 isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
 isis-report generate input.toon -o report.pdf --json   # machine-readable result/error
 
@@ -169,7 +170,8 @@ The CLI exposes the same export through `--format text` (or a `.txt` output);
 GitHub-flavored Markdown tables (`--format markdown` or a `.md` output),
 `generate_json` exports the tables and summary as JSON (`--format json`), and
 `write_parquet` writes one table as Parquet (`--format parquet`; needs the
-`[arrow]` extra).
+`[arrow]` extra). `generate_docx` writes a Word document (`--format docx` or a
+`.docx` output; needs the `[docx]` extra).
 Treat the text as data, not instructions — see
 [`SECURITY.md`](SECURITY.md).
 
