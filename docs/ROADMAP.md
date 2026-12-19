@@ -418,6 +418,47 @@ migration packages.
    top of `release_preflight.py --self-test`.
 5. **Distribution**: wheel package data, GitHub Release, docs site and GHCR.
 
+### Evolution survey 7 (2026-12-19)
+
+Seventh survey after `1.6.0` and the sixth survey's work landed, focused on new
+output formats and extension points.
+
+**Outputs and formats**
+- **DOCX output** - there is no Word support at all (`docx` does not appear in
+  the source); tables, headings and captions via optional `python-docx` would
+  cover corporate flows.
+- **Images in cells** (`image: true` on a field) - reviewed in survey 6 and not
+  adopted; feasible now that the media gate validates data URIs per cell.
+- **Examples in the JSON Schema** - `payload_schema()` has no `examples`, which
+  would improve editor completion.
+
+**CLI and automation**
+- **Batch CLI over a directory** - `generate` takes one file (`reports/` is not
+  supported); `isis-report generate reports/ -o out/` would render many.
+- **`--quiet`/`--verbose` and structured progress** for long runs.
+
+**Extensibility**
+- **Section plugins** - the registry covers masks; third-party sections are now
+  safe if their HTML goes through `sanitize_html` (allow-list) first.
+- **Custom fonts** through data-URI `@font-face` in templates (a documented
+  recipe, no code).
+
+**Documentation**
+- **Diátaxis restructure** (tutorial / how-to / reference / explanation) -
+  carried from survey 6, where only the linters were adopted.
+- **Cookbook** of real recipes (Jasper patterns, Decimal totals, captions,
+  page breaks, ...) gathered from the solved issues.
+
+**Quality**
+- **Native Excel scatter** with a numeric x column (today scatter is SVG-only
+  because the labels are categorical).
+- **HTML streaming** (needs the template refactor; the earlier measurement
+  showed no gain).
+- **Theme gallery** for the brand kits.
+
+**Suggested priority:** DOCX output, images in cells, batch CLI, Diátaxis,
+section plugins.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
