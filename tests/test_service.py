@@ -1237,3 +1237,5 @@ def test_validate_payload_helper():
     assert validate_payload({"data": [1, 2]})["data"] == [1, 2]
     with pytest.raises(PayloadError, match="Invalid payload"):
         validate_payload({"meta": "bad"})
+    with pytest.raises(PayloadError, match="Invalid payload"):
+        validate_payload(42)
