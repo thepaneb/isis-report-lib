@@ -111,3 +111,4 @@ from_markdown
 from_parquet
 mdBook
 csv
+subreports

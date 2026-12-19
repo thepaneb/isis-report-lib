@@ -88,3 +88,40 @@ generate_pdf(payload)
 JRXML expressions are code and run inside the JVM. Here, payload data is
 untrusted and escaped, and templates are sandboxed Jinja - see
 [STANDARDS](STANDARDS.md) §3.2. Never load templates from an untrusted source.
+
+## Migration checklist
+
+A step-by-step playbook for moving one report at a time.
+
+1. **Inventory** every JRXML report: data source, output format(s), schedule,
+   consumers and whether it is still used. Retire dead reports instead of
+   porting them.
+2. **Rank** them: start with a small read-only report to learn the mapping, and
+   keep the money-critical ones for after the first success.
+3. **Capture sample data** for each report (redacted real rows) as JSON or CSV.
+4. **Map the shape**: bands become groups/details, parameters become `meta`,
+   variables become `aggregate` fields (with `decimal: true` for money), and
+   subreports become extra `sections`.
+5. **Port the fields**: `pattern` becomes a literal `format_mask` (plus
+   `rounding`), conditional styles become `cell_rules`/`$row_rules`, column
+   widths become `width`, and per-group page breaks become `$page_break`.
+6. **Port the extras**: images as data URIs (`image` section), charts
+   (`chart`), crosstabs (`crosstab`) and barcodes (generate the data URI
+   outside, or `qr_code()` for QR).
+7. **Compare side by side**: render the HTML and diff it against the Jasper
+   output for a few pages, then generate the PDF.
+8. **Validate conformance** when you archive or need accessibility: run
+   veraPDF against the PDF/A and PDF/UA profiles you claim.
+9. **Automate** the new report: the CLI (or `isis-report serve` while
+   iterating), a cron/systemd timer or the GitHub Action, and `sign_pdf` if the
+   document needs a seal.
+10. **Decommission**: keep the original JRXML archived read-only, then remove
+    the Jasper server, its drivers and its schedule once the new output is
+    accepted.
+
+```bash
+isis-report init my-report                  # payload + template + README
+isis-report serve my-report/payload.json --open --watch
+isis-report generate my-report/payload.json -o report.pdf
+isis-report inspect report.pdf --json
+```

@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- JasperReports migration playbook: a ten-step checklist (inventory, ranking, shape mapping, field porting, extras, side-by-side comparison, conformance, automation, decommission) in the EN and PT guides.
 - Executable toolbox: `docs/toolbox.md` (EN/PT) indexes every executable surface (`init`, `generate`, `render`, `schema`, `serve`, `inspect`, `skill`, `keygen`, `sign`, `verify`, the GitHub Action, the Python API and Docker) backed by a machine-readable `docs/toolbox.json`; tests keep the index in sync with the CLI and the pages.
 - Docs tooling in CI: PyMarkdown (`pymarkdown`, with a tuned `.pymarkdown.json`), Vale (prose, with the project style and vocabulary in `.vale/`) and lychee (offline link/fragment check of the Markdown sources).
 - Agent skill: `agent_skill()` (and `isis-report skill [-o FILE]`) returns the bundled `SKILL.md` (payload contract, masks, PDF options, security rules, pitfalls), shipped in the wheel under `assets/skills/isis-report/`.
