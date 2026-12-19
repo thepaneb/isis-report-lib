@@ -1,7 +1,7 @@
 # Toolbox
 
 Todas as superfícies executáveis do projeto numa página. O índice legível por
-máquina é o [`toolbox.json`](toolbox.json) (mantido em sincronia com o CLI por um
+máquina é o [`toolbox.json`](https://github.com/thepaneb/isis-report-lib/blob/main/docs/toolbox.json) (mantido em sincronia com o CLI por um
 teste).
 
 ## Começar um projeto
