@@ -794,3 +794,21 @@ def test_init_scaffolds_a_project(tmp_path):
     assert (target / "README.md").exists()
     assert main(["init", str(target)]) == 2  # refuses to overwrite
     assert main(["init", str(target), "--force"]) == 0
+
+
+def test_skill_command(tmp_path, capsys):
+    assert main(["skill"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("---\nname: isis-report")
+    assert "## Security rules" in out
+    target = tmp_path / "SKILL.md"
+    assert main(["skill", "-o", str(target)]) == 0
+    assert target.read_text(encoding="utf-8").startswith("---")
+
+
+def test_agent_skill_is_bundled():
+    from isis_report_lib import agent_skill
+
+    text = agent_skill()
+    assert "description:" in text
+    assert "PdfProfile" in text or "pdf_options" in text

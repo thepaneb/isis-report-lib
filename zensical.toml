@@ -14,6 +14,7 @@ nav = [
   { "Home" = "index.md" },
   { "User guide" = "guide.md" },
   { "JasperReports migration" = "jasper-migration.md" },
+  { "Agent skill" = "agent-skill.md" },
   { "Gallery" = "gallery.md" },
   { "Comparison" = "comparison.md" },
   { "API reference" = "api.md" },

@@ -120,6 +120,7 @@ from isis_report_lib.signing import (
     sign_pdf,
     verify_pdf,
 )
+from isis_report_lib.skills import agent_skill
 from isis_report_lib.text import TextOptions
 from isis_report_lib.themes import THEMES, normalize_theme
 from isis_report_lib.toon import ToonParser, parse_toon
@@ -205,6 +206,7 @@ __all__ = [
     "TabularReportService",
     "Report",
     "DEFAULT_LIMITS",
+    "agent_skill",
     "normalize_limits",
     "check_quotas",
     "Crosstab",

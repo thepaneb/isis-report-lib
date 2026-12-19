@@ -18,6 +18,7 @@ nav = [
   { "Guia rápido" = "quickstart.md" },
   { "Guia do usuário" = "guide.md" },
   { "Migração do JasperReports" = "jasper-migration.md" },
+  { "Skill de agente" = "agent-skill.md" },
   { "Galeria" = "gallery.md" },
   { "Comparação" = "comparison.md" },
   { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },

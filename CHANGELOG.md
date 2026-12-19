@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Agent skill: `agent_skill()` (and `isis-report skill [-o FILE]`) returns the bundled `SKILL.md` (payload contract, masks, PDF options, security rules, pitfalls), shipped in the wheel under `assets/skills/isis-report/`.
 - `isis-report init [DIR]` scaffolds a starter project (`payload.json`, `templates/report.jinja`, `README.md`); it refuses to overwrite without `--force`.
 - `from_xml(source)` reads an XML document into a payload (one record per child of the root element, attributes as `@name` fields). It rejects DOCTYPE/entity declarations before parsing (no entity expansion), caps the input at the default max payload size and coerces values like `from_csv`.
 - Row-level style rules: `$row_rules: [{field, equals, background, ...}]` on a detail list styles the whole matching row in HTML/PDF and XLSX (openpyxl and the native core).

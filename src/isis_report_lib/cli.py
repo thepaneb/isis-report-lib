@@ -141,6 +141,10 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--force", action="store_true", help="Overwrite existing files.")
     init.set_defaults(func=_cmd_init)
 
+    skill = sub.add_parser("skill", help="Print the bundled agent skill (SKILL.md).")
+    skill.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
+    skill.set_defaults(func=_cmd_skill)
+
     keygen = sub.add_parser("keygen", help="Generate a signing key.")
     keygen.add_argument("--kind", choices=["hmac", "ed25519"], default="hmac", help="Key kind (default: hmac).")
     keygen.add_argument("-o", "--output", type=Path, required=True, help="Private key/secret output file.")
@@ -798,6 +802,18 @@ def _cmd_init(args: argparse.Namespace) -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
         print(str(path))
+    return 0
+
+
+def _cmd_skill(args: argparse.Namespace) -> int:
+    from isis_report_lib.skills import agent_skill
+
+    text = agent_skill()
+    if args.output:
+        args.output.write_text(text, encoding="utf-8")
+        print(str(args.output))
+    else:
+        print(text, end="" if text.endswith("\n") else "\n")
     return 0
 
 
