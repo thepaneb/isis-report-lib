@@ -568,11 +568,12 @@ post-2.0 follow-ups, focused on closing the last parity gaps, API consistency
 and the developer experience around the expanded surface.
 
 **Rust parity leftovers**
-- **Box plot charts** - Rust added `kind: "boxplot"`/`"box"` with per-group
-  medians, quartiles, whiskers and outliers, accepting a flat series or lists
-  of groups. Add `boxplot_chart` to the SVG builders (accessible names, escaped
-  labels, numeric validation), available through sections, `render_chart`, the
-  `chart` CLI and MCP; flatten groups in CSV/XLSX and keep it SVG-only.
+- **Box plot charts** - **done (2026-12-20)**: `kind: "boxplot"`/`"box"`
+  renders medians, Q1/Q3 boxes, 1.5 IQR whiskers and outliers for a flat series
+  or groups (`labels`, `color`, `outlier_color`, accessible names/titles);
+  CSV/XLSX flatten one row per box (Label/Low/Q1/Median/Q3/High/Outliers) and
+  no native Excel chart is added; available via sections, `render_chart`,
+  `chart` CLI and MCP.
 - **CLI completions and man page** (optional) - Rust generates shell
   completions (bash/zsh/fish/PowerShell/elvish) and a man page. A small
   `isis-report completions <shell>` generated from the argparse tree (and a

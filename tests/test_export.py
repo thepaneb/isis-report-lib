@@ -1589,7 +1589,7 @@ def test_svg_only_chart_kinds_have_no_native_excel_chart() -> None:
     from isis_report_lib.exporting.xlsx import _add_native_chart
     from isis_report_lib.models import Column, Table
 
-    for kind in ("treemap", "funnel", "bullet"):
+    for kind in ("treemap", "funnel", "bullet", "boxplot", "box"):
         wb = Workbook()
         ws = wb.active
         ws.append(["Label", "Value"])
@@ -1672,6 +1672,11 @@ def test_generate_docx_composed_sections_and_images():
                 "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]},
             },
             {
+                "type": "chart",
+                "title": "Scores",
+                "chart": {"kind": "boxplot", "labels": ["A"], "values": [[1, 2, 3, 4, 100]]},
+            },
+            {
                 "type": "crosstab",
                 "title": "Regions",
                 "data": [{"region": "N", "q": "Q1", "total": 10}, {"region": "S", "q": "Q2", "total": 5}],
@@ -1703,3 +1708,31 @@ def test_generate_docx_composed_sections_and_images():
     assert ["Label", "Value", "Target"] in headers
     bullet_rows = next(table for table in document.tables if len(table.rows[0].cells) == 3 and table.rows[0].cells[2].text == "Target")
     assert [cell.text for cell in bullet_rows.rows[1].cells] == ["Revenue", "80", "100"]
+    assert ["Label", "Low", "Q1", "Median", "Q3", "High", "Outliers"] in headers
+    box_rows = next(table for table in document.tables if len(table.rows[0].cells) == 7)
+    assert [cell.text for cell in box_rows.rows[1].cells] == ["A", "1.0", "2.0", "3.0", "4.0", "4.0", "100"]
+
+
+def test_boxplot_chart_flattens_stats_in_csv_and_xlsx() -> None:
+    import io
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_csv, generate_xlsx
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Scores",
+                "chart": {"kind": "boxplot", "labels": ["A", "B"], "values": [[1, 2, 3, 4, 100], [10, 12, 14]]},
+            }
+        ],
+    }
+    csv = generate_csv(payload)
+    assert "Label,Low,Q1,Median,Q3,High,Outliers\nA,1.0,2.0,3.0,4.0,4.0,100\nB,10.0,11.0,12.0,13.0,14.0,\n" in csv
+    ws = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert [cell.value for cell in ws[2]] == ["Label", "Low", "Q1", "Median", "Q3", "High", "Outliers"]
+    assert [cell.value for cell in ws[3]][:7] == ["A", 1, 2, 3, 4, 4, "100"]
+    assert ws._charts == []
