@@ -45,6 +45,7 @@ core = ["isis-report-core>=0.1.0"]
 
 [project.scripts]
 isis-report = "isis_report_lib.cli:main"
+isis-report-mcp = "isis_report_lib.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/thepaneb/isis-report-lib"

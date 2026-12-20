@@ -37,6 +37,7 @@ nav = [
     { "Solução de problemas" = "how-to/troubleshooting.md" },
     { "Migração do JasperReports" = "jasper-migration.md" },
     { "Skill de agente" = "agent-skill.md" },
+    { "Servidor MCP" = "how-to/mcp.md" },
     { "Contribuindo" = "contributing.md" },
   ] },
   { "Referência" = [

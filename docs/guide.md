@@ -43,6 +43,7 @@ Start with the [first report tutorial](tutorials/first-report.md).
 - [Troubleshooting](how-to/troubleshooting.md) - common errors and fixes.
 - [JasperReports migration](jasper-migration.md) - porting a Jasper report.
 - [Agent skill](agent-skill.md) - the bundled `SKILL.md` for coding agents.
+- [MCP server](how-to/mcp.md) - stdio JSON-RPC server (`isis-report mcp` / `isis-report-mcp`) for agent clients.
 
 ## Background
 

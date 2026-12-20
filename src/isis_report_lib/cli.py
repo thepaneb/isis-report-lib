@@ -177,6 +177,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_verbosity_args(validate)
     validate.set_defaults(func=_cmd_validate)
 
+    mcp = sub.add_parser("mcp", help="Run a stdio Model Context Protocol server (JSON-RPC over stdin/stdout).")
+    mcp.set_defaults(func=_cmd_mcp)
+
     skill = sub.add_parser("skill", help="Print the bundled agent skill (SKILL.md).")
     skill.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
     skill.set_defaults(func=_cmd_skill)
@@ -554,6 +557,13 @@ def _cmd_schema(args: argparse.Namespace) -> int:
     else:
         print(text)
     return 0
+
+
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    """Serve the Model Context Protocol over stdin/stdout."""
+    from isis_report_lib.mcp import main as mcp_main
+
+    return mcp_main()
 
 
 def _read_key_file(path: Path, *, require_permissions: bool = False) -> bytes:
