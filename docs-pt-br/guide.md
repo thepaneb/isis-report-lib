@@ -15,6 +15,12 @@ ou pelo [guia rápido](quickstart.md).
   agregações, ordenação, visibilidade, estilos, temas, máscaras e opções de
   coluna.
 
+## Receitas
+
+- [Livro de receitas](how-to/cookbook.md) - payloads para copiar e colar nos
+  formatos mais comuns: decimais, saldo corrente, filtros, destaques, temas,
+  crosstab, extras do Excel, arquivos PDF/A e comandos em lote.
+
 ## Saída e PDF
 
 - [Depurando um PDF](how-to/debugging-pdf.md) - dumps de HTML/PNG/trace via
