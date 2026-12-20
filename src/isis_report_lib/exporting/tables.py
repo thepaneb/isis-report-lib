@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from isis_report_lib.formatting import localized_label
 from isis_report_lib.models import Column, Table
 
 
@@ -161,7 +162,7 @@ def _collect(
                 columns = [
                     Column(key="label", label="Label"),
                     Column(key="value", label="Value"),
-                    Column(key="target", label="Target"),
+                    Column(key="target", label=localized_label((meta or {}).get("locale"), "target")),
                 ]
             elif kind in ("boxplot", "box"):
                 from isis_report_lib.charts import box_plot_stats

@@ -597,11 +597,12 @@ and the developer experience around the expanded surface.
   plain text in `content[0].text`.
 
 **Localization**
-- **20-locale built-in labels** - the formatting matrix covers 20 locales but
-  the built-in labels (`yes`/`no`, `item`/`value`, `summary`, `table`, `ref`,
-  `note`, and the new chart `Target` header) exist for seven languages. Extend
-  them to the 20-locale set with English fallback so XLSX/DOCX/CSV markers
-  match the requested locale consistently.
+- **20-locale built-in labels** - **done (2026-12-20)**: `localized_label` now
+  covers all 20 locales in the formatting matrix (`pt`, `en`, `es`, `fr`, `de`,
+  `it`, `nl`, `ja`, `ar`, `pl`, `tr`, `ko`, `zh`, `sv`, `uk`, `th`, `fa` with
+  regional fallbacks and English fallback) for `yes`/`no`, `summary`, `item`/`value`, `table`, `ref`, `note`
+  and the chart `target` header; Summary/Notes/KPI headers and the chart
+  `Target` column in CSV/XLSX/DOCX follow `meta.locale`.
 
 **Performance, agents and docs**
 - **Lean package import and startup budget** - a cold `import isis_report_lib`
