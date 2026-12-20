@@ -504,12 +504,11 @@ export fidelity intact.
   `isis-report chart <spec.json>|- [-o chart.svg]` renders any chart kind from
   a file or stdin (same escaping/validation); the MCP `render_chart` tool uses
   it.
-- **`diff` command** - Rust compares the rendered HTML/CSV/text/Markdown/JSON/
-  JSONL of two payloads with a unified diff (exit 0 identical, 1 different,
-  with line context). Python already has every renderer; adding
-  `isis-report diff <left> <right> [--format ...] [--context N]` (honoring
-  `--delimiter`, `--locale` and quotas) gives regression tests and Jasper
-  migration a side-by-side check without new dependencies.
+- **`diff` command** - **done (2026-12-20)**: `isis-report diff <left> <right>
+  [--format html|csv|text|markdown|json|jsonl] [--context N]` prints a unified
+  diff of the rendered outputs (exit 0 identical with `identical`, 1
+  different, 2 input errors) and honors `--locale`, `--delimiter`,
+  `--input-format` and the quota flags.
 - **Template lint** - Rust `lint` reports the variables a template reads and
   the ones the rendering context does not provide (`--input` binds payload
   metadata). Python `validate` checks syntax and extends/include/import

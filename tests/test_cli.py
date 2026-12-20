@@ -1003,3 +1003,44 @@ def test_chart_command_file_stdin_and_errors(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(charts, "render_chart", boom)
     assert main(["chart", str(spec)]) == 1
     assert "failed to render chart: boom" in capsys.readouterr().err
+
+
+def test_diff_command_formats_and_errors(tmp_path, capsys, monkeypatch):
+    payload = {"meta": {"title": "T"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}, {"a": 2}]}
+    changed = {"meta": {"title": "T"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}, {"a": 3}]}
+    left = _write(tmp_path, "left.json", json.dumps(payload))
+    right = _write(tmp_path, "right.json", json.dumps(changed))
+    for output_format in ("html", "csv", "text", "markdown", "json", "jsonl"):
+        assert main(["diff", str(left), str(left), "--format", output_format]) == 0
+        assert capsys.readouterr().out.strip() == "identical"
+    assert main(["diff", str(left), str(right), "--format", "csv", "--context", "0"]) == 1
+    diff = capsys.readouterr().out
+    assert diff.startswith(f"--- {left}\n+++ {right}\n@@")
+    assert "\n-2\n" in diff and "\n+3\n" in diff
+    assert main(["diff", str(left), str(right)]) == 1
+    assert "--- " in capsys.readouterr().out
+    assert main(["diff", str(left), str(left), "--delimiter", ";"]) == 0
+    assert capsys.readouterr().out.strip() == "identical"
+    assert main(["diff", str(left), str(left), "--locale", "pt-BR"]) == 0
+    assert capsys.readouterr().out.strip() == "identical"
+    txt_left = _write(tmp_path, "left.txt", json.dumps(payload))
+    txt_right = _write(tmp_path, "right.txt", json.dumps(changed))
+    assert main(["diff", str(txt_left), str(txt_right), "--input-format", "json"]) == 1
+    assert capsys.readouterr().out.startswith("--- ")
+    assert main(["diff", str(tmp_path / "missing.json"), str(right)]) == 2
+    assert "not found" in capsys.readouterr().err
+    bad = _write(tmp_path, "bad.json", "{nope")
+    assert main(["diff", str(bad), str(right)]) == 2
+    assert "Invalid JSON" in capsys.readouterr().err
+    assert main(["diff", str(left), str(right), "--context", "-1"]) == 2
+    assert "--context" in capsys.readouterr().err
+    assert main(["diff", str(left), str(right), "--max-rows", "0"]) == 2
+    assert "max_rows" in capsys.readouterr().err
+    from isis_report_lib import cli
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(cli, "render_html", boom)
+    assert main(["diff", str(left), str(right)]) == 1
+    assert "failed to diff reports: boom" in capsys.readouterr().err
