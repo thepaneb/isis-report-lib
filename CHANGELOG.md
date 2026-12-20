@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Section plugins: `register_section(name, renderer)`/`available_sections()` (or an `isis_report_lib.sections` entry point) add custom `type`s to composed documents; the renderer receives the section dict and returns HTML, which is always rebuilt through the allow-list sanitizer, and CSV/XLSX/Markdown/text flatten it like the `html` section.
 - Batch generation: `isis-report generate reports/ -o out/ --format csv` renders every `.json`/`.jsonl`/`.toon`/`.csv` in a directory (one output per file, per-file errors, exit 1 when any fails, and a guard against overwriting an input).
 - Image cells: field `image: true` renders a data-URI image value as an `<img>` in HTML/PDF (validated by the media gate), while CSV/XLSX keep the column label.
 - DOCX output: `generate_docx`/`generate_docx_from_toon` (and `exporting.write_docx`) write a Word document with headings, tables and a summary; the CLI accepts `--format docx` or a `.docx` output (optional `[docx]` extra, python-docx).

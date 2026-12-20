@@ -49,3 +49,31 @@ payload = {
 
 Uma seção `toc` linka todas as seções com título; PDFs também ganham bookmarks
 a partir dos headings (`pdf_options={"outline": False}` desativa).
+
+### Tipos de seção customizados
+
+Registre um tipo de seção em código (`register_section`) ou por um entry point
+`isis_report_lib.sections`. O renderer recebe o dict bruto da seção e devolve
+HTML; a saída sempre passa pelo sanitizador allow-list da seção `html`, então
+scripts, event handlers, estilos e referências de rede são removidos. Escape
+valores não confiáveis com `html.escape` para que continuem texto:
+
+```python
+from html import escape
+from isis_report_lib import generate_pdf, register_section
+
+def render_callout(section):
+    text = escape(str(section.get("text", "")))
+    return f"<div><strong>Note</strong><p>{text}</p></div>"
+
+register_section("callout", render_callout)
+payload = {
+    "meta": {"title": "Board Pack", "locale": "pt-BR"},
+    "sections": [{"type": "callout", "title": "Aviso", "text": "Revisar antes de publicar."}],
+}
+generate_pdf(payload)
+```
+
+Os nomes embutidos (`table`, `text`, `kpi`, `chart`, `crosstab`, `image`,
+`toc`, `html`) não podem ser sobrescritos. Em CSV, XLSX, Markdown e texto uma
+seção customizada é achatada em texto puro como a seção `html`.

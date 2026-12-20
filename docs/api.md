@@ -691,6 +691,29 @@ comparison operator is a catch-all default. Column-relative keys `max`,
 `value_domain` (see `layout`). Style keys are any of
 `color`/`background`/`bold`/`italic`.
 
+## Section plugins
+
+### `register_section`
+
+```python
+def register_section(name: 'str', renderer: 'Any') -> 'None'
+```
+
+Register a custom section `type` (built-in names cannot be overridden).
+
+`renderer` is called as `renderer(section)` with the raw section dict
+and must return an HTML string. That HTML is sanitized with the allow-list
+before rendering. The name must be a lowercase slug (letters, digits, `_`
+or `-`, starting with a letter).
+
+### `available_sections`
+
+```python
+def available_sections() -> 'dict[str, Any]'
+```
+
+Custom section types registered in code or through `isis_report_lib.sections` entry points.
+
 ## Codes (barcode/QR)
 
 ### `qr_code`

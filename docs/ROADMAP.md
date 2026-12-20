@@ -440,8 +440,10 @@ output formats and extension points.
 - **`--quiet`/`--verbose` and structured progress** for long runs.
 
 **Extensibility**
-- **Section plugins** - the registry covers masks; third-party sections are now
-  safe if their HTML goes through `sanitize_html` (allow-list) first.
+- **Section plugins** - **done (2026-12-19)**: `register_section`/
+  `available_sections` plus `isis_report_lib.sections` entry points; the
+  renderer returns HTML that is always allow-list sanitized and flattened to
+  text in the table exports.
 - **Custom fonts** through data-URI `@font-face` in templates (a documented
   recipe, no code).
 

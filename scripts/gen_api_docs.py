@@ -28,6 +28,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Layout and shaping", "isis_report_lib.layout"),
     ("Inputs", "isis_report_lib.inputs"),
     ("Formatting", "isis_report_lib.formatting"),
+    ("Section plugins", "isis_report_lib.sections"),
     ("Codes (barcode/QR)", "isis_report_lib.codes"),
     ("Exports (XLSX/CSV)", "isis_report_lib.exporting"),
     ("Signing", "isis_report_lib.signing"),
