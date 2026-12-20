@@ -119,6 +119,36 @@ class Report:
         tables, summaries = self._tables()
         return render_json(tables, summaries, self._data[2])
 
+    def export_jsonl(self) -> str:
+        """Export the tables and summary as JSON Lines (one object per line)."""
+        from isis_report_lib.exporting import render_jsonl
+
+        tables, summaries = self._tables()
+        return render_jsonl(tables, summaries, self._data[2])
+
+    def export_docx(self) -> bytes:
+        """Build a Word (.docx) document (needs the optional ``[docx]`` extra)."""
+        import io
+
+        from isis_report_lib.exporting import write_docx
+
+        dataset, _layout, meta = self._data
+        tables, summaries = self._tables()
+        buffer = io.BytesIO()
+        write_docx(tables, summaries, meta, buffer, sections=dataset.get("sections"))
+        return buffer.getvalue()
+
+    def export_parquet(self, table: str | None = None) -> bytes:
+        """Export one table as Parquet bytes (needs ``[arrow]``; ``table`` selects by key)."""
+        import io
+
+        from isis_report_lib.exporting import write_parquet
+
+        tables, _summaries = self._tables()
+        buffer = io.BytesIO()
+        write_parquet(tables, buffer, table)
+        return buffer.getvalue()
+
     def export_text(self, sanitize: bool = True) -> str:
         """Visible-only plain-text export for LLM/RAG ingestion."""
         from isis_report_lib.text import sanitize_text, wrap_report_text
