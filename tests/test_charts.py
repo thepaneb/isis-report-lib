@@ -198,3 +198,46 @@ def test_public_render_chart_wraps_build_chart_and_validates():
         render_chart(["not", "a", "spec"])
     with pytest.raises(ValueError, match="Unknown chart kind"):
         render_chart({"kind": "nope"})
+
+
+def test_treemap_funnel_and_bullet_charts():
+    from isis_report_lib.charts import build_chart, bullet_chart, funnel_chart, treemap_chart
+
+    treemap = treemap_chart(["A", "B", "C"], [3, 2, 1])
+    assert treemap.count("<rect") == 3
+    assert 'aria-label="Treemap chart: A, B, C"' in treemap
+    assert "<title>A: 3</title>" in treemap
+    assert treemap_chart(["<A>"], [1]).count("&lt;A&gt;") >= 1
+    with pytest.raises(ValueError, match="positive total"):
+        treemap_chart(["A"], [0])
+    with pytest.raises(ValueError, match="must match"):
+        treemap_chart(["A", "B"], [1])
+
+    funnel = funnel_chart(["Visit", "Signup", "Pay"], [100, 50, 25])
+    assert funnel.count("<polygon") == 3
+    assert 'aria-label="Funnel chart: Visit, Signup, Pay"' in funnel
+    assert "100 (57%)" in funnel and "50 (29%)" in funnel
+    with pytest.raises(ValueError, match="non-negative"):
+        funnel_chart(["A"], [-1])
+    with pytest.raises(ValueError, match="positive value"):
+        funnel_chart(["A"], [0])
+
+    bullet = bullet_chart(["Revenue"], [80], [100], color="#1B7A3D", target_color="#B03A3A")
+    assert bullet.count("<rect") == 4  # three qualitative bands + the measure bar
+    assert bullet.count("<line") == 1
+    assert 'aria-label="Bullet chart: Revenue"' in bullet
+    assert "#1B7A3D" in bullet and "#B03A3A" in bullet
+    assert "<title>Revenue: 80</title>" in bullet and "<title>Target: 100</title>" in bullet
+    with pytest.raises(ValueError, match="must match in length"):
+        bullet_chart(["A"], [1, 2], [1])
+    with pytest.raises(ValueError, match="targets must be numeric"):
+        bullet_chart(["A"], [1], ["x"])
+    with pytest.raises(ValueError, match="targets must be non-negative"):
+        bullet_chart(["A"], [1], [-1])
+    with pytest.raises(ValueError, match="values must be non-negative"):
+        bullet_chart(["A"], [-1], [1])
+    assert "<rect" in build_chart({"kind": "treemap", "labels": ["A"], "values": [1]})
+    assert "<polygon" in build_chart({"kind": "funnel", "labels": ["A"], "values": [1]})
+    assert "<line" in build_chart({"kind": "bullet", "labels": ["A"], "values": [1], "targets": [2]})
+    with pytest.raises(ValueError, match="Bullet chart targets"):
+        build_chart({"kind": "bullet", "labels": ["A"], "values": [1]})

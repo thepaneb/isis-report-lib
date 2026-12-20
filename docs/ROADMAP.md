@@ -532,13 +532,12 @@ export fidelity intact.
   generated `docs/api.md`.
 
 **Charts and outputs**
-- **Treemap, funnel and bullet charts** - Rust extended the chart set beyond
-  the reference's eleven kinds: squarified treemap tiles, funnel stage
-  trapezoids and bullet bars with qualitative ranges and targets. Add
-  `kind: "treemap" | "funnel" | "bullet"` with accessible names, escaped
-  labels, non-negative validation (positive funnel total, equal-length bullet
-  `targets`) and CSV/XLSX flattening; they stay SVG-only (no native Excel
-  chart class).
+- **Treemap, funnel and bullet charts** - **done (2026-12-20)**: new
+  `kind: "treemap" | "funnel" | "bullet"` SVG builders with accessible names,
+  escaped labels, non-negative validation (positive funnel total, equal-length
+  bullet `targets`), CSV/XLSX flattening (plus `Target` for bullet) and no
+  native Excel chart; available through sections, `render_chart`, the `chart`
+  CLI and MCP.
 - **PDF structure tree inspection** - Rust `isis-report structure <pdf>` dumps
   roles, alt text and MCIDs as text or JSON (with `--password-env`). Python has
   page/encryption/attachment inspection and PDF/UA tagging but no view of the

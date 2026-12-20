@@ -1581,3 +1581,48 @@ def test_generate_xlsx_scatter_with_numeric_x() -> None:
     assert series.marker.graphicalProperties.solidFill.srgbClr == "FF1B7A3D"
     csv = generate_csv(payload)
     assert "X,Value\n1,10\n2,20\n3,15\n" in csv
+
+
+def test_svg_only_chart_kinds_have_no_native_excel_chart() -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    for kind in ("treemap", "funnel", "bullet"):
+        wb = Workbook()
+        ws = wb.active
+        ws.append(["Label", "Value"])
+        ws.append(["A", 1])
+        table = Table(
+            key="Chart",
+            columns=[Column("label", "Label"), Column("value", "Value")],
+            rows=[{"label": "A", "value": 1}],
+            chart={"kind": kind, "title": "Chart"},
+        )
+        _add_native_chart(ws, 1, table)
+        assert ws._charts == [], kind
+
+
+def test_bullet_chart_flattens_targets_in_csv_and_xlsx() -> None:
+    import io
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_csv, generate_xlsx
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Revenue",
+                "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]},
+            }
+        ],
+    }
+    csv = generate_csv(payload)
+    assert "Label,Value,Target\nRevenue,80,100\n" in csv
+    ws = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert [cell.value for cell in ws[2]] == ["Label", "Value", "Target"]
+    assert ws._charts == []

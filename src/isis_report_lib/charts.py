@@ -622,6 +622,223 @@ def waterfall_chart(
     return _svg(parts)
 
 
+def _worst_aspect(areas: list[float], total: float, side: float) -> float:
+    largest = max(areas)
+    smallest = min(areas)
+    side2 = side * side
+    return max(side2 * largest / (total * total), total * total / (side2 * smallest))
+
+
+def _squarify(areas: list[float], width: float, height: float) -> list[tuple[float, float, float, float]]:
+    rects: list[tuple[float, float, float, float]] = []
+    start = 0
+    x = y = 0.0
+    w, h = width, height
+    while start < len(areas) and w > 0 and h > 0:
+        short = min(w, h)
+        row_end = start
+        row_total = 0.0
+        while row_end < len(areas):
+            if row_end == start:
+                row_end = start + 1
+                row_total = areas[start]
+                continue
+            current = _worst_aspect(areas[start:row_end], row_total, short)
+            next_total = row_total + areas[row_end]
+            candidate = areas[start:row_end] + [areas[row_end]]
+            if _worst_aspect(candidate, next_total, short) <= current:
+                row_end += 1
+                row_total = next_total
+            else:
+                break
+        if w >= h:
+            strip = row_total / h
+            cursor = y
+            for area in areas[start:row_end]:
+                tile_h = area / strip
+                rects.append((x, cursor, strip, tile_h))
+                cursor += tile_h
+            x += strip
+            w -= strip
+        else:
+            strip = row_total / w
+            cursor = x
+            for area in areas[start:row_end]:
+                tile_w = area / strip
+                rects.append((cursor, y, tile_w, strip))
+                cursor += tile_w
+            y += strip
+            h -= strip
+        start = row_end
+    return rects
+
+
+def treemap_chart(
+    labels: list[str],
+    values: list[Any],
+    width: int = 600,
+    height: int = 300,
+    colors: list[str] | tuple[str, ...] | None = None,
+) -> str:
+    """Squarified treemap as an inline SVG string (positive values only)."""
+    text_labels = [str(label) for label in labels]
+    numbers = _check_series(text_labels, values)
+    tiles = [(label, value) for label, value in zip(text_labels, numbers, strict=True) if math.isfinite(value) and value > 0]
+    total = sum(value for _, value in tiles)
+    if total <= 0:
+        raise ValueError("Treemap chart needs a positive total.")
+    tiles.sort(key=lambda item: item[1], reverse=True)
+    area = max(width - 2, 1) * max(height - 2, 1)
+    scale = area / total
+    rects = _squarify([value * scale for _, value in tiles], max(width - 2, 1), max(height - 2, 1))
+    raw_colors = [color for color in colors if isinstance(color, str)] if isinstance(colors, (list, tuple)) else []
+    palette = [_svg_attr(color) for color in (raw_colors or DEFAULT_COLORS)]
+    parts = [_svg_open(width, height, f"Treemap chart: {', '.join(text_labels[:6])}")]
+    for index, ((name, value), (rect_x, rect_y, rect_w, rect_h)) in enumerate(zip(tiles, rects, strict=True)):
+        gap = 1.0
+        tile_x = rect_x + gap
+        tile_y = rect_y + gap
+        tile_w = max(rect_w - 2 * gap, 0.0)
+        tile_h = max(rect_h - 2 * gap, 0.0)
+        color = palette[index % len(palette)]
+        parts.append(
+            f'<rect x="{tile_x:.1f}" y="{tile_y:.1f}" width="{tile_w:.1f}" height="{tile_h:.1f}" fill="{color}">'
+            f"<title>{escape(name)}: {value:g}</title></rect>"
+        )
+        if tile_w >= 28.0 and tile_h >= 16.0:
+            cx = rect_x + rect_w / 2
+            cy = rect_y + rect_h / 2
+            parts.append(f'<text x="{cx:.1f}" y="{cy - 2:.1f}" text-anchor="middle" font-size="11" fill="#fff">{escape(name)}</text>')
+        if tile_w >= 28.0 and tile_h >= 30.0:
+            cx = rect_x + rect_w / 2
+            cy = rect_y + rect_h / 2
+            parts.append(f'<text x="{cx:.1f}" y="{cy + 11:.1f}" text-anchor="middle" font-size="10" fill="#fff">{value:g}</text>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def funnel_chart(
+    labels: list[str],
+    values: list[Any],
+    width: int = 600,
+    height: int = 300,
+    colors: list[str] | tuple[str, ...] | None = None,
+) -> str:
+    """Funnel chart as an inline SVG string (non-negative values, positive total)."""
+    text_labels = [str(label) for label in labels]
+    numbers = _check_series(text_labels, values)
+    if any(not math.isfinite(value) or value < 0 for value in numbers):
+        raise ValueError("Funnel chart values must be non-negative.")
+    total = sum(numbers)
+    maximum = max(numbers)
+    if total <= 0 or maximum <= 0:
+        raise ValueError("Funnel chart needs a positive value.")
+    raw_colors = [color for color in colors if isinstance(color, str)] if isinstance(colors, (list, tuple)) else []
+    palette = [_svg_attr(color) for color in (raw_colors or DEFAULT_COLORS)]
+    parts = [_svg_open(width, height, f"Funnel chart: {', '.join(text_labels[:6])}")]
+    top = 10.0
+    bottom = max(height - 10.0, top + 1.0)
+    funnel_h = bottom - top
+    label_space = min(max(width * 0.34, 90.0), 220.0)
+    funnel_left = 10.0
+    funnel_width = max(width - label_space - 20.0, 40.0)
+    center = funnel_left + funnel_width / 2.0
+    count = len(numbers)
+    gap = min(4.0, funnel_h / count / 4.0)
+    stage_h = funnel_h / count
+    max_width = funnel_width * 0.9
+    text_x = funnel_left + funnel_width + 12.0
+
+    def width_for(value: float) -> float:
+        return value / maximum * max_width
+
+    for index in range(count):
+        y0 = top + index * stage_h
+        y1 = y0 + stage_h - gap
+        w_top = width_for(numbers[index])
+        w_bottom = width_for(numbers[index + 1]) if index + 1 < count else w_top * 0.6
+        color = palette[index % len(palette)]
+        parts.append(
+            f'<polygon points="{center - w_top / 2:.1f},{y0:.1f} {center + w_top / 2:.1f},{y0:.1f} '
+            f'{center + w_bottom / 2:.1f},{y1:.1f} {center - w_bottom / 2:.1f},{y1:.1f}" fill="{color}"/>'
+        )
+        text_y = (y0 + y1) / 2.0 + 4.0
+        parts.append(f'<text x="{text_x:.1f}" y="{text_y:.1f}" font-size="12">{escape(text_labels[index])}</text>')
+        right_x = max(width - 8.0, text_x + 40.0)
+        parts.append(
+            f'<text x="{right_x:.1f}" y="{text_y:.1f}" text-anchor="end" font-size="12">'
+            f"{numbers[index]:g} ({numbers[index] / total * 100.0:.0f}%)</text>"
+        )
+    parts.append("</svg>")
+    return _svg(parts)
+
+
+def bullet_chart(
+    labels: list[str],
+    values: list[Any],
+    targets: list[Any],
+    width: int = 600,
+    height: int = 300,
+    color: str = "#0A2F46",
+    target_color: str = "#B03A3A",
+) -> str:
+    """Bullet chart as an inline SVG string (non-negative values and targets)."""
+    safe_color = _svg_attr(color)
+    safe_target = _svg_attr(target_color)
+    text_labels = [str(label) for label in labels]
+    numbers = _check_series(text_labels, values)
+    if not isinstance(targets, (list, tuple)):
+        raise ValueError("Bullet chart targets must be a list of numbers.")
+    if len(targets) != len(numbers):
+        raise ValueError(f"Bullet chart targets ({len(targets)}) and values ({len(numbers)}) must match in length.")
+    target_numbers: list[float] = []
+    for target in targets:
+        if isinstance(target, bool):
+            raise ValueError("Bullet chart targets must be numeric")
+        try:
+            number = float(target)
+        except (TypeError, ValueError):
+            raise ValueError("Bullet chart targets must be numeric") from None
+        if not math.isfinite(number) or number < 0:
+            raise ValueError("Bullet chart targets must be non-negative.")
+        target_numbers.append(number)
+    if any(not math.isfinite(value) or value < 0 for value in numbers):
+        raise ValueError("Bullet chart values must be non-negative.")
+    scale = max(max(numbers + target_numbers), 1.0)
+    parts = [_svg_open(width, height, f"Bullet chart: {', '.join(text_labels[:6])}")]
+    count = len(numbers)
+    label_width = min(max(width * 0.26, 80.0), 160.0)
+    track_x = label_width
+    track_w = max(width - label_width - 10.0, 40.0)
+    row_h = height / count
+    bands = (("#e8ecf0", 0.60), ("#d3dbe2", 0.85), ("#becad4", 1.0))
+    for index in range(count):
+        row_y = row_h * index
+        bar_h = min(max(row_h * 0.44, 6.0), 26.0)
+        band_y = row_y + (row_h - bar_h) / 2.0
+        band_start = 0.0
+        for fill, fraction in bands:
+            band_end = fraction * track_w
+            band_w = max(band_end - band_start, 0.0)
+            parts.append(f'<rect x="{track_x + band_start:.1f}" y="{band_y:.1f}" width="{band_w:.1f}" height="{bar_h:.1f}" fill="{fill}"/>')
+            band_start = band_end
+        bar_w = max(numbers[index] / scale * track_w, 0.0)
+        parts.append(
+            f'<rect x="{track_x:.1f}" y="{band_y:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" fill="{safe_color}">'
+            f"<title>{escape(text_labels[index])}: {numbers[index]:g}</title></rect>"
+        )
+        target_x = track_x + target_numbers[index] / scale * track_w
+        parts.append(
+            f'<line x1="{target_x:.1f}" y1="{band_y - bar_h * 0.2:.1f}" x2="{target_x:.1f}" '
+            f'y2="{band_y + bar_h * 1.2:.1f}" stroke="{safe_target}" stroke-width="3">'
+            f"<title>Target: {target_numbers[index]:g}</title></line>"
+        )
+        text_y = row_y + row_h / 2.0 + 4.0
+        parts.append(f'<text x="4" y="{text_y:.1f}" font-size="12">{escape(text_labels[index])}</text>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
 def render_chart(spec: Any) -> str:
     """Render any chart spec to an inline SVG string.
 
@@ -734,6 +951,35 @@ def build_chart(spec: dict[str, Any]) -> str:
             color=spec.get("color", "#1B7A3D"),
             negative_color=spec.get("negative_color", "#B03A3A"),
         )
+    if kind == "treemap":
+        return treemap_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            colors=spec.get("colors"),
+        )
+    if kind == "funnel":
+        return funnel_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            colors=spec.get("colors"),
+        )
+    if kind == "bullet":
+        targets = spec.get("targets")
+        if targets is None:
+            targets = []
+        return bullet_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            targets,
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            color=spec.get("color", "#0A2F46"),
+            target_color=spec.get("target_color", "#B03A3A"),
+        )
     raise ValueError(
-        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut)"
+        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet)"
     )
