@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from statistics import median
 from typing import Any
 
+from isis_report_lib.errors import LayoutError
 from isis_report_lib.layout.convert import _child_records, _is_group_node, split_layout_node
 from isis_report_lib.layout.fields import (
     AGGREGATIONS,
@@ -83,7 +84,7 @@ def build_report(data_raw: list[dict[str, Any]], layout_raw: dict[str, Any]) -> 
     """
     for index, record in enumerate(data_raw):
         if not isinstance(record, dict):
-            raise ValueError(f"Invalid data record at index {index} (must be an object)")
+            raise LayoutError(f"Invalid data record at index {index} (must be an object)", field=f"data.{index}")
     rows = sort_rows(filter_rows(data_raw, layout_raw.get("$print_when")), layout_raw.get("$order_by"))
     items = [_convert_item(record, layout_raw) for record in rows]
     inner = _build_layout(layout_raw, rows)
@@ -215,10 +216,16 @@ def _apply_running_balance(rows: list[dict[str, Any]], field_defs: dict[str, Any
             try:
                 float(start)
             except (TypeError, ValueError) as e:
-                raise ValueError(f"Invalid running_balance start for {key!r}: {spec!r}") from e
+                raise LayoutError(
+                    f"Invalid running_balance start for {key!r}: {spec!r}",
+                    field=f"layout.{key}.running_balance",
+                ) from e
             specs[key] = (spec["of"], start, decimal_mode)
         elif spec is not None:
-            raise ValueError(f"Invalid running_balance spec for {key!r}: {spec!r}")
+            raise LayoutError(
+                f"Invalid running_balance spec for {key!r}: {spec!r}",
+                field=f"layout.{key}.running_balance",
+            )
     if not specs or not rows:
         return rows
     from decimal import Decimal, InvalidOperation
@@ -254,7 +261,7 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
     field_defs, group_nodes, options = split_layout_node(node)
     page_break = options.get("page_break")
     if page_break is not None and page_break not in ("before", "after"):
-        raise ValueError(f"Invalid $page_break (expected before|after): {page_break!r}")
+        raise LayoutError(f"Invalid $page_break (expected before|after): {page_break!r}", field="layout.$page_break")
     visible = _visible_fields(field_defs, rows)
     header = [format_field(k, field_defs[k]) for k in visible]
     _apply_color_domains(header, rows)

@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from isis_report_lib.errors import LayoutError
 from isis_report_lib.layout.fields import format_field
 
 
@@ -130,7 +131,10 @@ def _child_records(record: dict[str, Any], key: str) -> list[dict[str, Any]]:
     if value is None:
         return []
     if isinstance(value, dict) or not isinstance(value, (list, tuple)):
-        raise ValueError(f"Group field {key!r} must be a list of records, got {type(value).__name__}")
+        raise LayoutError(
+            f"Group field {key!r} must be a list of records, got {type(value).__name__}",
+            field=f"data.{key}",
+        )
     return [child for child in value if isinstance(child, dict)]
 
 

@@ -517,13 +517,14 @@ export fidelity intact.
   context names before rendering.
 
 **Contract and errors**
-- **Field-aware error details** - Rust 2.0 stores `Detail { message, field }`
-  in its error variants and adds `*_field` constructors. Python keeps typed
-  `ReportError` subclasses but messages only; add an optional `.field`
-  attribute (default `None`) and keyword constructors, then migrate validation
-  paths incrementally without changing message text or `ValueError`
-  compatibility. This gives callers and editor/tool integrations a structured
-  field path (`meta.locale`, `layout.orders.total`) instead of parsing strings.
+- **Field-aware error details** - **done (2026-12-20)**: `ReportError`
+  subclasses accept a keyword `field` exposed as `error.field` (default
+  `None`). Payload envelope, limits/theme, layout field options,
+  visibility/running balance/page break, data record/group shape,
+  locale/rounding/substitutions, quota and XLSX option errors carry paths such
+  as `meta.locale`, `meta.limits.max_rows`, `layout.orders.total.aggregate` or
+  `xlsx_options.excel_table`; message text and `ValueError` compatibility are
+  unchanged.
 - **Public API surface snapshot** - Rust records its public items in
   `parity/public-api.txt` and CI fails when the surface changes. Python has no
   guard around its `__all__` (120 names), signatures or `TypedDict` keys; a
