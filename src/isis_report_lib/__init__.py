@@ -107,6 +107,7 @@ from isis_report_lib.pdf_metadata import (
 from isis_report_lib.pdf_options import PdfEncryption, PdfMetadata, PdfPermissions, PdfProfile
 from isis_report_lib.rendering import RenderOptions
 from isis_report_lib.report import Report
+from isis_report_lib.sections import available_sections, register_section
 from isis_report_lib.service import (
     DEFAULT_LIMITS,
     BaseReportService,
@@ -166,6 +167,8 @@ __all__ = [
     "formatter_for",
     "register_mask",
     "available_masks",
+    "register_section",
+    "available_sections",
     "field_text",
     "sparkline_text",
     "match_rule",

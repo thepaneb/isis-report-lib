@@ -50,3 +50,31 @@ payload = {
 
 A `toc` section links every titled section; PDFs also get bookmarks from the
 headings (`pdf_options={"outline": False}` opts out).
+
+### Custom section types
+
+Register a section type in code (`register_section`) or through an
+`isis_report_lib.sections` entry point. The renderer receives the raw section
+dict and returns HTML; the output always passes through the `html` allow-list
+sanitizer, so scripts, event handlers, styles and network references are
+dropped. Escape untrusted values with `html.escape` so they stay text:
+
+```python
+from html import escape
+from isis_report_lib import generate_pdf, register_section
+
+def render_callout(section):
+    text = escape(str(section.get("text", "")))
+    return f"<div><strong>Note</strong><p>{text}</p></div>"
+
+register_section("callout", render_callout)
+payload = {
+    "meta": {"title": "Board Pack", "locale": "en-US"},
+    "sections": [{"type": "callout", "title": "Notice", "text": "Review before publishing."}],
+}
+generate_pdf(payload)
+```
+
+Built-in section names (`table`, `text`, `kpi`, `chart`, `crosstab`, `image`,
+`toc`, `html`) cannot be overridden. In CSV, XLSX, Markdown and text exports a
+custom section is flattened to plain text like the `html` section.

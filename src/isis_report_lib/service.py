@@ -303,6 +303,8 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
         if not isinstance(section, dict):
             raise ValueError("Invalid section (must be an object)")
         stype = section.get("type", "table")
+        if not isinstance(stype, str):
+            raise ValueError("Invalid section type (must be a string)")
         if stype in ("table", "crosstab"):
             data = section.get("data", [])
             if data is None:
@@ -398,7 +400,14 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
                 raise ValueError("Invalid html section (needs a non-empty 'html' string)")
             built.append({"type": "html", "title": section.get("title"), "html": content})
         else:
-            raise ValueError("Unknown section type (expected table|text|kpi|chart|crosstab|image|toc|html)")
+            from isis_report_lib.sections import available_sections, render_custom_section
+
+            rendered = render_custom_section(stype, section)
+            if rendered is None:
+                custom = sorted(available_sections())
+                extra = f" or a registered plugin ({', '.join(custom)})" if custom else ""
+                raise ValueError(f"Unknown section type (expected table|text|kpi|chart|crosstab|image|toc|html{extra})")
+            built.append({"type": "html", "title": section.get("title"), "html": rendered})
     anchors: list[dict[str, str]] = []
     anchor_index = 0
     for entry in built:

@@ -409,6 +409,8 @@ A running balance column is just a field with `"running_balance": "<source field
 
 `toc` lists every titled section with internal links (the PDF also gets bookmarks). `image` embeds a data-URI image (PNG/JPEG/WebP/GIF, ≤2 MiB) with `alt`, `caption`, `width` and `align`; paths and URLs are never read from the payload. `meta.logo` replaces the header icon and `meta.watermark` stamps every printed page (see the payload table).
 
+Need a section type of your own? Register it in code (`register_section("callout", renderer)`) or through an `isis_report_lib.sections` entry point. The renderer receives the section dict and returns HTML, which is always rebuilt through the `html` allow-list sanitizer (scripts, event handlers, styles and network references are dropped); CSV/XLSX/Markdown/text flatten it to text like `html`.
+
 ## Custom templates
 
 Point `template_dir` at your own `.jinja` directory and pick a file with `template_name`:
@@ -563,13 +565,14 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `write_xlsx(payload, stream, limits?)` / `write_csv(payload, stream, ...)` | stream the XLSX/CSV to a file-like object instead of returning bytes/text |
 | `generate_csv(payload, delimiter=",", bom=False, limits?) -> str` / `agenerate_csv` / `..._from_toon` | CSV text, no browser (`bom=True` for Excel) |
 | `render_html(payload, inline_css=False, limits?, interactive=False)` / `arender_html` / `render_html_from_toon` | intermediate HTML (no browser); `inline_css=True` for email clients (needs `.[email]` extra; resolves CSS variables, sets `lang` from `meta.locale`); `interactive=True` adds the sort/filter script (HTML only, never the PDF path) |
-| Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` inline SVG), `html` (allow-list sanitized), `image` (data URI), `toc` (linked contents) |
+| Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` inline SVG), `html` (allow-list sanitized), `image` (data URI), `toc` (linked contents) or a registered section plugin |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` / `from_markdown(...)` / `from_xml(...)` / `from_rows(rows, columns?)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
 | `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
+| `register_section(name, renderer)` / `available_sections()` | add a custom section `type` (renderer returns HTML, allow-list sanitized; an `isis_report_lib.sections` entry point works too) |
 | `PdfProfile()` / `PdfPermissions()` / `PdfEncryption()` / `PdfMetadata()` | fluent builders for `pdf_options` (`PdfProfile().with_pdf_a("2b").with_encryption(...).to_dict()`) |
 | `Watermark(text)` / `Media.image(bytes, mime_type?)` | builders for `meta.watermark` (chainable, `to_dict()`) and data-URI images (still validated on use) |
 | `ReadOptions` | TypedDict of the shared reader options (`delimiter`, `encoding`, `table`, `header_row`, `limit`, `coerce`, `sheet`) |
