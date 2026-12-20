@@ -1044,3 +1044,25 @@ def test_diff_command_formats_and_errors(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(cli, "render_html", boom)
     assert main(["diff", str(left), str(right)]) == 1
     assert "failed to diff reports: boom" in capsys.readouterr().err
+
+
+def test_generate_json_error_includes_field(tmp_path, capsys):
+    src = tmp_path / "bad.json"
+    src.write_text(json.dumps({"meta": {"title": "T", "summary_side": "middle"}, "data": []}), encoding="utf-8")
+    assert main(["generate", str(src), "-o", str(tmp_path / "out.csv"), "--format", "csv", "--json"]) == 2
+    error = json.loads(capsys.readouterr().err)
+    assert error["field"] == "meta.summary_side"
+    assert "summary_side" in error["error"]
+
+
+def test_generate_batch_json_error_includes_field(tmp_path, capsys):
+    source = tmp_path / "reports"
+    source.mkdir()
+    (source / "bad.json").write_text(
+        json.dumps({"meta": {"title": "T", "summary_side": "middle"}, "data": []}),
+        encoding="utf-8",
+    )
+    assert main(["generate", str(source), "-o", str(tmp_path / "out"), "--format", "csv", "--json"]) == 1
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    event = next(item for item in events if item["input"].endswith("bad.json"))
+    assert event["status"] == "error" and event["field"] == "meta.summary_side"

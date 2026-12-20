@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from isis_report_lib.errors import PdfOptionError
 from isis_report_lib.pdf_processing.common import (
     _MAX_ATTACHMENT_BYTES,
     _MAX_NAME_TREE_DEPTH,
@@ -29,38 +30,48 @@ def _normalize_attachments(attachments: list[dict[str, Any]] | None) -> list[dic
     if attachments is None:
         return []
     if not isinstance(attachments, list):
-        raise ValueError("PDF attachments must be a list")
+        raise PdfOptionError("PDF attachments must be a list", field="attachments")
     allowed = {"name", "data", "mime_type", "description", "relationship"}
     names: set[str] = set()
     total = 0
     specs: list[dict[str, Any]] = []
-    for item in attachments:
+    for index, item in enumerate(attachments):
+        base = f"attachments.{index}"
         if not isinstance(item, dict):
-            raise ValueError("Each PDF attachment must be an object")
+            raise PdfOptionError("Each PDF attachment must be an object", field=base)
         unknown = set(item) - allowed
         if unknown:
-            raise ValueError(f"Unsupported PDF attachment keys: {', '.join(sorted(unknown))}")
+            raise PdfOptionError(
+                f"Unsupported PDF attachment keys: {', '.join(sorted(unknown))}",
+                field=f"{base}.{sorted(unknown)[0]}",
+            )
         name = item.get("name")
         data = item.get("data")
         if not isinstance(name, str) or not name.strip() or "\x00" in name:
-            raise ValueError("PDF attachment name must be a non-empty string without NUL")
+            raise PdfOptionError("PDF attachment name must be a non-empty string without NUL", field=f"{base}.name")
         if name in names:
-            raise ValueError(f"Duplicate PDF attachment name: {name!r}")
+            raise PdfOptionError(f"Duplicate PDF attachment name: {name!r}", field=f"{base}.name")
         if not isinstance(data, (bytes, bytearray)):
-            raise ValueError(f"PDF attachment {name!r} data must be bytes")
+            raise PdfOptionError(f"PDF attachment {name!r} data must be bytes", field=f"{base}.data")
         mime_type = item.get("mime_type", "application/octet-stream")
         if not isinstance(mime_type, str) or not mime_type.strip():
-            raise ValueError(f"PDF attachment {name!r} mime_type must be a non-empty string")
+            raise PdfOptionError(
+                f"PDF attachment {name!r} mime_type must be a non-empty string",
+                field=f"{base}.mime_type",
+            )
         description = item.get("description", "")
         if not isinstance(description, str):
-            raise ValueError(f"PDF attachment {name!r} description must be a string")
+            raise PdfOptionError(f"PDF attachment {name!r} description must be a string", field=f"{base}.description")
         relationship = item.get("relationship", "Data")
         normalized = _ATTACHMENT_RELATIONSHIPS.get(relationship.lower()) if isinstance(relationship, str) else None
         if normalized is None:
-            raise ValueError(f"PDF attachment {name!r} relationship must be one of {sorted(_ATTACHMENT_RELATIONSHIPS.values())}")
+            raise PdfOptionError(
+                f"PDF attachment {name!r} relationship must be one of {sorted(_ATTACHMENT_RELATIONSHIPS.values())}",
+                field=f"{base}.relationship",
+            )
         total += len(data)
         if total > _MAX_ATTACHMENT_BYTES:
-            raise ValueError(f"PDF attachments exceed {_MAX_ATTACHMENT_BYTES} bytes")
+            raise PdfOptionError(f"PDF attachments exceed {_MAX_ATTACHMENT_BYTES} bytes", field="attachments")
         names.add(name)
         specs.append(
             {

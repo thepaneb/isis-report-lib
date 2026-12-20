@@ -20,6 +20,8 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote, unquote_to_bytes
 
+from isis_report_lib.errors import PdfOptionError
+
 BACKENDS = ("chromium", "weasyprint")
 DEFAULT_BACKEND = "chromium"
 DEFAULT_MARGIN = {"top": ".15in", "bottom": ".4in", "left": ".15in", "right": ".15in"}
@@ -30,7 +32,10 @@ _RTL_TAG = re.compile(r"<(?:html|body)\b[^>]*?\bdir\s*=\s*([\"'])\s*rtl\s*\1", r
 
 def _reject_rtl(html: str) -> None:
     if _RTL_TAG.search(html):
-        raise ValueError("WeasyPrint backend does not support right-to-left documents (meta.direction='rtl'); use the Chromium backend")
+        raise PdfOptionError(
+            "WeasyPrint backend does not support right-to-left documents (meta.direction='rtl'); use the Chromium backend",
+            field="meta.direction",
+        )
 
 
 def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
@@ -39,37 +44,43 @@ def resolve_backend(pdf_options: Mapping[str, Any]) -> str:
     fallback = os.environ.get("ISIS_REPORT_PDF_BACKEND")
     backend = explicit if explicit is not None else (fallback or DEFAULT_BACKEND)
     if not isinstance(backend, str) or backend not in BACKENDS:
-        raise ValueError(f"Invalid PDF backend {backend!r} (expected one of: {', '.join(BACKENDS)})")
+        raise PdfOptionError(f"Invalid PDF backend {backend!r} (expected one of: {', '.join(BACKENDS)})", field="backend")
     return backend
 
 
 def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
     if options.get("pdf_ua") or options.get("pdf_ua2"):
-        raise ValueError("WeasyPrint backend does not support PDF/UA")
+        raise PdfOptionError(
+            "WeasyPrint backend does not support PDF/UA",
+            field="pdf_ua2" if options.get("pdf_ua2") else "pdf_ua",
+        )
     if options.get("pdf_a"):
-        raise ValueError("WeasyPrint backend does not support PDF/A")
+        raise PdfOptionError("WeasyPrint backend does not support PDF/A", field="pdf_a")
     if options.get("attachments"):
-        raise ValueError("WeasyPrint backend does not support PDF attachments")
+        raise PdfOptionError("WeasyPrint backend does not support PDF attachments", field="attachments")
     if options.get("encryption"):
-        raise ValueError("WeasyPrint backend does not support PDF encryption")
+        raise PdfOptionError("WeasyPrint backend does not support PDF encryption", field="encryption")
     if options.get("reproducible"):
-        raise ValueError("WeasyPrint backend does not support reproducible output")
+        raise PdfOptionError("WeasyPrint backend does not support reproducible output", field="reproducible")
     if options.get("metadata"):
-        raise ValueError("WeasyPrint backend does not support PDF metadata overrides")
+        raise PdfOptionError("WeasyPrint backend does not support PDF metadata overrides", field="metadata")
     for key in ("page_ranges", "scale", "timeout"):
         if key in options and options.get(key) is not None:
-            raise ValueError(f"WeasyPrint backend does not support PDF option {key!r}")
+            raise PdfOptionError(f"WeasyPrint backend does not support PDF option {key!r}", field=key)
     if options.get("display_header_footer"):
-        raise ValueError("WeasyPrint backend does not support Playwright header/footer templates")
+        raise PdfOptionError("WeasyPrint backend does not support Playwright header/footer templates", field="display_header_footer")
     if options.get("header_template") or options.get("footer_template"):
-        raise ValueError("WeasyPrint backend does not support header_template/footer_template")
+        raise PdfOptionError(
+            "WeasyPrint backend does not support header_template/footer_template",
+            field="header_template" if options.get("header_template") else "footer_template",
+        )
     if options.get("prefer_css_page_size"):
-        raise ValueError("WeasyPrint backend does not support prefer_css_page_size")
+        raise PdfOptionError("WeasyPrint backend does not support prefer_css_page_size", field="prefer_css_page_size")
     if options.get("print_background") is False:
-        raise ValueError("WeasyPrint backend does not support print_background=False")
+        raise PdfOptionError("WeasyPrint backend does not support print_background=False", field="print_background")
     width, height = options.get("width"), options.get("height")
     if (width is None) != (height is None):
-        raise ValueError("PDF width and height must be provided together")
+        raise PdfOptionError("PDF width and height must be provided together", field="width")
 
 
 def _css_string(value: str) -> str:
@@ -97,7 +108,7 @@ def _page_css(options: Mapping[str, Any]) -> str:
     elif isinstance(margin, str) and margin.strip():
         margin_css = margin.strip()
     else:
-        raise ValueError("Invalid PDF margin for WeasyPrint (expected a CSS string or a side mapping)")
+        raise PdfOptionError("Invalid PDF margin for WeasyPrint (expected a CSS string or a side mapping)", field="margin")
     footer_left = options.get("weasyprint_footer_left")
     footer_style = "font-family: sans-serif; font-size: 10px; color: #6b7280; vertical-align: top;"
     footer = (
@@ -124,7 +135,7 @@ def _import_weasyprint():
 
 def _deny_external_urls(url: str, *args: Any, **kwargs: Any):
     if not url.startswith("data:"):
-        raise ValueError("WeasyPrint backend blocks external resources; use data URIs")
+        raise PdfOptionError("WeasyPrint backend blocks external resources; use data URIs", field="url")
     try:
         from weasyprint.urls import URLFetcher
     except (ImportError, OSError):  # older releases / no native libraries: response mapping
@@ -146,9 +157,9 @@ def render_weasyprint(
 ) -> bytes:
     """Render HTML to PDF with WeasyPrint (experimental, no browser)."""
     if allowed_hosts:
-        raise ValueError("WeasyPrint backend does not support allowed_hosts; external resources are blocked")
+        raise PdfOptionError("WeasyPrint backend does not support allowed_hosts; external resources are blocked", field="allowed_hosts")
     if debug_dir is not None:
-        raise ValueError("WeasyPrint backend does not support debug_dir (Playwright-specific artifacts)")
+        raise PdfOptionError("WeasyPrint backend does not support debug_dir (Playwright-specific artifacts)", field="debug_dir")
     _validate_weasyprint_options(pdf_options)
     _reject_rtl(html)
     weasyprint = _import_weasyprint()
@@ -162,6 +173,6 @@ def render_weasyprint(
     options: dict[str, Any] = {"stylesheets": stylesheets}
     if tagged:
         if "pdf_tags" not in getattr(weasyprint, "DEFAULT_OPTIONS", {}):
-            raise ValueError("WeasyPrint backend requires WeasyPrint >= 66 for tagged PDF")
+            raise PdfOptionError("WeasyPrint backend requires WeasyPrint >= 66 for tagged PDF", field="tagged")
         options["pdf_tags"] = True
     return page.write_pdf(**options)

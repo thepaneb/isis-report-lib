@@ -30,6 +30,15 @@ from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
 
 
+def _json_error(error: Exception) -> dict[str, Any]:
+    """JSON error object for ``--json`` output, including ``field`` when known."""
+    payload: dict[str, Any] = {"error": str(error)}
+    field = getattr(error, "field", None)
+    if field is not None:
+        payload["field"] = field
+    return payload
+
+
 def _add_verbosity_args(parser: argparse.ArgumentParser) -> None:
     """Quiet/verbose output controls shared by the file-processing commands."""
     group = parser.add_mutually_exclusive_group()
@@ -445,13 +454,13 @@ def _generate_batch(
         except (FileNotFoundError, ValueError, ImportError) as error:
             failures += 1
             if args.json:
-                print(json.dumps({"status": "error", "input": str(source), "error": str(error)}, ensure_ascii=False))
+                print(json.dumps({"status": "error", "input": str(source), **_json_error(error)}, ensure_ascii=False))
             else:
                 print(f"isis-report: error: {source.name}: {error}", file=sys.stderr)
         except Exception as error:  # noqa: BLE001 - keep going with the other files
             failures += 1
             if args.json:
-                print(json.dumps({"status": "error", "input": str(source), "error": str(error)}, ensure_ascii=False))
+                print(json.dumps({"status": "error", "input": str(source), **_json_error(error)}, ensure_ascii=False))
             else:
                 print(f"isis-report: failed to generate {source.name}: {error}", file=sys.stderr)
         else:
@@ -510,13 +519,13 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     except (FileNotFoundError, ValueError, ImportError) as e:
         # Missing optional deps (Playwright/openpyxl) are user-fixable, not crashes.
         if args.json:
-            print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+            print(json.dumps(_json_error(e), ensure_ascii=False), file=sys.stderr)
         else:
             print(f"isis-report: error: {e}", file=sys.stderr)
         return 2
     except Exception as e:  # noqa: BLE001 - report any generation failure as exit 1
         if args.json:
-            print(json.dumps({"error": str(e)}, ensure_ascii=False), file=sys.stderr)
+            print(json.dumps(_json_error(e), ensure_ascii=False), file=sys.stderr)
         else:
             print(f"isis-report: failed to generate report: {e}", file=sys.stderr)
         return 1

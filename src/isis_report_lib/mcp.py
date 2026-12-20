@@ -18,6 +18,8 @@ import sys
 from collections.abc import Iterable
 from typing import Any, TextIO
 
+from isis_report_lib.errors import PayloadError, ReportError
+
 PROTOCOL_VERSION = "2025-06-18"
 
 _PAYLOAD_PROPERTIES = {
@@ -81,14 +83,14 @@ def _error(ident: Any, code: int, message: str) -> dict[str, Any]:
 
 def _parse_payload(text: str) -> dict[str, Any]:
     if not text.strip():
-        raise ValueError("Missing payload (a JSON document is required)")
+        raise PayloadError("Missing payload (a JSON document is required)", field="payload")
     try:
         loaded = json.loads(text)
     except json.JSONDecodeError as error:
-        raise ValueError(f"Invalid payload JSON: {error.msg}") from None
+        raise PayloadError(f"Invalid payload JSON: {error.msg}", field="payload") from None
     if not isinstance(loaded, list):
         if not isinstance(loaded, dict):
-            raise ValueError("Invalid payload JSON (must be an object or an array)")
+            raise PayloadError("Invalid payload JSON (must be an object or an array)", field="payload")
         return loaded
     return {"data": loaded}
 
@@ -111,9 +113,9 @@ def _call_tool(params: Any) -> dict[str, Any]:
                 try:
                     spec = json.loads(spec)
                 except json.JSONDecodeError as error:
-                    raise ValueError(f"Invalid chart spec JSON: {error.msg}") from None
+                    raise PayloadError(f"Invalid chart spec JSON: {error.msg}", field="spec") from None
             if not isinstance(spec, dict):
-                raise ValueError("Missing chart spec (a JSON object is required)")
+                raise PayloadError("Missing chart spec (a JSON object is required)", field="spec")
             from isis_report_lib.charts import render_chart
 
             return _tool_result(render_chart(spec))
@@ -140,7 +142,9 @@ def _call_tool(params: Any) -> dict[str, Any]:
             return _tool_result(generate_json(payload))
         if name == "generate_jsonl":
             return _tool_result(generate_jsonl(payload))
-        raise ValueError(f"Unknown tool: {name!r}")
+        raise PayloadError(f"Unknown tool: {name!r}", field="name")
+    except ReportError as error:
+        return _tool_error(str(error), error.field)
     except Exception as error:  # noqa: BLE001 - a tool failure must not break the server
         return _tool_error(str(error))
 
@@ -149,8 +153,11 @@ def _tool_result(text: str) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": text}], "isError": False}
 
 
-def _tool_error(text: str) -> dict[str, Any]:
-    return {"content": [{"type": "text", "text": text}], "isError": True}
+def _tool_error(text: str, field: str | None = None) -> dict[str, Any]:
+    result: dict[str, Any] = {"content": [{"type": "text", "text": text}], "isError": True}
+    if field is not None:
+        result["structuredContent"] = {"error": text, "field": field}
+    return result
 
 
 def handle(message: Any) -> dict[str, Any] | None:

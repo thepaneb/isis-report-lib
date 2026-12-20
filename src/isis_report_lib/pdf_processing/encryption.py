@@ -6,6 +6,7 @@ import io
 from dataclasses import dataclass, field
 from typing import Any
 
+from isis_report_lib.errors import PdfOptionError
 from isis_report_lib.pdf_processing.common import _MAX_PASSWORD_BYTES, _open_pdf_reader, _pypdf
 
 _PERMISSION_NAMES = {
@@ -24,34 +25,54 @@ def _normalize_encryption(encryption: dict[str, Any] | None) -> dict[str, Any] |
     if encryption is None:
         return None
     if not isinstance(encryption, dict):
-        raise ValueError("PDF encryption must be an object")
+        raise PdfOptionError("PDF encryption must be an object", field="encryption")
     unknown = set(encryption) - {"user_password", "owner_password", "permissions"}
     if unknown:
-        raise ValueError(f"Unsupported PDF encryption keys: {', '.join(sorted(unknown))}")
+        raise PdfOptionError(
+            f"Unsupported PDF encryption keys: {', '.join(sorted(unknown))}",
+            field=f"encryption.{sorted(unknown)[0]}",
+        )
     user = encryption.get("user_password", "")
     owner = encryption.get("owner_password")
-    if not isinstance(user, str) or (owner is not None and not isinstance(owner, str)):
-        raise ValueError("PDF encryption passwords must be strings")
-    if "\x00" in user or (isinstance(owner, str) and "\x00" in owner):
-        raise ValueError("PDF encryption passwords must not contain NUL")
-    for password in (user, owner):
-        if isinstance(password, str) and len(password.encode("utf-8")) > _MAX_PASSWORD_BYTES:
-            raise ValueError(f"PDF encryption passwords are limited to {_MAX_PASSWORD_BYTES} UTF-8 bytes")
+    if not isinstance(user, str):
+        raise PdfOptionError("PDF encryption passwords must be strings", field="encryption.user_password")
+    if owner is not None and not isinstance(owner, str):
+        raise PdfOptionError("PDF encryption passwords must be strings", field="encryption.owner_password")
+    if "\x00" in user:
+        raise PdfOptionError("PDF encryption passwords must not contain NUL", field="encryption.user_password")
+    if isinstance(owner, str) and "\x00" in owner:
+        raise PdfOptionError("PDF encryption passwords must not contain NUL", field="encryption.owner_password")
+    if len(user.encode("utf-8")) > _MAX_PASSWORD_BYTES:
+        raise PdfOptionError(
+            f"PDF encryption passwords are limited to {_MAX_PASSWORD_BYTES} UTF-8 bytes",
+            field="encryption.user_password",
+        )
+    if isinstance(owner, str) and len(owner.encode("utf-8")) > _MAX_PASSWORD_BYTES:
+        raise PdfOptionError(
+            f"PDF encryption passwords are limited to {_MAX_PASSWORD_BYTES} UTF-8 bytes",
+            field="encryption.owner_password",
+        )
     if owner is None:
         owner = user
     if not user and not owner:
-        raise ValueError("PDF encryption requires a user or owner password")
+        raise PdfOptionError("PDF encryption requires a user or owner password", field="encryption.user_password")
     if not owner and user:
-        raise ValueError("PDF encryption owner_password must not be empty when user_password is set")
+        raise PdfOptionError(
+            "PDF encryption owner_password must not be empty when user_password is set",
+            field="encryption.owner_password",
+        )
     permissions = encryption.get("permissions", {})
     if not isinstance(permissions, dict):
-        raise ValueError("PDF encryption permissions must be an object")
+        raise PdfOptionError("PDF encryption permissions must be an object", field="encryption.permissions")
     unknown_permissions = set(permissions) - set(_PERMISSION_NAMES)
     if unknown_permissions:
-        raise ValueError(f"Unsupported PDF permission names: {', '.join(sorted(unknown_permissions))}")
-    for value in permissions.values():
+        raise PdfOptionError(
+            f"Unsupported PDF permission names: {', '.join(sorted(unknown_permissions))}",
+            field=f"encryption.permissions.{sorted(unknown_permissions)[0]}",
+        )
+    for name, value in permissions.items():
         if not isinstance(value, bool):
-            raise ValueError("PDF permissions must be booleans")
+            raise PdfOptionError("PDF permissions must be booleans", field=f"encryption.permissions.{name}")
     return {"user_password": user, "owner_password": owner, "permissions": permissions}
 
 

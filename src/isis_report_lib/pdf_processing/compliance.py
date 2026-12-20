@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from isis_report_lib.errors import PdfError
 from isis_report_lib.pdf_processing.artifacts import repair_untagged_content
 from isis_report_lib.pdf_processing.common import _MAX_STRUCTURE_DEPTH, _add_object, _mark, _resolve
 
@@ -626,7 +627,7 @@ def _check_pdfa1_restrictions(writer: Any) -> None:
     from isis_report_lib.errors import PdfError
 
     def reject(detail: str) -> None:
-        raise PdfError(f"PDF/A-1 does not allow {detail}; use PDF/A-2b or PDF/A-3b instead")
+        raise PdfError(f"PDF/A-1 does not allow {detail}; use PDF/A-2b or PDF/A-3b instead", field="pdf_a")
 
     for page in writer.pages:
         group = page.get("/Group")
@@ -684,14 +685,14 @@ def _prepare_pdf_ua2(writer: Any) -> None:
     root = writer.root_object
     struct_root = root.get("/StructTreeRoot")
     if struct_root is None:
-        raise ValueError("PDF/UA-2 requires a tagged PDF with a structure tree")
+        raise PdfError("PDF/UA-2 requires a tagged PDF with a structure tree", field="pdf_ua2")
     struct_root_dict = _resolve(writer, struct_root)
     document_element = next(
         (item for item in _struct_items(writer, struct_root_dict) if isinstance(item, IndirectObject)),
         None,
     )
     if document_element is None:
-        raise ValueError("PDF/UA-2 requires a Document structure element")
+        raise PdfError("PDF/UA-2 requires a Document structure element", field="pdf_ua2")
     namespace = DictionaryObject(
         {
             NameObject("/Type"): NameObject("/Namespace"),

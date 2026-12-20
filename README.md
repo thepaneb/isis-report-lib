@@ -176,7 +176,7 @@ isis-report mcp
 
 JSONL accepts one JSON object per line and skips blank lines.
 
-`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`).
+`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path).
 
 ## Plain text for AI/RAG
 
@@ -592,7 +592,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` / `from_markdown(...)` / `from_xml(...)` / `from_rows(rows, columns?)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
 | `payload_schema()` | JSON Schema of the payload with editor examples (tabular + composed payloads, meta/layout/data/sections and MetaInfo fields); CLI `isis-report schema` |
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
-| `ReportError` subclasses (`PayloadError`, `LayoutError`, `FormattingError`, `ExportError`, `QuotaExceededError`, ...) | typed `ValueError` subclasses; errors that know the offending field expose it as `.field` (e.g. `meta.locale`, `meta.limits.max_rows`, `layout.orders.total.aggregate`) |
+| `ReportError` subclasses (`PayloadError`, `LayoutError`, `FormattingError`, `ExportError`, `QuotaExceededError`, ...) | typed `ValueError` subclasses; errors that know the offending field expose it as `.field` (e.g. `meta.locale`, `meta.limits.max_rows`, `sections.0.chart.values`, `pdf_options.metadata.title`), mirrored in CLI `--json` errors and MCP `structuredContent.field` |
 | `lint_template(template_name, template_dir?, meta?) -> TemplateLint` | static template lint: sorted `variables` and `unknown_variables` against the rendering context (CLI `isis-report lint`) |
 | `inspect_pdf_structure(pdf_bytes, *, password?)` / `structure_text(tree)` | dump a PDF structure tree (`object`, `role`, `title`/`alt`/`actual_text`, `children`, `{"mcid"}` leaves; CLI `isis-report structure` text or `--json`) |
 | `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |

@@ -9,6 +9,7 @@ total are computed the same way. Empty row/column combinations show ``""``
 from dataclasses import dataclass, field
 from typing import Any
 
+from isis_report_lib.errors import PayloadError
 from isis_report_lib.formatting import format_value
 from isis_report_lib.layout import AGGREGATIONS, aggregate_values
 from isis_report_lib.models import Column, Table
@@ -55,15 +56,24 @@ def _field_def(spec: Any, kind: str) -> dict[str, Any]:
         if "footnote" in spec:
             from isis_report_lib.formatting import normalize_footnote
 
-            out["footnote"] = normalize_footnote(spec["footnote"], f"crosstab {kind} {spec['field']!r}")
+            try:
+                out["footnote"] = normalize_footnote(spec["footnote"], f"crosstab {kind} {spec['field']!r}")
+            except ValueError as error:
+                raise PayloadError(str(error), field=f"{kind}.footnote") from None
         if "color_scale" in spec:
-            out["color_scale"] = normalize_color_scale(spec["color_scale"], f"crosstab {kind} {spec['field']!r}")
+            try:
+                out["color_scale"] = normalize_color_scale(spec["color_scale"], f"crosstab {kind} {spec['field']!r}")
+            except ValueError as error:
+                raise PayloadError(str(error), field=f"{kind}.color_scale") from None
         if "data_bar" in spec:
             if not isinstance(spec["data_bar"], bool):
-                raise ValueError(f"Invalid data_bar for crosstab {kind} {spec['field']!r} (must be true/false): {spec['data_bar']!r}")
+                raise PayloadError(
+                    f"Invalid data_bar for crosstab {kind} {spec['field']!r} (must be true/false): {spec['data_bar']!r}",
+                    field=f"{kind}.data_bar",
+                )
             out["data_bar"] = spec["data_bar"]
         return out
-    raise ValueError(f"Invalid crosstab {kind} (need a field name or {{field, ...}}): {spec!r}")
+    raise PayloadError(f"Invalid crosstab {kind} (need a field name or {{field, ...}}): {spec!r}", field=kind)
 
 
 def _bucket_key(value: Any):
@@ -91,21 +101,21 @@ def build_crosstab(data: list[Any], spec: dict[str, Any]) -> Crosstab:
     ``total_label`` (default ``"Total"``), ``empty_text``.
     """
     if not isinstance(spec, dict):
-        raise ValueError(f"Invalid crosstab spec (must be an object): {spec!r}")
+        raise PayloadError(f"Invalid crosstab spec (must be an object): {spec!r}", field="crosstab")
     row_def = _field_def(spec.get("rows"), "rows")
     col_def = _field_def(spec.get("columns"), "columns")
     func = spec.get("function", "sum")
     if func not in FUNCTIONS:
-        raise ValueError(f"Unknown crosstab function: {func!r} (expected one of {FUNCTIONS})")
+        raise PayloadError(f"Unknown crosstab function: {func!r} (expected one of {FUNCTIONS})", field="function")
     measure: Any = spec.get("measure")
     if measure is None and func != "count":
-        raise ValueError(f"Crosstab {func!r} needs a measure field")
+        raise PayloadError(f"Crosstab {func!r} needs a measure field", field="measure")
     measure_def: dict[str, Any] = _field_def(measure, "measure") if measure is not None else {"field": "", "label": "Count"}
     measure_def.setdefault("format_mask", "int" if func == "count" else "float")
 
     totals = spec.get("totals", True)
     if not isinstance(totals, bool):
-        raise ValueError(f"Invalid crosstab totals (must be true/false): {spec.get('totals')!r}")
+        raise PayloadError(f"Invalid crosstab totals (must be true/false): {spec.get('totals')!r}", field="totals")
 
     rows = [r for r in (data or []) if isinstance(r, dict)]
     row_values = sorted({r.get(row_def["field"]) for r in rows}, key=_bucket_key)
@@ -134,7 +144,7 @@ def build_crosstab(data: list[Any], spec: dict[str, Any]) -> Crosstab:
 
     empty_text = spec.get("empty_text", "")
     if empty_text is not None and not isinstance(empty_text, str):
-        raise ValueError("Invalid crosstab empty_text (must be a string)")
+        raise PayloadError("Invalid crosstab empty_text (must be a string)", field="empty_text")
 
     return Crosstab(
         row_headers=row_values,
