@@ -54,3 +54,28 @@ WOFF2 mantém o template pequeno; inclua apenas os pesos usados e confirme que a
 licença da fonte permite embutir. O Chromium embute e faz subset da fonte no
 PDF; clientes de email costumam ignorar `@font-face` em data URI, então
 mantenha sempre uma pilha de fallback como `Arial, sans-serif`.
+
+## Lint de template
+
+`isis-report lint` (e `lint_template`) resolve o template e suas dependências
+`extends`/`include`/`import` e reporta as variáveis lidas que o contexto de
+renderização não fornece. O contexto conhecido é `dataset`, `layout`, `meta`,
+`fmt`, `cellstyle`, `rowstyle`, `partstyle`, `interactive`, `sanitize`, `zip`,
+globais do Jinja e macros importadas.
+
+```bash
+isis-report lint templates/brand.jinja --input report.json
+isis-report lint templates/brand.jinja --json
+```
+
+`--input` vincula os metadados do payload; `--json` imprime `{template,
+variables, unknown_variables}`. O código de saída é 0 sem variáveis desconhecidas,
+1 quando nomes desconhecidos são reportados e 2 para erros de sintaxe ou
+template ausente.
+
+```python
+from isis_report_lib import lint_template
+
+lint = lint_template("brand.jinja", "templates")
+assert lint.unknown_variables == []
+```

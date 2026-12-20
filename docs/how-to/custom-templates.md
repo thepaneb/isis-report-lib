@@ -54,3 +54,27 @@ WOFF2 keeps the template small; include only the weights you use and make
 sure the font license allows embedding. Chromium embeds and subsets the font
 in the PDF; email clients often ignore data-URI `@font-face`, so always keep a
 fallback stack such as `Arial, sans-serif`.
+
+## Lint a template
+
+`isis-report lint` (and `lint_template`) resolves the template and its
+`extends`/`include`/`import` dependencies and reports the variables it reads
+that the rendering context does not provide. The known context is `dataset`,
+`layout`, `meta`, `fmt`, `cellstyle`, `rowstyle`, `partstyle`, `interactive`,
+`sanitize`, `zip`, Jinja globals and imported macros.
+
+```bash
+isis-report lint templates/brand.jinja --input report.json
+isis-report lint templates/brand.jinja --json
+```
+
+`--input` binds the payload metadata; `--json` prints `{template, variables,
+unknown_variables}`. The exit code is 0 when no unknown variables are found, 1
+when unknown names are reported and 2 for syntax or missing-template errors.
+
+```python
+from isis_report_lib import lint_template
+
+lint = lint_template("brand.jinja", "templates")
+assert lint.unknown_variables == []
+```

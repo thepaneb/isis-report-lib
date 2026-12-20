@@ -207,6 +207,13 @@ def build_parser() -> argparse.ArgumentParser:
     mcp = sub.add_parser("mcp", help="Run a stdio Model Context Protocol server (JSON-RPC over stdin/stdout).")
     mcp.set_defaults(func=_cmd_mcp)
 
+    lint = sub.add_parser("lint", help="Lint a template against the rendering context.")
+    lint.add_argument("template", help="Template file or bundled template name (e.g. tabular.jinja).")
+    lint.add_argument("-i", "--input", type=Path, default=None, help="Payload file used to bind the metadata.")
+    lint.add_argument("--template-dir", type=Path, default=None, help="Custom template directory layered over the bundled ones.")
+    lint.add_argument("--json", action="store_true", help="Print the lint report as JSON.")
+    lint.set_defaults(func=_cmd_lint)
+
     skill = sub.add_parser("skill", help="Print the bundled agent skill (SKILL.md).")
     skill.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
     skill.set_defaults(func=_cmd_skill)
@@ -591,6 +598,49 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
     from isis_report_lib.mcp import main as mcp_main
 
     return mcp_main()
+
+
+def _cmd_lint(args: argparse.Namespace) -> int:
+    """Report the variables a template reads that the rendering context lacks."""
+    from isis_report_lib.rendering import lint_template
+
+    try:
+        template_name = args.template
+        template_dir = args.template_dir
+        if template_dir is None:
+            candidate = Path(template_name)
+            if candidate.is_file():
+                template_dir = candidate.parent
+                template_name = candidate.name
+        meta: dict[str, Any] = {}
+        if args.input is not None:
+            payload, _is_json = _load_payload(args.input, _detect_format(args.input, "auto"), ",")
+            raw_meta = payload.get("meta")
+            if isinstance(raw_meta, dict):
+                meta = raw_meta
+        lint = lint_template(template_name, template_dir, meta)
+    except (FileNotFoundError, ValueError, ImportError) as error:
+        print(f"isis-report: error: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:  # noqa: BLE001 - report any lint failure as exit 1
+        print(f"isis-report: failed to lint template: {error}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "template": template_name,
+                    "variables": lint.variables,
+                    "unknown_variables": lint.unknown_variables,
+                },
+                ensure_ascii=False,
+            )
+        )
+    else:
+        print(f"template: {template_name}")
+        print(f"variables: {', '.join(lint.variables)}")
+        print("unknown: none" if not lint.unknown_variables else f"unknown: {', '.join(lint.unknown_variables)}")
+    return 1 if lint.unknown_variables else 0
 
 
 def _diff_output(

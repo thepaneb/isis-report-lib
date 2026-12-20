@@ -147,6 +147,9 @@ isis-report generate input.toon -o report.pdf --json   # machine-readable result
 # Chart spec (JSON) to standalone SVG (file, or - for stdin)
 isis-report chart chart.json -o chart.svg
 
+# Lint a template against the rendering context (exit 1 on unknown names)
+isis-report lint templates/report.jinja --input payload.json
+
 # Batch: every .json/.jsonl/.toon/.csv in a directory into one output directory
 isis-report generate reports/ -o out/ --format pdf
 isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr
@@ -589,6 +592,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `payload_schema()` | JSON Schema of the payload with editor examples (tabular + composed payloads, meta/layout/data/sections and MetaInfo fields); CLI `isis-report schema` |
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
 | `ReportError` subclasses (`PayloadError`, `LayoutError`, `FormattingError`, `ExportError`, `QuotaExceededError`, ...) | typed `ValueError` subclasses; errors that know the offending field expose it as `.field` (e.g. `meta.locale`, `meta.limits.max_rows`, `layout.orders.total.aggregate`) |
+| `lint_template(template_name, template_dir?, meta?) -> TemplateLint` | static template lint: sorted `variables` and `unknown_variables` against the rendering context (CLI `isis-report lint`) |
 | `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
 | `register_section(name, renderer)` / `available_sections()` | add a custom section `type` (renderer returns HTML, allow-list sanitized; an `isis_report_lib.sections` entry point works too) |
