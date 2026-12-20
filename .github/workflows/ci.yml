@@ -209,7 +209,9 @@ jobs:
         run: python scripts/gen_api_docs.py --check
 
       - name: Perf budgets
-        run: timeout 300 python bench/bench.py --check
+        run: |
+          timeout 300 python bench/bench.py --check
+          python bench/bench.py --import-check
 
       - name: Memory budgets
         run: timeout 300 python bench/bench.py --memory-check
