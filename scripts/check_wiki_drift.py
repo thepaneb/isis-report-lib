@@ -45,14 +45,14 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
         "encryption",
         "audit_pdf_fonts",
     ),
-    "docs/guide.md": (
+    "docs/how-to/loading-data.md": (
         "from_polars",
         "from_arrow",
         "from_duckdb",
         "from_dbapi",
+    ),
+    "docs/how-to/shaping-report.md": (
         "meta.direction",
-        "--format text",
-        "weasyprint",
         "pdf_ua",
         "pdf_ua2",
         "pdf_a",
@@ -60,14 +60,16 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
         "encryption",
         "audit_pdf_fonts",
     ),
-    "docs-pt-br/guide.md": (
+    "docs/how-to/pdf-backends.md": ("weasyprint",),
+    "docs/how-to/cli-recipes.md": ("--format text",),
+    "docs-pt-br/how-to/loading-data.md": (
         "from_polars",
         "from_arrow",
         "from_duckdb",
         "from_dbapi",
+    ),
+    "docs-pt-br/how-to/shaping-report.md": (
         "meta.direction",
-        "--format text",
-        "weasyprint",
         "pdf_ua",
         "pdf_ua2",
         "pdf_a",
@@ -75,6 +77,8 @@ DOCS_REQUIRED: dict[str, tuple[str, ...]] = {
         "encryption",
         "audit_pdf_fonts",
     ),
+    "docs-pt-br/how-to/pdf-backends.md": ("weasyprint",),
+    "docs-pt-br/how-to/cli-recipes.md": ("--format text",),
     "docs/index.md": ("render_text", "[pdf]", "JSONL"),
     "docs/api.md": ("from_polars", "from_arrow", "from_duckdb", "from_dbapi", "render_text", "audit_pdf_fonts"),
 }

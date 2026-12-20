@@ -1,0 +1,38 @@
+# Carregando dados
+
+Payloads também vêm de texto `.toon`, CSV, JSON, dataframes e SQL — todo builder
+devolve o mesmo dict de payload, então tudo abaixo vale igualmente:
+
+```python
+from isis_report_lib import generate_pdf_from_toon, render_html_from_toon
+from isis_report_lib.inputs import from_arrow, from_csv, from_dataframe, from_dbapi, from_duckdb, from_json, from_jsonl, from_polars
+
+generate_pdf_from_toon(open("order.toon", encoding="utf-8").read())
+generate_pdf(from_csv("sales.csv", delimiter=";"))   # coerção leve de int/float/bool
+generate_pdf(from_json("payload.json"))              # lista -> data; payload completo passa direto
+generate_pdf(from_jsonl("data.jsonl"))               # objetos JSON delimitados por linha
+generate_pdf(from_excel("sales.xlsx", sheet="Sheet1"))  # primeira linha como cabeçalho; extra xlsx
+generate_pdf(from_parquet("data.parquet"))           # precisa do extra arrow
+generate_pdf(from_markdown("table.md"))               # primeira tabela Markdown do documento
+generate_pdf(from_rows([(1, "Pen"), (2, "Book")], columns=["qty", "name"]))  # linhas + nomes de coluna
+generate_pdf(from_xml("report.xml"))                  # um registro por filho do elemento raiz
+generate_pdf(from_dataframe(df, meta={"title": "Sales"}))  # precisa do extra pandas
+generate_pdf(from_polars(pl_df, meta={"title": "Sales"}))  # precisa do extra polars
+generate_pdf(from_arrow(table, meta={"title": "Sales"}))   # precisa do extra arrow
+generate_pdf(from_duckdb(conn, "SELECT * FROM sales"))     # precisa do extra duckdb
+generate_pdf(from_dbapi(db_conn, "SELECT * FROM sales"))   # qualquer driver DB-API
+```
+
+`.toon` é o formato compacto de autoria (`data[n]` guarda os registros):
+
+```toon
+meta:
+  title: Sales Order
+  mode: exact
+layout:
+  product{Product,str,left}
+  total{Total,float,right,sum}
+data[1]:
+  - product: Pen
+    total: 5.50
+```

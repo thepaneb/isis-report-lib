@@ -21,6 +21,18 @@ dicionário Python ou de um arquivo `.toon` compacto.
 - [Galeria](gallery.md) — saídas reais e atalho para a galeria completa.
 - [Referência da API](https://thepaneb.github.io/isis-report-lib/api/) — assinaturas e docstrings (em inglês).
 
+## Mapa da documentação
+
+A documentação segue o [Diátaxis](https://diataxis.fr/), então cada página
+tem uma função:
+
+| Modo | Comece por | O que é |
+|---|---|---|
+| Tutoriais | [Guia rápido](quickstart.md), [Primeiro relatório](tutorials/first-report.md) | Lições orientadas ao aprendizado, do zero ao primeiro relatório. |
+| Guias práticos | [Guias práticos](guide.md) | Receitas orientadas a tarefas: dados, recursos de PDF, assinatura, segurança e operação. |
+| Referência | [Toolbox](toolbox.md), [Galeria](gallery.md) | Consulta: comandos, superfícies executáveis e políticas. |
+| Explicação | [Explicação](explanation/index.md) | Contexto: comparação, core nativo do XLSX e modelo de segurança. |
+
 ## O que faz
 
 - **Layouts hierárquicos** — grupos aninhados viram seções; listas filhas viram tabelas.

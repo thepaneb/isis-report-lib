@@ -81,9 +81,21 @@ Declarative behavior, not rigid templates. See the full parameter table in the p
 | `$order_by` | Sort rows by one or more fields, with nulls last. |
 | `visible` / `visible_when` | Hide a column, conditionally. |
 
+## Documentation map
+
+The documentation follows [Diátaxis](https://diataxis.fr/), so every page has
+one job:
+
+| Mode | Start here | What it is |
+|---|---|---|
+| Tutorials | [First report](tutorials/first-report.md) | Learning-oriented lessons that walk you from zero to a generated report. |
+| How-to guides | [How-to guides](guide.md) | Task-oriented recipes for data loading, PDF features, signing, hardening and operations. |
+| Reference | [API reference](api.md), [Toolbox](toolbox.md) | Information lookups: public signatures, commands and policies. |
+| Explanation | [Explanation](explanation/index.md) | Understanding-oriented background: comparisons, design and threat model. |
+
 ## Going further
 
-- **User guide** — task-oriented walkthroughs: first report, data inputs, sections, signing, hardening, CLI recipes, troubleshooting.
+- **How-to guides** — task-oriented walkthroughs: data inputs, sections, signing, hardening, CLI recipes, troubleshooting.
 - **Demo** — a runnable board pack in [`demo/`](https://github.com/thepaneb/isis-report-lib/tree/main/demo) (one payload, four outputs).
 - **Gallery** — real PDF/HTML/XLSX/CSV outputs, with the source payload.
 - **Comparison** — when to choose this library, WeasyPrint, ReportLab or fpdf2.

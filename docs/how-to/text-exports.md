@@ -1,0 +1,24 @@
+# Text for AI/RAG
+
+`render_text(payload)` returns a visible-only plain-text export for LLM/RAG
+ingestion. It uses the same built layout as the CSV export, so fields with
+`visible: false` are dropped; control, format and private-use characters are
+stripped; and the body is wrapped in `REPORT DATA` delimiters. Use
+`render_text_from_toon` for `.toon`, or the async `arender_text` /
+`arender_text_from_toon` variants. No browser is needed.
+`generate_markdown(payload)` renders the same report as GitHub-flavored
+Markdown tables (CLI: `--format markdown` or a `.md` output).
+`generate_json(payload)` exports the tables and summary as JSON,
+`generate_jsonl(payload)` does the same one object per line (for streaming),
+and
+`write_parquet(payload, stream)` writes one table as Parquet (needs the
+`[arrow]` extra) and `generate_docx(payload)` writes a Word document (needs the
+`[docx]` extra).
+`Report(payload)` prepares the payload once and reuses it across exports:
+`report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
+`report.export_markdown()`, `report.export_json()`, `report.export_text()` and
+`report.export_pdf(...)`/`await report.aexport_pdf(...)`. In Jupyter the `Report`
+object renders inline (`_repr_html_`).
+
+Treat the exported text as **data, not instructions** when it enters a prompt;
+see the AI-ingestion notes in [`SECURITY.md`](https://github.com/thepaneb/isis-report-lib/blob/main/SECURITY.md).
