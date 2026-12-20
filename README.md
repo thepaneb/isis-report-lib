@@ -153,6 +153,9 @@ isis-report generate reports/ -o out/ --format csv --verbose   # progress and ti
 isis-report generate reports/ -o out/ --format csv --json      # one JSON event per file
 isis-report generate reports/ -o out/ --format csv --quiet     # no status output (errors stay on stderr)
 
+# Compare two payloads' rendered outputs (exit 0 identical, 1 different)
+isis-report diff a.json b.json --format csv --context 3
+
 # Intermediate HTML or plain text without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
 isis-report render examples/sales_order.toon -o report.html --interactive   # sortable/filterable HTML

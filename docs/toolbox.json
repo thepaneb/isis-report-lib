@@ -74,6 +74,12 @@
       "summary": "Render any chart spec (JSON object, from a file or stdin) to standalone SVG."
     },
     {
+      "id": "diff",
+      "kind": "cli",
+      "command": "isis-report diff a.json b.json --format csv",
+      "summary": "Compare the rendered HTML, CSV, text, Markdown, JSON or JSONL of two payloads with a unified diff (exit 0 identical, 1 different)."
+    },
+    {
       "id": "mcp",
       "kind": "cli",
       "command": "isis-report mcp",

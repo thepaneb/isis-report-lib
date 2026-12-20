@@ -1,6 +1,7 @@
 """Command-line interface: ``isis-report generate`` and ``isis-report render``."""
 
 import argparse
+import difflib
 import http.server
 import json
 import os
@@ -155,6 +156,27 @@ def build_parser() -> argparse.ArgumentParser:
     chart.add_argument("input", type=Path, help="Chart spec JSON file (- reads stdin).")
     chart.add_argument("-o", "--output", type=Path, default=None, help="Write the SVG here instead of stdout.")
     chart.set_defaults(func=_cmd_chart)
+
+    diff = sub.add_parser("diff", help="Compare rendered outputs of two payloads (exit 0 identical, 1 different).")
+    diff.add_argument("left", type=Path, help="First input file (.json, .jsonl, .toon or .csv).")
+    diff.add_argument("right", type=Path, help="Second input file (.json, .jsonl, .toon or .csv).")
+    diff.add_argument(
+        "--format",
+        choices=["auto", "html", "csv", "text", "markdown", "json", "jsonl"],
+        default="auto",
+        help="Output to compare (default: html).",
+    )
+    diff.add_argument(
+        "--input-format",
+        choices=["auto", "json", "jsonl", "toon", "csv"],
+        default="auto",
+        help="Input format for both files (default: guessed from each extension).",
+    )
+    diff.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
+    diff.add_argument("--delimiter", default=",", help="CSV delimiter for input and output (default: ',').")
+    diff.add_argument("--context", type=int, default=3, help="Lines of context around each change (default: 3).")
+    _add_quota_args(diff)
+    diff.set_defaults(func=_cmd_diff)
 
     serve = sub.add_parser("serve", help="Serve a live HTML preview of a report on localhost.")
     serve.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
@@ -569,6 +591,67 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
     from isis_report_lib.mcp import main as mcp_main
 
     return mcp_main()
+
+
+def _diff_output(
+    payload: dict[str, Any],
+    output_format: str,
+    args: argparse.Namespace,
+    limits: dict[str, int],
+) -> str:
+    """Render one payload in the format selected for ``diff``."""
+    if output_format == "html":
+        return render_html(payload, limits=limits)
+    if output_format == "csv":
+        return generate_csv(payload, delimiter=args.delimiter, bom=False, limits=limits)
+    if output_format == "text":
+        return render_text(payload, limits=limits)
+    if output_format == "markdown":
+        return generate_markdown(payload, limits=limits)
+    if output_format == "json":
+        return generate_json(payload, limits=limits)
+    if output_format == "jsonl":
+        return generate_jsonl(payload, limits=limits)
+    raise ValueError(f"Unknown diff format: {output_format!r} (expected html, csv, text, markdown, json or jsonl)")
+
+
+def _cmd_diff(args: argparse.Namespace) -> int:
+    """Compare rendered outputs of two payloads with a unified diff."""
+    try:
+        if args.context < 0:
+            raise ValueError("--context must be non-negative")
+        limits = _limits_from_args(args)
+        output_format = "html" if args.format in ("auto", "html") else args.format
+        rendered: list[str] = []
+        for path in (args.left, args.right):
+            fmt = _detect_format(path, args.input_format)
+            payload, _is_json = _load_payload(path, fmt, args.delimiter)
+            payload = _apply_locale(payload, args.locale)
+            rendered.append(_diff_output(payload, output_format, args, limits))
+    except (FileNotFoundError, ValueError, ImportError) as error:
+        print(f"isis-report: error: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:  # noqa: BLE001 - report any rendering failure as exit 1
+        print(f"isis-report: failed to diff reports: {error}", file=sys.stderr)
+        return 1
+    left_text, right_text = rendered
+    if left_text == right_text:
+        print("identical")
+        return 0
+    lines = list(
+        difflib.unified_diff(
+            left_text.splitlines(),
+            right_text.splitlines(),
+            fromfile=str(args.left),
+            tofile=str(args.right),
+            n=args.context,
+            lineterm="",
+        )
+    )
+    if not lines:
+        lines = [f"--- {args.left}", f"+++ {args.right}", "@@ -1 +1 @@", f"-{left_text!r}", f"+{right_text!r}"]
+    sys.stdout.write("\n".join(lines) + "\n")
+    return 1
 
 
 def _cmd_chart(args: argparse.Namespace) -> int:

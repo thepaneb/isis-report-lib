@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- `isis-report diff <left> <right> [--format html|csv|text|markdown|json|jsonl] [--context N]`: renders both payloads (`.json`/`.jsonl`/`.toon`/`.csv`) and prints a unified diff of the chosen output; prints `identical` and exits 0 when equal, exits 1 when different and 2 on input errors (honors `--locale`, `--delimiter`, `--input-format` and the quota flags).
 - Chart CLI and public API: `render_chart(spec)` renders any chart spec to an inline SVG string, and `isis-report chart <spec.json>|- [-o chart.svg]` writes it to a file or stdout (same validation/escaping as chart sections; the MCP `render_chart` tool uses it).
 - MCP server: `isis-report mcp` (and the `isis-report-mcp` console script) serves newline-delimited JSON-RPC over stdio using only the standard library, exposing `render_html`, `render_text`, `generate_csv`, `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart` and `payload_schema` with the library's validation, quotas and sanitization (no network, no PDF backend, tool errors as `isError: true`).
 - Native Excel scatter: a `scatter` chart with a numeric `x` list (paired with `values`) now places points proportionally in SVG, exports `X`/`Value` columns in CSV/XLSX and writes a native openpyxl `ScatterChart` (`x` as x-values, `values` as y-values, marker color from `chart.color`); labels-only scatter stays categorical and has no native chart.
