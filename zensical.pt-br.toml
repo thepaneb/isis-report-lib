@@ -15,20 +15,45 @@ site_dir = "site/pt-br"
 
 nav = [
   { "Início" = "index.md" },
-  { "Guia rápido" = "quickstart.md" },
-  { "Guia do usuário" = "guide.md" },
-  { "Migração do JasperReports" = "jasper-migration.md" },
-  { "Skill de agente" = "agent-skill.md" },
-  { "Toolbox" = "toolbox.md" },
-  { "Galeria" = "gallery.md" },
-  { "Comparação" = "comparison.md" },
-  { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },
-  { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
-  { "Suporte" = "support.md" },
-  { "Segurança" = "security.md" },
-  { "Modelo de segurança (ASVS)" = "ASVS.md" },
-  { "Contribuindo" = "contributing.md" },
+  { "Tutoriais" = [
+    { "Visão geral" = "tutorials/index.md" },
+    { "Guia rápido" = "quickstart.md" },
+    { "Primeiro relatório" = "tutorials/first-report.md" },
+  ] },
+  { "Guias práticos" = [
+    { "Visão geral" = "guide.md" },
+    { "Carregando dados" = "how-to/loading-data.md" },
+    { "Moldando o relatório" = "how-to/shaping-report.md" },
+    { "Depurando um PDF" = "how-to/debugging-pdf.md" },
+    { "Backends de PDF" = "how-to/pdf-backends.md" },
+    { "Documentos compostos" = "how-to/composed-documents.md" },
+    { "Texto para IA/RAG" = "how-to/text-exports.md" },
+    { "Assinatura de relatórios" = "how-to/signing-reports.md" },
+    { "Templates e componentes customizados" = "how-to/custom-templates.md" },
+    { "Protegendo entrada não confiável" = "how-to/hardening-input.md" },
+    { "Receitas de CLI" = "how-to/cli-recipes.md" },
+    { "CI e Docker" = "how-to/ci-docker.md" },
+    { "Solução de problemas" = "how-to/troubleshooting.md" },
+    { "Migração do JasperReports" = "jasper-migration.md" },
+    { "Skill de agente" = "agent-skill.md" },
+    { "Contribuindo" = "contributing.md" },
+  ] },
+  { "Referência" = [
+    { "Toolbox" = "toolbox.md" },
+    { "Galeria" = "gallery.md" },
+    { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },
+    { "Suporte" = "support.md" },
+    { "Segurança" = "security.md" },
+    { "Changelog" = "https://github.com/thepaneb/isis-report-lib/blob/main/CHANGELOG.md" },
+  ] },
+  { "Explicação" = [
+    { "Visão geral" = "explanation/index.md" },
+    { "Comparação" = "comparison.md" },
+    { "Core nativo do XLSX" = "explanation/native-xlsx-core.md" },
+    { "Modelo de segurança (ASVS)" = "ASVS.md" },
+  ] },
 ]
+
 
 extra_css = ["https://thepaneb.github.io/isis-report-lib/stylesheets/extra.css"]
 extra_javascript = ["https://thepaneb.github.io/isis-report-lib/javascripts/source-facts.js"]

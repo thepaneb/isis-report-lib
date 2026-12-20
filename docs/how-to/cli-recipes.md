@@ -1,0 +1,15 @@
+# CLI recipes
+
+```bash
+isis-report generate order.toon -o report.pdf --page-format Letter
+isis-report generate data.csv --delimiter ";" -o report.xlsx
+isis-report generate payload.json --format csv --bom -o report.csv
+isis-report generate payload.json --format text -o report.txt
+isis-report render payload.json --format text -o report.txt
+isis-report render order.toon --inline-css -o email.html   # needs the email extra
+isis-report schema -o payload.schema.json                 # JSON Schema for editors
+```
+
+Exit codes: `0` ok, `1` generation failure, `2` bad input/usage. Key files
+should be `0600` (the CLI warns otherwise on POSIX; `--require-key-permissions`
+makes it fail).

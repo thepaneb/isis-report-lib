@@ -446,8 +446,10 @@ output formats and extension points.
   recipe, no code).
 
 **Documentation**
-- **Diátaxis restructure** (tutorial / how-to / reference / explanation) -
-  carried from survey 6, where only the linters were adopted.
+- **Diátaxis restructure** - **done (2026-12-19)**: the guide was split into
+  `tutorials/`, one-page `how-to/` guides and `explanation/` pages (reference
+  pages stay at their URLs), `guide.md` remains the how-to hub, and the EN/PT-BR
+  navigation is grouped into the four modes with landing pages.
 - **Cookbook** of real recipes (Jasper patterns, Decimal totals, captions,
   page breaks, ...) gathered from the solved issues.
 

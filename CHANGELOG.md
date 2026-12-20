@@ -24,6 +24,7 @@ release last.
 - `isis-report serve --watch` reloads the preview automatically when the input file or the templates in `--template-dir` change (mtime polling, no dependencies).
 
 ### Changed
+- Docs: the documentation now follows Diátaxis - the guide was split into tutorials (`tutorials/`), one-page how-to guides (`how-to/`), the explanation background (`explanation/`) and reference pages, and the EN and PT-BR navigation is grouped into the four modes (the `guide.md` URL stays as the how-to hub).
 - Internal: stdlib imports moved to module level across the package; the remaining local imports are optional dependencies or deliberate cycle breaks.
 
 ## [1.6.0] - 2026-12-18
