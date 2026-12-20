@@ -8,7 +8,7 @@ diff; this script checks the files that must agree before a tag is pushed:
 - CHANGELOG version heading, date and empty ``Unreleased``;
 - curated ``release-notes/X.Y.Z.md``;
 - ``docker/requirements.in``/``.txt`` pins;
-- generated ``docs/api.md``;
+- generated ``docs/api.md`` and ``docs/public-api.txt`` snapshot;
 - ``docs/security.txt`` expiry;
 - roadmap mention and git state.
 
@@ -235,6 +235,25 @@ def _check_docs_api(repo: Path) -> Check:
     return Check("docs_api", "fail", output[:300] or "docs/api.md is out of date")
 
 
+def _check_public_api(repo: Path) -> Check:
+    script = repo / "scripts" / "public_api.py"
+    if not script.exists():
+        return Check("public_api", "warn", "scripts/public_api.py missing")
+    completed = subprocess.run(  # noqa: S603
+        [sys.executable, str(script), "--check"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    output = (completed.stdout + completed.stderr).strip()
+    if completed.returncode == 0:
+        return Check("public_api", "pass", "public API snapshot is up to date")
+    return Check("public_api", "fail", output[:300] or "public API snapshot is out of date")
+
+
 def _check_security_txt(repo: Path, today: date) -> Check:
     path = repo / "docs" / "security.txt"
     if not path.exists():
@@ -420,6 +439,7 @@ def _checks(repo: Path, version: str, tag: str | None, allow_dirty: bool, requir
     checks.append(_check_release_notes(repo, version))
     checks += _check_docker(repo, version)
     checks.append(_check_docs_api(repo))
+    checks.append(_check_public_api(repo))
     checks.append(_check_security_txt(repo, today))
     checks.append(_check_roadmap(repo, version))
     checks += _check_git(repo, allow_dirty)

@@ -70,13 +70,13 @@ jobs:
           pip install --no-deps -e .
 
       - name: Lint tooling scripts
-        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py
+        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py
 
       - name: Type check tooling scripts
-        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py
+        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py
 
       - name: Format tooling scripts
-        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py
+        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py
 
       - name: Lint Markdown docs
         run: python -m pymarkdown --config .pymarkdown.json scan README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br -e docs/api.md
@@ -95,12 +95,16 @@ jobs:
       - name: Check generated logo assets
         run: python scripts/gen_logo_assets.py --check
 
+      - name: Check public API snapshot
+        run: python scripts/public_api.py --check
+
       - name: Self-test tooling scripts
         run: |
           python scripts/jev_review.py --self-test
           python scripts/release_preflight.py --self-test
           python scripts/jev_calibrate.py --self-test
           python scripts/check_wiki_drift.py --self-test
+          python scripts/public_api.py --self-test
 
   e2e:
     runs-on: ubuntu-24.04
