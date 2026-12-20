@@ -993,3 +993,13 @@ def test_chart_command_file_stdin_and_errors(tmp_path, capsys, monkeypatch):
     unknown.write_text(json.dumps({"kind": "nope"}), encoding="utf-8")
     assert main(["chart", str(unknown)]) == 2
     assert "Unknown chart kind" in capsys.readouterr().err
+    assert main(["chart", str(tmp_path)]) == 2
+    assert "Cannot read chart spec file" in capsys.readouterr().err
+    from isis_report_lib import charts
+
+    def boom(spec):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(charts, "render_chart", boom)
+    assert main(["chart", str(spec)]) == 1
+    assert "failed to render chart: boom" in capsys.readouterr().err
