@@ -14,3 +14,43 @@ reusable macros:
 
 Macros receive their data as arguments (imported macros do not see the caller
 context); `fmt` is the report's locale-aware formatter.
+
+
+## Custom fonts with data-URI `@font-face`
+
+Templates can inject styles into `<head>` with `{% block head %}`; the block
+renders after the bundled stylesheet, so a `:root` override of `--custom-font`
+wins. Embed the font as a base64 data URI in the template (the payload never
+contains paths or URLs):
+
+```python
+from base64 import b64encode
+from pathlib import Path
+
+font = b64encode(Path("brand.woff2").read_bytes()).decode("ascii")
+template = """{% extends 'tabular.jinja' %}
+{% block head %}
+<style>
+@font-face {
+  font-family: 'Brand Sans';
+  src: url('data:font/woff2;base64,__FONT__') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+}
+:root { --custom-font: 'Brand Sans', Arial, sans-serif; }
+</style>
+{% endblock %}
+"""
+Path("templates").mkdir(exist_ok=True)
+Path("templates/brand.jinja").write_text(template.replace("__FONT__", font), encoding="utf-8")
+```
+
+```bash
+isis-report generate report.toon -o report.pdf --template-dir templates --template-name brand.jinja
+```
+
+Extend `sections.jinja` instead of `tabular.jinja` for composed documents.
+WOFF2 keeps the template small; include only the weights you use and make
+sure the font license allows embedding. Chromium embeds and subsets the font
+in the PDF; email clients often ignore data-URI `@font-face`, so always keep a
+fallback stack such as `Arial, sans-serif`.

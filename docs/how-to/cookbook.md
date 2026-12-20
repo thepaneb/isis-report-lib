@@ -257,6 +257,40 @@ payload = {
 generate_pdf(payload)
 ```
 
+## Brand font from a data URI
+
+A custom font lives in the template as a data-URI `@font-face`; the payload
+never references a path or URL. Generate the template with the WOFF2 bytes
+encoded once, then render with `template_name="brand.jinja"`:
+
+```python
+from base64 import b64encode
+from pathlib import Path
+
+font = b64encode(Path("brand.woff2").read_bytes()).decode("ascii")
+template = """{% extends 'tabular.jinja' %}
+{% block head %}
+<style>
+@font-face {
+  font-family: 'Brand Sans';
+  src: url('data:font/woff2;base64,__FONT__') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+}
+:root { --custom-font: 'Brand Sans', Arial, sans-serif; }
+</style>
+{% endblock %}
+"""
+Path("templates").mkdir(exist_ok=True)
+Path("templates/brand.jinja").write_text(template.replace("__FONT__", font), encoding="utf-8")
+```
+
+`{% block head %}` renders after the bundled stylesheet, so the `:root`
+override wins. Chromium embeds and subsets the font in the PDF; extend
+`sections.jinja` for composed documents. Email clients often ignore data-URI
+`@font-face`, so keep a fallback stack, and check the font license allows
+embedding. See [custom templates](custom-templates.md) for the other blocks.
+
 ## Composed board pack
 
 Pass `sections` instead of `data` + `layout` to mix narrative, tables, KPI

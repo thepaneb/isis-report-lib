@@ -14,3 +14,43 @@ macros reutilizáveis:
 
 As macros recebem os dados como argumentos (macros importadas não enxergam o
 contexto de quem chama); `fmt` é o formatador do relatório ciente do locale.
+
+
+## Fontes customizadas com `@font-face` em data URI
+
+Templates podem injetar estilos no `<head>` com `{% block head %}`; o bloco
+renderiza depois da folha de estilos do pacote, então um override de
+`:root { --custom-font: ... }` prevalece. Embebe a fonte como data URI base64 no
+template (o payload nunca contém caminhos ou URLs):
+
+```python
+from base64 import b64encode
+from pathlib import Path
+
+font = b64encode(Path("brand.woff2").read_bytes()).decode("ascii")
+template = """{% extends 'tabular.jinja' %}
+{% block head %}
+<style>
+@font-face {
+  font-family: 'Brand Sans';
+  src: url('data:font/woff2;base64,__FONT__') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+}
+:root { --custom-font: 'Brand Sans', Arial, sans-serif; }
+</style>
+{% endblock %}
+"""
+Path("templates").mkdir(exist_ok=True)
+Path("templates/brand.jinja").write_text(template.replace("__FONT__", font), encoding="utf-8")
+```
+
+```bash
+isis-report generate report.toon -o report.pdf --template-dir templates --template-name brand.jinja
+```
+
+Estenda `sections.jinja` em vez de `tabular.jinja` para documentos compostos.
+WOFF2 mantém o template pequeno; inclua apenas os pesos usados e confirme que a
+licença da fonte permite embutir. O Chromium embute e faz subset da fonte no
+PDF; clientes de email costumam ignorar `@font-face` em data URI, então
+mantenha sempre uma pilha de fallback como `Arial, sans-serif`.
