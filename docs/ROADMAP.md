@@ -278,9 +278,8 @@ one mixes new fronts with carried-over leftovers.
 - **JSONL** - **done (2026-12-17)**: `generate_jsonl` (one object per line) and
   CLI `--format jsonl`/`.jsonl`.
 - **Native Excel charts** - **partially done (2026-12-17)**: `stacked` now maps
-  to a stacked bar chart. `scatter` stays SVG-only (Excel scatter needs numeric
-  x values, our labels are categorical) and `waterfall` has no openpyxl chart
-  class.
+  to a stacked bar chart; `scatter` with a numeric `x` was added in survey 7.
+  `waterfall` has no openpyxl chart class.
 - **Merged cells in XLSX** - **done opt-in (2026-12-18)**: `merge_title`.
 - **Native Excel sparklines** - **done (2026-12-18)** without xlsxwriter:
   `xlsx_options={"native_sparklines": True}` writes the numbers to hidden
@@ -469,8 +468,10 @@ output formats and extension points.
   extras, reproducible PDF/A and batch CLI), linked from the how-to hub.
 
 **Quality**
-- **Native Excel scatter** with a numeric x column (today scatter is SVG-only
-  because the labels are categorical).
+- **Native Excel scatter with a numeric x column** - **done (2026-12-20)**:
+  `chart.kind = "scatter"` accepts `x` (numeric, paired with `values`); SVG
+  spaces points proportionally, tables get `X`/`Value`, and XLSX writes a
+  native `ScatterChart` (labels-only scatter remains categorical/SVG-only).
 - **HTML streaming** (needs the template refactor; the earlier measurement
   showed no gain).
 - **Theme gallery** - **done (2026-12-20)**: `docs/gallery.md` shows the same

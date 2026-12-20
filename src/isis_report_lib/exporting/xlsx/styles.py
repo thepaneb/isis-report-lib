@@ -134,11 +134,41 @@ def _apply_data_bars(ws: Any, header_row: int, table: Table) -> None:
 
 def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     """Add a native Excel chart next to a chart section's data (openpyxl)."""
-    from openpyxl.chart import AreaChart, BarChart, DoughnutChart, LineChart, PieChart, RadarChart, Reference
+    from openpyxl.chart import (
+        AreaChart,
+        BarChart,
+        DoughnutChart,
+        LineChart,
+        PieChart,
+        RadarChart,
+        Reference,
+        ScatterChart,
+        Series,
+    )
 
     if not table.chart or not table.rows:
         return
     kind = table.chart.get("kind", "bar")
+    if kind == "scatter":
+        if not table.chart.get("numeric_x"):
+            return
+        scatter = ScatterChart()
+        xvalues = Reference(ws, min_col=1, min_row=header_row + 1, max_row=header_row + len(table.rows))
+        yvalues = Reference(ws, min_col=2, min_row=header_row, max_row=header_row + len(table.rows))
+        scatter_series = Series(yvalues, xvalues, title_from_data=True)
+        scatter_series.marker.symbol = "circle"
+        scatter_series.marker.size = 6
+        scatter_series.graphicalProperties.line.noFill = True
+        color = table.chart.get("color")
+        if isinstance(color, str) and len(color.lstrip("#")) in (3, 6):
+            scatter_series.marker.graphicalProperties.solidFill = _argb(color)
+        scatter.series.append(scatter_series)
+        scatter.title = str(table.chart.get("title") or table.key)
+        scatter.height = 8
+        scatter.width = 16
+        scatter.style = 10
+        ws.add_chart(scatter, f"D{header_row}")
+        return
     data = Reference(ws, min_col=2, min_row=header_row, max_row=header_row + len(table.rows))
     categories = Reference(ws, min_col=1, min_row=header_row + 1, max_row=header_row + len(table.rows))
     if kind == "line":

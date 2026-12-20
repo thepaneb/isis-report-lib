@@ -25,6 +25,20 @@ cumulative sums computed in row order (e.g. bank statements). XLSX keeps each
 chart's data and adds a native Excel chart (`bar`/`line`/`area`/`pie`/`donut`);
 CSV flattens the chart to label/value rows.
 
+### Scatter with a numeric x column
+
+A `scatter` chart normally spaces `labels` evenly. Pass a numeric `x` list
+paired with `values` to use a real numeric axis: the SVG places points
+proportionally, CSV/XLSX keep `X`/`Value` columns and XLSX writes a native
+Excel scatter chart (`x` becomes the series x-values, `values` the y-values).
+`labels` are optional point names; labels-only scatter stays categorical (SVG
+only in XLSX).
+
+```python
+{"type": "chart", "title": "Risk vs return",
+ "chart": {"kind": "scatter", "x": [1, 2, 3], "values": [10, 20, 15], "color": "#1B7A3D"}}
+```
+
 ### Images, watermark and contents
 
 Images are payload data, never paths or URLs: pass a

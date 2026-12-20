@@ -1502,3 +1502,82 @@ def test_generate_docx_edges():
     assert any("src" in text for text in texts)
     with pytest.raises(ValueError, match="stream"):
         write_docx([], [], {}, None)
+
+
+def test_add_native_chart_scatter_uses_numeric_x_column() -> None:
+    from openpyxl import Workbook
+    from openpyxl.chart import ScatterChart
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["X", "Value"])
+    ws.append([1, 10])
+    ws.append([2, 20])
+    table = Table(
+        key="Trend",
+        columns=[Column("x", "X"), Column("value", "Value")],
+        rows=[{"x": 1, "value": 10}, {"x": 2, "value": 20}],
+        chart={"kind": "scatter", "numeric_x": True, "title": "Trend", "color": "#1B7A3D"},
+    )
+    _add_native_chart(ws, 1, table)
+    assert isinstance(ws._charts[0], ScatterChart)
+    series = ws._charts[0].series[0]
+    assert series.xVal.numRef.f.endswith("$A$2:$A$3")
+    assert series.yVal.numRef.f.endswith("$B$2:$B$3")
+    assert series.marker.symbol == "circle"
+    assert series.marker.graphicalProperties.solidFill.srgbClr == "FF1B7A3D"
+
+
+def test_add_native_chart_categorical_scatter_is_a_noop() -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Label", "Value"])
+    ws.append(["A", 1])
+    table = Table(
+        key="Trend",
+        columns=[Column("label", "Label"), Column("value", "Value")],
+        rows=[{"label": "A", "value": 1}],
+        chart={"kind": "scatter", "title": "Trend"},
+    )
+    _add_native_chart(ws, 1, table)
+    assert ws._charts == []
+
+
+def test_generate_xlsx_scatter_with_numeric_x() -> None:
+    import io
+
+    from openpyxl import load_workbook
+    from openpyxl.chart import ScatterChart
+
+    from isis_report_lib import generate_csv, generate_xlsx
+
+    payload = {
+        "meta": {"title": "T", "locale": "en-US"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Risk vs return",
+                "chart": {"kind": "scatter", "x": [1, 2, 3], "values": [10, 20, 15], "color": "#1B7A3D"},
+            }
+        ],
+    }
+    raw = generate_xlsx(payload)
+    wb = load_workbook(io.BytesIO(raw))
+    ws = wb.active
+    assert [cell.value for cell in ws[2]] == ["X", "Value"]
+    assert [cell.value for cell in ws[3]][:2] == [1, 10]
+    assert isinstance(ws._charts[0], ScatterChart)
+    series = ws._charts[0].series[0]
+    assert series.xVal.numRef.f.endswith("$A$3:$A$5")
+    assert series.yVal.numRef.f.endswith("$B$3:$B$5")
+    assert series.marker.graphicalProperties.solidFill.srgbClr == "FF1B7A3D"
+    csv = generate_csv(payload)
+    assert "X,Value\n1,10\n2,20\n3,15\n" in csv
