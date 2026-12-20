@@ -644,9 +644,10 @@ The `Docs/wiki drift` workflow runs the same check weekly and on demand.
 ```bash
 python bench/bench.py --rows 100000 --orders 10 --no-pdf   # phase table: shaping/render/export
 python bench/bench.py --check                              # CI smoke budgets
+python bench/bench.py --import-check                       # cold package import budget
 ```
 
-The phase table prints median/min/max for shaping (`prepare_report`), HTML rendering and CSV/XLSX export; `--check` keeps the fixed budgets in `bench/bench_budgets.json` unchanged.
+The phase table prints median/min/max for shaping (`prepare_report`), HTML rendering and CSV/XLSX export; `--check` keeps the fixed budgets in `bench/bench_budgets.json` unchanged. The package root lazily resolves public exports, so a cold `import isis_report_lib` stays light; `--import-check` enforces that startup budget.
 
 ## Contributing
 

@@ -11,6 +11,8 @@ Usage:
   workload and fails when a median exceeds its smoke-level budget (CI perf gate).
 - ``python bench/bench.py --memory-check`` runs the memory workload and fails
   when a phase's peak Python heap exceeds its budget (CI memory gate).
+- ``python bench/bench.py --import-check`` measures cold ``import isis_report_lib``
+  in fresh interpreters and fails when the median exceeds its budget.
 
 The phase table is diagnostic only; ``--check`` budgets are unchanged.
 """
@@ -18,6 +20,7 @@ The phase table is diagnostic only; ``--check`` budgets are unchanged.
 import argparse
 import json
 import statistics
+import subprocess
 import sys
 import threading
 import time
@@ -176,12 +179,15 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--check", action="store_true", help="fail when a median exceeds bench_budgets.json")
     parser.add_argument("--memory-check", action="store_true", help="fail when a phase exceeds its memory budget")
+    parser.add_argument("--import-check", action="store_true", help="fail when cold package import exceeds its budget")
     args = parser.parse_args()
 
     if args.check:
         return check_budgets()
     if args.memory_check:
         return check_memory_budgets()
+    if args.import_check:
+        return check_import_budget()
 
     payload = make_payload(args.orders, args.rows // max(args.orders, 1))
     detail_rows = sum(len(o["items"]) for o in payload["data"][0]["orders"])
@@ -252,6 +258,39 @@ def check_memory_budgets() -> int:
         print("memory budget exceeded:\n- " + "\n- ".join(failures))
         return 1
     print("all memory budgets met")
+    return 0
+
+
+def check_import_budget() -> int:
+    """Measure cold ``import isis_report_lib`` in fresh interpreters; return 1 on overrun."""
+    config = json.loads(Path(__file__).parent.joinpath("bench_budgets.json").read_text(encoding="utf-8"))
+    settings = config["import"]
+    budget = float(settings["budget_ms"])
+    runs = int(settings.get("runs", 5))
+    source = Path(__file__).parent.parent / "src"
+    code = (
+        f"import sys, time; sys.path.insert(0, {str(source)!r}); "
+        "start = time.perf_counter(); import isis_report_lib; "
+        "print((time.perf_counter() - start) * 1000)"
+    )
+    samples = []
+    for _ in range(runs):
+        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603 - fixed argv
+        if result.returncode != 0:
+            print("import check failed:", result.stderr.strip())
+            return 1
+        try:
+            samples.append(float(result.stdout.strip()))
+        except ValueError:
+            print("import check returned an unexpected value:", result.stdout.strip())
+            return 1
+    elapsed = statistics.median(samples)
+    status = "OK " if elapsed <= budget else "OVER"
+    print(f"{'import':13} {elapsed:8.1f}ms / budget {budget:6.0f}ms  [{status}]")
+    if elapsed > budget:
+        print(f"budget exceeded:\n- import: {elapsed:.1f}ms > {budget:.0f}ms")
+        return 1
+    print("all perf budgets met")
     return 0
 
 

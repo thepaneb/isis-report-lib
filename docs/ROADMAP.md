@@ -605,11 +605,13 @@ and the developer experience around the expanded surface.
   `Target` column in CSV/XLSX/DOCX follow `meta.locale`.
 
 **Performance, agents and docs**
-- **Lean package import and startup budget** - a cold `import isis_report_lib`
-  measured about 350 ms locally because the package eagerly imports the API,
-  Babel and pydantic paths. Profile it, defer the non-essential imports (for
-  example optional adapters/clients) while keeping `from isis_report_lib import
-  X` working, and add an import-time check to the tooling/perf budgets.
+- **Lean package import and startup budget** - **done (2026-12-20)**: the
+  package root resolves public exports lazily through PEP 562 `__getattr__`
+  (with `TYPE_CHECKING` imports for static analysis), so `import isis_report_lib`
+  no longer pulls API, Babel, pydantic or Jinja modules while
+  `from isis_report_lib import X` and `dir()` keep working; cold import dropped
+  from ~335 ms to ~60 ms locally and `bench/bench.py --import-check` enforces
+  the 150 ms budget in `bench_budgets.json` (CI perf budgets).
 - **MCP tools for the new inspection commands** - expose `lint_template`,
   `inspect_pdf_structure` and `diff` (or `diff_reports`) through the MCP server
   so agents can validate and inspect without spawning the CLI, reusing the
