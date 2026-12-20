@@ -31,6 +31,7 @@ isis-report schema -o payload.schema.json
 isis-report inspect report.pdf --json
 isis-report inspect report.pdf --extract data.csv -o data.csv
 isis-report validate my-report
+isis-report chart chart.json -o chart.svg
 ```
 
 ## Assinar

@@ -962,3 +962,34 @@ def test_validate_quiet_and_verbose(tmp_path, capsys):
     assert main(["validate", str(bad), "--quiet"]) == 1
     captured = capsys.readouterr()
     assert captured.out == "" and "bad.json" in captured.err
+
+
+def test_chart_command_file_stdin_and_errors(tmp_path, capsys, monkeypatch):
+    import io
+
+    spec = tmp_path / "chart.json"
+    spec.write_text(json.dumps({"kind": "bar", "labels": ["A", "B"], "values": [1, 2]}), encoding="utf-8")
+    out = tmp_path / "chart.svg"
+    assert main(["chart", str(spec), "-o", str(out)]) == 0
+    assert out.read_text(encoding="utf-8").startswith("<svg")
+    assert str(out) in capsys.readouterr().out
+    assert main(["chart", str(spec)]) == 0
+    captured = capsys.readouterr()
+    assert captured.out.startswith("<svg") and "<rect" in captured.out
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"kind": "line", "labels": ["A"], "values": [3]})))
+    assert main(["chart", "-"]) == 0
+    assert "<polyline" in capsys.readouterr().out
+    bad = tmp_path / "bad.json"
+    bad.write_text("{nope", encoding="utf-8")
+    assert main(["chart", str(bad)]) == 2
+    assert "Invalid chart spec JSON" in capsys.readouterr().err
+    assert main(["chart", str(tmp_path / "missing.json")]) == 2
+    assert "not found" in capsys.readouterr().err
+    scalar = tmp_path / "list.json"
+    scalar.write_text("[]", encoding="utf-8")
+    assert main(["chart", str(scalar)]) == 2
+    assert "must be an object" in capsys.readouterr().err
+    unknown = tmp_path / "unknown.json"
+    unknown.write_text(json.dumps({"kind": "nope"}), encoding="utf-8")
+    assert main(["chart", str(unknown)]) == 2
+    assert "Unknown chart kind" in capsys.readouterr().err

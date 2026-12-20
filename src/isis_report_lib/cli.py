@@ -151,6 +151,11 @@ def build_parser() -> argparse.ArgumentParser:
     sch.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
     sch.set_defaults(func=_cmd_schema)
 
+    chart = sub.add_parser("chart", help="Render a chart spec (JSON) to standalone SVG.")
+    chart.add_argument("input", type=Path, help="Chart spec JSON file (- reads stdin).")
+    chart.add_argument("-o", "--output", type=Path, default=None, help="Write the SVG here instead of stdout.")
+    chart.set_defaults(func=_cmd_chart)
+
     serve = sub.add_parser("serve", help="Serve a live HTML preview of a report on localhost.")
     serve.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
     serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1, local only).")
@@ -564,6 +569,39 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
     from isis_report_lib.mcp import main as mcp_main
 
     return mcp_main()
+
+
+def _cmd_chart(args: argparse.Namespace) -> int:
+    """Render a chart spec JSON file (or stdin) to standalone SVG."""
+    from isis_report_lib.charts import render_chart
+
+    try:
+        if str(args.input) == "-":
+            text = sys.stdin.read()
+        else:
+            try:
+                text = args.input.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                raise FileNotFoundError(f"Chart spec file not found: {args.input!r}") from None
+            except OSError as error:
+                raise ValueError(f"Cannot read chart spec file {args.input!r}: {error}") from None
+        try:
+            spec = json.loads(text)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Invalid chart spec JSON: {error.msg}") from None
+        svg = render_chart(spec)
+    except (FileNotFoundError, ValueError, ImportError) as error:
+        print(f"isis-report: error: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:  # noqa: BLE001 - report any rendering failure as exit 1
+        print(f"isis-report: failed to render chart: {error}", file=sys.stderr)
+        return 1
+    if args.output:
+        args.output.write_text(svg, encoding="utf-8", newline="\n")
+        print(str(args.output))
+    else:
+        print(svg)
+    return 0
 
 
 def _read_key_file(path: Path, *, require_permissions: bool = False) -> bytes:

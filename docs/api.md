@@ -714,6 +714,20 @@ def available_sections() -> 'dict[str, Any]'
 
 Custom section types registered in code or through `isis_report_lib.sections` entry points.
 
+## Charts
+
+### `render_chart`
+
+```python
+def render_chart(spec: Any) -> str
+```
+
+Render any chart spec to an inline SVG string.
+
+`spec` is a chart spec object such as `{"kind": "bar", "labels": [...],
+"values": [...]}`; all kinds and options accepted by chart sections are
+supported. Raises `ValueError` for a non-object spec or invalid data.
+
 ## Codes (barcode/QR)
 
 ### `qr_code`

@@ -499,11 +499,11 @@ export fidelity intact.
   `generate_json`, `generate_jsonl`, `render_chart` and `payload_schema`,
   with the library's validation, quotas and sanitization, no network, no PDF
   backend and `isError: true` tool errors.
-- **`chart` command and public `render_chart(spec)`** - Python has
-  `charts.build_chart` internally and no CLI route to it. Export a public
-  `render_chart(spec)` and add `isis-report chart <spec.json>|- [-o chart.svg]`
-  for all chart kinds (file or stdin, same escaping/validation), also exposed
-  by the MCP server.
+- **`chart` command and public `render_chart(spec)`** - **done (2026-12-20)**:
+  `render_chart(spec)` is exported from `isis_report_lib` and
+  `isis-report chart <spec.json>|- [-o chart.svg]` renders any chart kind from
+  a file or stdin (same escaping/validation); the MCP `render_chart` tool uses
+  it.
 - **`diff` command** - Rust compares the rendered HTML/CSV/text/Markdown/JSON/
   JSONL of two payloads with a unified diff (exit 0 identical, 1 different,
   with line context). Python already has every renderer; adding

@@ -187,3 +187,14 @@ def test_build_chart_scatter_numeric_x_and_validation():
         build_chart({"kind": "scatter", "x": [1, "x"], "values": [3, 4]})
     with pytest.raises(ValueError, match="must be numeric"):
         build_chart({"kind": "scatter", "x": [1], "values": [True]})
+
+
+def test_public_render_chart_wraps_build_chart_and_validates():
+    from isis_report_lib import render_chart
+
+    svg = render_chart({"kind": "bar", "labels": ["A", "B"], "values": [1, 2]})
+    assert svg.startswith("<svg") and "<rect" in svg
+    with pytest.raises(ValueError, match="must be an object"):
+        render_chart(["not", "a", "spec"])
+    with pytest.raises(ValueError, match="Unknown chart kind"):
+        render_chart({"kind": "nope"})

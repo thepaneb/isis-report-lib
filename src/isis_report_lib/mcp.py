@@ -114,9 +114,9 @@ def _call_tool(params: Any) -> dict[str, Any]:
                     raise ValueError(f"Invalid chart spec JSON: {error.msg}") from None
             if not isinstance(spec, dict):
                 raise ValueError("Missing chart spec (a JSON object is required)")
-            from isis_report_lib.charts import build_chart
+            from isis_report_lib.charts import render_chart
 
-            return _tool_result(str(build_chart(spec)))
+            return _tool_result(render_chart(spec))
         raw_payload = arguments.get("payload")
         payload = _parse_payload(raw_payload if isinstance(raw_payload, str) else "")
         from isis_report_lib.api import (
