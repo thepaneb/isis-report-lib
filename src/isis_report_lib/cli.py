@@ -283,11 +283,95 @@ def _load_payload(path: Path, fmt: str, delimiter: str = ",") -> tuple[dict[str,
     return parse_toon(text), True
 
 
+def _write_report(
+    args: argparse.Namespace,
+    payload: dict[str, Any],
+    output_format: str,
+    output: Path,
+    pdf_options: dict[str, Any],
+    limits: dict[str, int],
+) -> None:
+    """Render one report to ``output`` (shared by the single and batch paths)."""
+    if output_format == "pdf":
+        result = generate_pdf(
+            payload,
+            pdf_options,
+            args.template_dir,
+            args.template_name,
+            allowed_hosts=args.allowed_hosts,
+            limits=limits,
+            debug_dir=args.debug_dir,
+        )
+        output.write_bytes(result)
+    elif output_format == "xlsx":
+        output.write_bytes(generate_xlsx(payload, limits=limits))
+    elif output_format == "csv":
+        output.write_text(generate_csv(payload, delimiter=args.delimiter, bom=args.bom, limits=limits), encoding="utf-8")
+    elif output_format == "text":
+        output.write_text(render_text(payload, limits=limits), encoding="utf-8")
+    elif output_format == "markdown":
+        output.write_text(generate_markdown(payload, limits=limits), encoding="utf-8")
+    elif output_format == "json":
+        output.write_text(generate_json(payload, limits=limits), encoding="utf-8")
+    elif output_format == "jsonl":
+        output.write_text(generate_jsonl(payload, limits=limits), encoding="utf-8")
+    elif output_format == "parquet":
+        with open(output, "wb") as handle:
+            write_parquet(payload, handle, limits=limits)
+    elif output_format == "docx":
+        output.write_bytes(generate_docx(payload, limits=limits))
+    else:  # html
+        output.write_text(
+            render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
+            encoding="utf-8",
+        )
+
+
+def _generate_batch(
+    args: argparse.Namespace,
+    output_format: str,
+    pdf_options: dict[str, Any],
+    limits: dict[str, int],
+) -> int:
+    """Generate one report per payload file in an input directory."""
+    if args.output is None:
+        output_dir = args.input / "out"
+    elif args.output.suffix:
+        print("isis-report: error: --output must be a directory when the input is a directory", file=sys.stderr)
+        return 2
+    else:
+        output_dir = args.output
+    sources = sorted(
+        path for path in args.input.iterdir() if path.is_file() and path.suffix.lower() in (".json", ".jsonl", ".toon", ".csv")
+    )
+    if not sources:
+        print(f"isis-report: error: no .json/.jsonl/.toon/.csv files in {args.input}", file=sys.stderr)
+        return 2
+    output_dir.mkdir(parents=True, exist_ok=True)
+    suffix = {"text": "txt", "markdown": "md"}.get(output_format, output_format)
+    failures = 0
+    for source in sources:
+        output = output_dir / f"{source.stem}.{suffix}"
+        try:
+            if output.resolve() == source.resolve():
+                raise ValueError("output would overwrite the input file")
+            fmt = _detect_format(source, args.input_format)
+            payload, _is_json = _load_payload(source, fmt, args.delimiter)
+            payload = _apply_locale(payload, args.locale)
+            _write_report(args, payload, output_format, output, pdf_options, limits)
+        except (FileNotFoundError, ValueError, ImportError) as error:
+            print(f"isis-report: error: {source.name}: {error}", file=sys.stderr)
+            failures += 1
+        except Exception as error:  # noqa: BLE001 - keep going with the other files
+            print(f"isis-report: failed to generate {source.name}: {error}", file=sys.stderr)
+            failures += 1
+        else:
+            print(str(output))
+    return 1 if failures else 0
+
+
 def _cmd_generate(args: argparse.Namespace) -> int:
     try:
-        fmt = _detect_format(args.input, args.input_format)
-        payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
-        payload = _apply_locale(payload, args.locale)
         limits = _limits_from_args(args)
         output_format = _detect_output_format(args)
         if args.debug_dir is not None and output_format != "pdf":
@@ -305,44 +389,17 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         footer = _read_text_file(args.footer_template, "Footer template")
         if footer is not None:
             pdf_options["footer_template"] = footer
+        if args.input.is_dir():
+            return _generate_batch(args, output_format, pdf_options, limits)
+        fmt = _detect_format(args.input, args.input_format)
+        payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
+        payload = _apply_locale(payload, args.locale)
         suffix = {"text": "txt", "markdown": "md"}.get(output_format, output_format)
         output = args.output or args.input.with_suffix(f".{suffix}")
         if output.resolve() == args.input.resolve():
             print("isis-report: error: output would overwrite the input file", file=sys.stderr)
             return 2
-        if output_format == "pdf":
-            result = generate_pdf(
-                payload,
-                pdf_options,
-                args.template_dir,
-                args.template_name,
-                allowed_hosts=args.allowed_hosts,
-                limits=limits,
-                debug_dir=args.debug_dir,
-            )
-            output.write_bytes(result)
-        elif output_format == "xlsx":
-            output.write_bytes(generate_xlsx(payload, limits=limits))
-        elif output_format == "csv":
-            output.write_text(generate_csv(payload, delimiter=args.delimiter, bom=args.bom, limits=limits), encoding="utf-8")
-        elif output_format == "text":
-            output.write_text(render_text(payload, limits=limits), encoding="utf-8")
-        elif output_format == "markdown":
-            output.write_text(generate_markdown(payload, limits=limits), encoding="utf-8")
-        elif output_format == "json":
-            output.write_text(generate_json(payload, limits=limits), encoding="utf-8")
-        elif output_format == "jsonl":
-            output.write_text(generate_jsonl(payload, limits=limits), encoding="utf-8")
-        elif output_format == "parquet":
-            with open(output, "wb") as handle:
-                write_parquet(payload, handle, limits=limits)
-        elif output_format == "docx":
-            output.write_bytes(generate_docx(payload, limits=limits))
-        else:  # html
-            output.write_text(
-                render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
-                encoding="utf-8",
-            )
+        _write_report(args, payload, output_format, output, pdf_options, limits)
     except (FileNotFoundError, ValueError, ImportError) as e:
         # Missing optional deps (Playwright/openpyxl) are user-fixable, not crashes.
         if args.json:

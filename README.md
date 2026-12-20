@@ -144,6 +144,9 @@ isis-report generate input.toon --format text   # or markdown | json | jsonl | x
 isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
 isis-report generate input.toon -o report.pdf --json   # machine-readable result/error
 
+# Batch: every .json/.jsonl/.toon/.csv in a directory into one output directory
+isis-report generate reports/ -o out/ --format pdf
+
 # Intermediate HTML or plain text without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
 isis-report render examples/sales_order.toon -o report.html --interactive   # sortable/filterable HTML

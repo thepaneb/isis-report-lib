@@ -434,8 +434,9 @@ output formats and extension points.
   would improve editor completion.
 
 **CLI and automation**
-- **Batch CLI over a directory** - `generate` takes one file (`reports/` is not
-  supported); `isis-report generate reports/ -o out/` would render many.
+- **Batch CLI over a directory** - **done (2026-12-19)**:
+  `isis-report generate reports/ -o out/` renders every payload file, with per-file
+  errors and a guard against overwriting an input.
 - **`--quiet`/`--verbose` and structured progress** for long runs.
 
 **Extensibility**
