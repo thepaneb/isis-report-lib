@@ -545,10 +545,12 @@ export fidelity intact.
   `structure_text` renders it indented, and `isis-report structure <pdf>
   [--json] [--password-env VAR]` exposes it with cycle/depth guards and
   encrypted-PDF support.
-- **DOCX composed sections and images** - DOCX currently writes tables and the
-  summary only. Add the composed flow (text paragraphs, KPI table, TOC list,
-  captions and source notes) and embed `image`/logo data URIs as pictures via
-  python-docx, keeping the optional `[docx]` extra and the same media gate.
+- **DOCX composed sections and images** - **done (2026-12-20)**:
+  `generate_docx` renders composed `sections` in order (text, table + summary,
+  KPI with localized headers, crosstab, chart data tables incl. bullet targets,
+  TOC bullets, sanitized HTML text, section sources/footnotes) and embeds
+  `meta.logo`/`image` data URIs as pictures with captions and alt text
+  (PNG/JPEG/GIF through the media gate); tabular flow is unchanged.
 
 **Deliberately not proposed**
 - HTML streaming stays deferred (the earlier measurement showed no gain and a

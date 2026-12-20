@@ -460,7 +460,7 @@ def generate_docx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int
     dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
     tables, summaries = collect_tables(dataset, layout, meta)
     buffer = io.BytesIO()
-    write_docx(tables, summaries, meta, buffer)
+    write_docx(tables, summaries, meta, buffer, sections=dataset.get("sections"))
     return buffer.getvalue()
 
 
