@@ -151,6 +151,23 @@ def test_render_custom_dir_falls_back_to_bundled(tmp_path):
     assert "ACME" in html
 
 
+def test_custom_template_head_block_injects_styles_after_bundled(tmp_path):
+    tpl = tmp_path / "brand.jinja"
+    tpl.write_text(
+        "{% extends 'tabular.jinja' %}\n"
+        "{% block head %}<style>"
+        "@font-face { font-family: 'Brand Sans'; src: url('data:font/woff2;base64,AAAA') format('woff2'); }"
+        ":root { --custom-font: 'Brand Sans', Arial, sans-serif; }"
+        "</style>{% endblock %}\n",
+        encoding="utf-8",
+    )
+    html = render_html(PAYLOAD, template_dir=tmp_path, template_name="brand.jinja")
+    head = html.split("</head>", 1)[0]
+    assert "@font-face" in head and "data:font/woff2;base64,AAAA" in head
+    assert "--custom-font: 'Brand Sans', Arial, sans-serif" in head
+    assert head.index("--custom-font: 'Brand Sans'") > head.index("--custom-font: sans-serif")
+
+
 def test_render_missing_template_dir_fails():
     with pytest.raises(ValueError, match="Template directory not found"):
         render_html(PAYLOAD, template_dir="/nonexistent-dir")

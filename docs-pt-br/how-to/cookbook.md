@@ -257,6 +257,41 @@ payload = {
 generate_pdf(payload)
 ```
 
+## Fonte de marca a partir de um data URI
+
+Uma fonte customizada vive no template como `@font-face` com data URI; o
+payload nunca referencia caminho ou URL. Gere o template com os bytes WOFF2
+codificados uma vez e renderize com `template_name="brand.jinja"`:
+
+```python
+from base64 import b64encode
+from pathlib import Path
+
+font = b64encode(Path("brand.woff2").read_bytes()).decode("ascii")
+template = """{% extends 'tabular.jinja' %}
+{% block head %}
+<style>
+@font-face {
+  font-family: 'Brand Sans';
+  src: url('data:font/woff2;base64,__FONT__') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+}
+:root { --custom-font: 'Brand Sans', Arial, sans-serif; }
+</style>
+{% endblock %}
+"""
+Path("templates").mkdir(exist_ok=True)
+Path("templates/brand.jinja").write_text(template.replace("__FONT__", font), encoding="utf-8")
+```
+
+`{% block head %}` renderiza depois da folha de estilos do pacote, então o
+override em `:root` prevalece. O Chromium embute e faz subset da fonte no PDF;
+estenda `sections.jinja` para documentos compostos. Clientes de email costumam
+ignorar `@font-face` em data URI, então mantenha um fallback e confira se a
+licença da fonte permite embutir. Veja [templates customizados](custom-templates.md)
+para os outros blocos.
+
 ## Pacote de conselho composto
 
 Passe `sections` em vez de `data` + `layout` para misturar narrativa, tabelas,

@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Custom fonts: the bundled base template exposes `{% block head %}` after its stylesheet, so a template extending `tabular.jinja`/`sections.jinja` can inject a data-URI `@font-face` and override `--custom-font` (documented in the custom-templates guide EN/PT-BR and the cookbook).
 - Cookbook: `docs/how-to/cookbook.md` (and the PT-BR mirror) collects twelve verified copy-paste recipes (nested groups, Decimal totals, running balance, filters/sorting/page breaks, row/cell highlights, widths/spanners/missing values, footnotes/Markdown cells, themes/logo/watermark, composed board pack, crosstab, Excel tables/formulas/validation, reproducible PDF/A, batch CLI).
 - CLI verbosity: `--quiet`/`-q` suppresses status output and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate` (errors still go to stderr); batch `generate --json` streams one JSON event per file (`status`, `input`, `output`, `format`, `size`, `duration_ms` or `error`).
 - JSON Schema examples: `payload_schema()` now carries `examples` - two complete payloads (tabular and composed sections), per-property examples for `meta`/`layout`/`data`/`sections` and one per `MetaInfo` field - so editors offer completions and `isis-report schema` ships them.

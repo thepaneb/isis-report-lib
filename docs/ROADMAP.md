@@ -451,8 +451,11 @@ output formats and extension points.
   `available_sections` plus `isis_report_lib.sections` entry points; the
   renderer returns HTML that is always allow-list sanitized and flattened to
   text in the table exports.
-- **Custom fonts** through data-URI `@font-face` in templates (a documented
-  recipe, no code).
+- **Custom fonts** - **done (2026-12-20)**: the base template exposes
+  `{% block head %}` after its stylesheet; the custom-templates guide and
+  cookbook (EN/PT-BR) show generating a template with a WOFF2 data-URI
+  `@font-face` and overriding `--custom-font` (Chromium embeds/subsets it in
+  the PDF).
 
 **Documentation**
 - **Diátaxis restructure** - **done (2026-12-19)**: the guide was split into

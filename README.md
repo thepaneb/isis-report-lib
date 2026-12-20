@@ -430,6 +430,8 @@ isis-report generate order.toon --template-dir my_templates --template-name invo
 
 The directory is layered over the bundled one, so you can also override `tabular.jinja` or reuse `tabular_sections.jinja` macros. Templates receive `dataset`, `layout`, `meta`, plus the `fmt(value, mask)` formatter and `zip` — see `examples/custom.jinja`.
 
+Templates extending the bundled ones can fill `{% block head %}` (rendered after the bundled stylesheet) and `{% block content %}`: use `block head` for a data-URI `@font-face` with `:root { --custom-font: 'Brand Sans', Arial, sans-serif; }`, and `block content` for extra body markup.
+
 ## Theming
 
 Set `meta.accent_color` to rebrand the report header without a custom template:
