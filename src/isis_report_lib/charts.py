@@ -6,6 +6,8 @@ from xml.sax.saxutils import escape
 
 from markupsafe import Markup
 
+from isis_report_lib.errors import PayloadError
+
 DEFAULT_COLORS = ["#0A2F46", "#1B7A3D", "#B8860B", "#8B3A3A", "#4A6FA5", "#6B4A8B"]
 
 
@@ -29,27 +31,31 @@ def _svg_open(width: int, height: int, label: str) -> str:
 
 def _check_series(labels: list[str], values: list[float]) -> list[float]:
     if not labels or not values:
-        raise ValueError("Chart needs non-empty labels and values.")
+        field_name = "labels" if not labels else "values"
+        raise PayloadError("Chart needs non-empty labels and values.", field=field_name)
     if len(labels) != len(values):
-        raise ValueError(f"Chart labels ({len(labels)}) and values ({len(values)}) must match in length.")
+        raise PayloadError(
+            f"Chart labels ({len(labels)}) and values ({len(values)}) must match in length.",
+            field="values",
+        )
     try:
         return [float(v) for v in values]
     except (TypeError, ValueError):
-        raise ValueError("Chart values must be numeric") from None
+        raise PayloadError("Chart values must be numeric", field="values") from None
 
 
-def _numeric_list(items: Any, label: str) -> list[float]:
+def _numeric_list(items: Any, label: str, *, field: str = "values") -> list[float]:
     """Coerce a non-empty numeric list (bools and non-numbers rejected)."""
     if not isinstance(items, (list, tuple)) or not items:
-        raise ValueError(f"{label} must be a non-empty list of numbers.")
+        raise PayloadError(f"{label} must be a non-empty list of numbers.", field=field)
     numbers: list[float] = []
     for item in items:
         if isinstance(item, bool):
-            raise ValueError(f"{label} must be numeric")
+            raise PayloadError(f"{label} must be numeric", field=field)
         try:
             numbers.append(float(item))
         except (TypeError, ValueError):
-            raise ValueError(f"{label} must be numeric") from None
+            raise PayloadError(f"{label} must be numeric", field=field) from None
     return numbers
 
 
@@ -57,15 +63,15 @@ def scatter_xy(spec: dict[str, Any]) -> tuple[list[Any], list[Any]]:
     """Validate a numeric scatter chart spec (``x`` and ``values``)."""
     raw_x: Any = spec.get("x")
     raw_values: Any = spec.get("values")
-    xs = _numeric_list(raw_x, "Chart x values")
-    numbers = _numeric_list(raw_values, "Chart values")
+    xs = _numeric_list(raw_x, "Chart x values", field="x")
+    numbers = _numeric_list(raw_values, "Chart values", field="values")
     if len(xs) != len(numbers):
-        raise ValueError(f"Chart x values ({len(xs)}) and values ({len(numbers)}) must match in length.")
+        raise PayloadError(f"Chart x values ({len(xs)}) and values ({len(numbers)}) must match in length.", field="x")
     labels = spec.get("labels")
     if labels:
         label_count = len(labels) if isinstance(labels, (list, tuple)) else "invalid"
         if not isinstance(labels, (list, tuple)) or len(labels) != len(numbers):
-            raise ValueError(f"Chart labels ({label_count}) and values ({len(numbers)}) must match in length.")
+            raise PayloadError(f"Chart labels ({label_count}) and values ({len(numbers)}) must match in length.", field="labels")
     clean_x = [
         item if isinstance(item, (int, float)) and not isinstance(item, bool) else number for item, number in zip(raw_x, xs, strict=True)
     ]
@@ -86,7 +92,7 @@ def bar_chart(
 ) -> str:
     """Bar chart as an inline SVG string (``orientation``: vertical or horizontal)."""
     if orientation not in ("vertical", "horizontal"):
-        raise ValueError(f"Unknown bar orientation: {orientation!r} (expected vertical|horizontal)")
+        raise PayloadError(f"Unknown bar orientation: {orientation!r} (expected vertical|horizontal)", field="orientation")
     color = _svg_attr(color)
     if orientation == "horizontal":
         return _horizontal_bar_chart(labels, values, width, height, color)
@@ -190,7 +196,7 @@ def sparkline(
 ) -> str:
     """Inline SVG nanoplot (``kind``: line or bar); ``""`` when there is no data."""
     if kind not in ("line", "bar"):
-        raise ValueError(f"Unknown sparkline kind: {kind!r} (expected line|bar)")
+        raise PayloadError(f"Unknown sparkline kind: {kind!r} (expected line|bar)", field="kind")
     color = _svg_attr(color)
     numbers = _spark_numbers(values)
     if not numbers:
@@ -243,7 +249,7 @@ def pie_chart(
     labels = [str(label) for label in labels]
     total = sum(numbers)
     if total <= 0:
-        raise ValueError("Pie chart needs a positive total.")
+        raise PayloadError("Pie chart needs a positive total.", field="values")
     cx, cy, radius = 150, height // 2, min(140, height // 2 - 10)
     legend_x = 320
     parts = [_svg_open(width, height, f"Pie chart: {', '.join(labels[:6])}")]
@@ -346,15 +352,15 @@ def scatter_chart(
         parts.append("</svg>")
         return _svg(parts)
 
-    xs = _numeric_list(x_values, "Chart x values")
-    numbers = _numeric_list(values, "Chart values")
+    xs = _numeric_list(x_values, "Chart x values", field="x")
+    numbers = _numeric_list(values, "Chart values", field="values")
     if len(xs) != len(numbers):
-        raise ValueError(f"Chart x values ({len(xs)}) and values ({len(numbers)}) must match in length.")
+        raise PayloadError(f"Chart x values ({len(xs)}) and values ({len(numbers)}) must match in length.", field="x")
     point_labels: list[str] = []
     if labels:
         label_count = len(labels) if isinstance(labels, (list, tuple)) else "invalid"
         if not isinstance(labels, (list, tuple)) or len(labels) != len(numbers):
-            raise ValueError(f"Chart labels ({label_count}) and values ({len(numbers)}) must match in length.")
+            raise PayloadError(f"Chart labels ({label_count}) and values ({len(numbers)}) must match in length.", field="labels")
         point_labels = [str(label) for label in labels]
     x_lo, x_hi = min(xs), max(xs)
     x_span = x_hi - x_lo
@@ -395,10 +401,10 @@ def gauge_chart(
     try:
         number = float(value)
     except (TypeError, ValueError):
-        raise ValueError("Gauge value must be numeric") from None
+        raise PayloadError("Gauge value must be numeric", field="values") from None
     lo, hi = float(minimum), float(maximum)
     if hi <= lo:
-        raise ValueError("Gauge maximum must be greater than minimum")
+        raise PayloadError("Gauge maximum must be greater than minimum", field="maximum")
     fraction = min(max((number - lo) / (hi - lo), 0.0), 1.0)
     cx, cy = width / 2, height - 20
     radius = min(width / 2 - 20, height - 40)
@@ -430,15 +436,19 @@ def stacked_bar_chart(
     """Stacked bar chart (one segment per series) as an inline SVG string."""
     labels = [str(label) for label in labels]
     if not labels or not series:
-        raise ValueError("Stacked chart needs non-empty labels and series.")
+        field_name = "labels" if not labels else "series"
+        raise PayloadError("Stacked chart needs non-empty labels and series.", field=field_name)
     numbers: list[list[float]] = []
     for item in series:
         try:
             values = [float(value) for value in item]
         except (TypeError, ValueError):
-            raise ValueError("Chart values must be numeric") from None
+            raise PayloadError("Chart values must be numeric", field="series") from None
         if len(values) != len(labels):
-            raise ValueError(f"Chart labels ({len(labels)}) and values ({len(values)}) must match in length.")
+            raise PayloadError(
+                f"Chart labels ({len(labels)}) and values ({len(values)}) must match in length.",
+                field="series",
+            )
         numbers.append(values)
     palette = [_svg_attr(c) for c in (colors or DEFAULT_COLORS)]
     totals = [sum(item[i] for item in numbers) for i in range(len(labels))]
@@ -492,12 +502,13 @@ def heatmap_chart(
         try:
             matrix.append([float(value) for value in item])
         except (TypeError, ValueError):
-            raise ValueError("Heatmap values must be numeric rows") from None
+            raise PayloadError("Heatmap values must be numeric rows", field="values") from None
     if not row_labels or not matrix:
-        raise ValueError("Heatmap needs non-empty rows and values.")
+        field_name = "labels" if not row_labels else "values"
+        raise PayloadError("Heatmap needs non-empty rows and values.", field=field_name)
     columns = len(matrix[0])
     if columns == 0 or any(len(item) != columns for item in matrix):
-        raise ValueError("Heatmap rows must have the same non-zero length.")
+        raise PayloadError("Heatmap rows must have the same non-zero length.", field="values")
     numbers = [value for item in matrix for value in item]
     lo, hi = min(numbers), max(numbers)
     column_labels = [str(label) for label in col_labels] if col_labels else []
@@ -541,7 +552,7 @@ def radar_chart(
     numbers = _check_series([str(label) for label in labels], values)
     labels = [str(label) for label in labels]
     if len(numbers) < 3:
-        raise ValueError("Radar chart needs at least three axes.")
+        raise PayloadError("Radar chart needs at least three axes.", field="labels")
     cx, cy = width / 2, height / 2
     radius = min(width, height) / 2 - 45
     lo, hi = min(0, min(numbers)), max(numbers)
@@ -686,7 +697,7 @@ def treemap_chart(
     tiles = [(label, value) for label, value in zip(text_labels, numbers, strict=True) if math.isfinite(value) and value > 0]
     total = sum(value for _, value in tiles)
     if total <= 0:
-        raise ValueError("Treemap chart needs a positive total.")
+        raise PayloadError("Treemap chart needs a positive total.", field="values")
     tiles.sort(key=lambda item: item[1], reverse=True)
     area = max(width - 2, 1) * max(height - 2, 1)
     scale = area / total
@@ -728,11 +739,11 @@ def funnel_chart(
     text_labels = [str(label) for label in labels]
     numbers = _check_series(text_labels, values)
     if any(not math.isfinite(value) or value < 0 for value in numbers):
-        raise ValueError("Funnel chart values must be non-negative.")
+        raise PayloadError("Funnel chart values must be non-negative.", field="values")
     total = sum(numbers)
     maximum = max(numbers)
     if total <= 0 or maximum <= 0:
-        raise ValueError("Funnel chart needs a positive value.")
+        raise PayloadError("Funnel chart needs a positive value.", field="values")
     raw_colors = [color for color in colors if isinstance(color, str)] if isinstance(colors, (list, tuple)) else []
     palette = [_svg_attr(color) for color in (raw_colors or DEFAULT_COLORS)]
     parts = [_svg_open(width, height, f"Funnel chart: {', '.join(text_labels[:6])}")]
@@ -788,22 +799,25 @@ def bullet_chart(
     text_labels = [str(label) for label in labels]
     numbers = _check_series(text_labels, values)
     if not isinstance(targets, (list, tuple)):
-        raise ValueError("Bullet chart targets must be a list of numbers.")
+        raise PayloadError("Bullet chart targets must be a list of numbers.", field="targets")
     if len(targets) != len(numbers):
-        raise ValueError(f"Bullet chart targets ({len(targets)}) and values ({len(numbers)}) must match in length.")
+        raise PayloadError(
+            f"Bullet chart targets ({len(targets)}) and values ({len(numbers)}) must match in length.",
+            field="targets",
+        )
     target_numbers: list[float] = []
     for target in targets:
         if isinstance(target, bool):
-            raise ValueError("Bullet chart targets must be numeric")
+            raise PayloadError("Bullet chart targets must be numeric", field="targets")
         try:
             number = float(target)
         except (TypeError, ValueError):
-            raise ValueError("Bullet chart targets must be numeric") from None
+            raise PayloadError("Bullet chart targets must be numeric", field="targets") from None
         if not math.isfinite(number) or number < 0:
-            raise ValueError("Bullet chart targets must be non-negative.")
+            raise PayloadError("Bullet chart targets must be non-negative.", field="targets")
         target_numbers.append(number)
     if any(not math.isfinite(value) or value < 0 for value in numbers):
-        raise ValueError("Bullet chart values must be non-negative.")
+        raise PayloadError("Bullet chart values must be non-negative.", field="values")
     scale = max(max(numbers + target_numbers), 1.0)
     parts = [_svg_open(width, height, f"Bullet chart: {', '.join(text_labels[:6])}")]
     count = len(numbers)
@@ -841,13 +855,13 @@ def bullet_chart(
 
 def _box_value(value: Any) -> float:
     if isinstance(value, bool):
-        raise ValueError("Box plot values must be numeric")
+        raise PayloadError("Box plot values must be numeric", field="values")
     try:
         number = float(value)
     except (TypeError, ValueError):
-        raise ValueError("Box plot values must be numeric") from None
+        raise PayloadError("Box plot values must be numeric", field="values") from None
     if not math.isfinite(number):
-        raise ValueError("Box plot values must be finite.")
+        raise PayloadError("Box plot values must be finite.", field="values")
     return number
 
 
@@ -864,7 +878,7 @@ def _quantile(sorted_values: list[float], fraction: float) -> float:
 
 def _box_stats(name: str, values: list[float]) -> dict[str, Any]:
     if not values:
-        raise ValueError("Box plot groups need at least one value.")
+        raise PayloadError("Box plot groups need at least one value.", field="values")
     sorted_values = sorted(values)
     q1 = _quantile(sorted_values, 0.25)
     median = _quantile(sorted_values, 0.5)
@@ -896,14 +910,17 @@ def box_plot_stats(labels: list[Any] | tuple[Any, ...], values: Any) -> list[dic
     ``Group N``).
     """
     if not isinstance(values, (list, tuple)):
-        raise ValueError("Box plot values must be a list.")
+        raise PayloadError("Box plot values must be a list.", field="values")
     text_labels = [str(label) for label in labels] if isinstance(labels, (list, tuple)) else []
     has_groups = any(isinstance(value, (list, tuple)) for value in values)
     if has_groups and any(not isinstance(value, (list, tuple)) for value in values):
-        raise ValueError("Box plot values must be all numbers or all groups.")
+        raise PayloadError("Box plot values must be all numbers or all groups.", field="values")
     if has_groups:
         if text_labels and len(text_labels) != len(values):
-            raise ValueError(f"Box plot labels ({len(text_labels)}) and groups ({len(values)}) must match in length.")
+            raise PayloadError(
+                f"Box plot labels ({len(text_labels)}) and groups ({len(values)}) must match in length.",
+                field="labels",
+            )
         groups = []
         for index, group in enumerate(values):
             name = text_labels[index] if index < len(text_labels) else f"Group {index + 1}"
@@ -986,12 +1003,29 @@ def render_chart(spec: Any) -> str:
     supported. Raises ``ValueError`` for a non-object spec or invalid data.
     """
     if not isinstance(spec, dict):
-        raise ValueError("Chart spec must be an object")
+        raise PayloadError("Chart spec must be an object", field="spec")
     return str(build_chart(spec))
+
+
+def _int_option(spec: dict[str, Any], key: str) -> None:
+    """Validate an optional integer width/height in a chart spec."""
+    if key not in spec or spec[key] is None:
+        return
+    value = spec[key]
+    if isinstance(value, bool):
+        raise PayloadError(f"Invalid chart {key} (expected an integer)", field=key)
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise PayloadError(f"Invalid chart {key} (expected an integer)", field=key) from None
+    if number < 1:
+        raise PayloadError(f"Invalid chart {key} (expected a positive integer)", field=key)
 
 
 def build_chart(spec: dict[str, Any]) -> str:
     """Build a chart SVG from a section spec: ``{kind, labels, values, ...}``."""
+    _int_option(spec, "width")
+    _int_option(spec, "height")
     kind = spec.get("kind", "bar")
     if kind == "bar":
         return bar_chart(
@@ -1042,7 +1076,7 @@ def build_chart(spec: dict[str, Any]) -> str:
     if kind == "gauge":
         values = spec.get("values", [])
         if not values:
-            raise ValueError("Gauge chart needs a value.")
+            raise PayloadError("Gauge chart needs a value.", field="values")
         return gauge_chart(
             values[0],
             minimum=spec.get("minimum", 0),
@@ -1128,6 +1162,7 @@ def build_chart(spec: dict[str, Any]) -> str:
             color=spec.get("color", "#0A2F46"),
             outlier_color=spec.get("outlier_color", "#B03A3A"),
         )
-    raise ValueError(
-        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet|boxplot)"
+    raise PayloadError(
+        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet|boxplot)",
+        field="kind",
     )

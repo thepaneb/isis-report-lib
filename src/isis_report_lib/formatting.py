@@ -339,11 +339,15 @@ def _format_plain(
         from isis_report_lib.charts import sparkline
 
         options = field if isinstance(field, dict) else {}
-        return sparkline(
-            value,
-            kind=options.get("spark_kind", "line"),
-            color=options.get("spark_color", "#0A2F46"),
-        )
+        try:
+            return sparkline(
+                value,
+                kind=options.get("spark_kind", "line"),
+                color=options.get("spark_color", "#0A2F46"),
+            )
+        except ValueError as error:
+            name = field.get("name") if isinstance(field, dict) and isinstance(field.get("name"), str) else None
+            raise FormattingError(str(error), field=f"layout.{name}.spark_kind" if name else "spark_kind") from None
     norm = normalize_locale(locale)
     loc = _locale(norm)
     rounding = field.get("rounding") if isinstance(field, dict) else None

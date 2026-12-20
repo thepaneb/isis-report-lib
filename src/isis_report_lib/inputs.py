@@ -127,7 +127,7 @@ def from_arrow(table: Any, meta: dict[str, Any] | None = None, layout: dict[str,
     try:
         records = table.to_pylist()
     except AttributeError as e:
-        raise InputError("Arrow input must be a pyarrow Table or RecordBatch") from e
+        raise InputError("Arrow input must be a pyarrow Table or RecordBatch", field="table") from e
     rows = [{str(key): _clean_arrow_value(value) for key, value in row.items()} for row in records]
     return _with_meta_layout({"data": rows}, meta, layout)
 
@@ -148,10 +148,10 @@ def from_duckdb(
     _require_duckdb()
     if query is not None:
         if not isinstance(query, str) or not query.strip():
-            raise InputError("Invalid DuckDB query (expected a non-empty SQL string)")
+            raise InputError("Invalid DuckDB query (expected a non-empty SQL string)", field="query")
         execute = getattr(source, "execute", None)
         if execute is None:
-            raise InputError("from_duckdb query requires a DuckDB connection with execute()")
+            raise InputError("from_duckdb query requires a DuckDB connection with execute()", field="source")
         result = execute(query)
     else:
         result = source
@@ -161,11 +161,11 @@ def from_duckdb(
     else:
         columns = [str(column) for column in (getattr(result, "columns", None) or [])]
     if not columns:
-        raise InputError("DuckDB result has no column metadata")
+        raise InputError("DuckDB result has no column metadata", field="duckdb")
     rows = []
     for row in result.fetchall():
         if len(row) != len(columns):
-            raise InputError("DuckDB row width does not match the result columns")
+            raise InputError("DuckDB row width does not match the result columns", field="rows")
         rows.append({column: _clean_duckdb_value(value) for column, value in zip(columns, row, strict=True)})
     return _with_meta_layout({"data": rows}, meta, layout)
 
@@ -188,24 +188,24 @@ def from_dbapi(
     cursor, owned = _dbapi_cursor(source)
     try:
         if not hasattr(cursor, "execute") or not hasattr(cursor, "fetchall"):
-            raise InputError("DB-API input must be a connection or cursor")
+            raise InputError("DB-API input must be a connection or cursor", field="source")
         if query is not None:
             if not isinstance(query, str) or not query.strip():
-                raise InputError("Invalid DB-API query (expected a non-empty SQL string)")
+                raise InputError("Invalid DB-API query (expected a non-empty SQL string)", field="query")
             if parameters is not None and not isinstance(parameters, (tuple, list, dict)):
-                raise InputError("DB-API parameters must be a sequence or mapping")
+                raise InputError("DB-API parameters must be a sequence or mapping", field="parameters")
             if parameters is None:
                 cursor.execute(query)
             else:
                 cursor.execute(query, parameters)
         description = getattr(cursor, "description", None)
         if not description:
-            raise InputError("DB-API cursor has no result; pass a query or execute the cursor first")
+            raise InputError("DB-API cursor has no result; pass a query or execute the cursor first", field="query")
         columns = [str(column[0]) for column in description]
         rows = []
         for row in cursor.fetchall():
             if len(row) != len(columns):
-                raise InputError("DB-API row width does not match the result columns")
+                raise InputError("DB-API row width does not match the result columns", field="rows")
             rows.append({column: _clean_dbapi_value(value) for column, value in zip(columns, row, strict=True)})
         return _with_meta_layout({"data": rows}, meta, layout)
     finally:
@@ -224,7 +224,7 @@ def from_csv(
     from isis_report_lib.toon import ToonParser
 
     if not isinstance(delimiter, str) or len(delimiter) != 1:
-        raise InputError(f"Invalid CSV delimiter (must be a single character): {delimiter!r}")
+        raise InputError(f"Invalid CSV delimiter (must be a single character): {delimiter!r}", field="delimiter")
     coerce = ToonParser._convert_value
     close = False
     if isinstance(source, (str, Path)):
@@ -268,11 +268,11 @@ def from_excel(
         raise ImportError("Excel input requires the 'xlsx' extra: pip install isis-report-lib[xlsx]") from e
 
     if isinstance(header_row, bool) or not isinstance(header_row, int) or header_row < 1:
-        raise InputError(f"Invalid header_row (must be a positive integer): {header_row!r}")
+        raise InputError(f"Invalid header_row (must be a positive integer): {header_row!r}", field="header_row")
     if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
-        raise InputError(f"Invalid limit (must be a positive integer): {limit!r}")
+        raise InputError(f"Invalid limit (must be a positive integer): {limit!r}", field="limit")
     if sheet is not None and not isinstance(sheet, (str, int)):
-        raise InputError(f"Invalid sheet (must be a name or index): {sheet!r}")
+        raise InputError(f"Invalid sheet (must be a name or index): {sheet!r}", field="sheet")
 
     close = False
     if isinstance(source, (str, Path)):
@@ -284,7 +284,7 @@ def from_excel(
         try:
             workbook = openpyxl.load_workbook(handle, read_only=True, data_only=True)
         except (InvalidFileException, zipfile.BadZipFile, OSError, KeyError) as e:
-            raise InputError(f"Cannot read the Excel workbook: {e}") from e
+            raise InputError(f"Cannot read the Excel workbook: {e}", field="workbook") from e
         try:
             worksheet: Any
             if sheet is None:
@@ -293,14 +293,14 @@ def from_excel(
                 try:
                     worksheet = workbook.worksheets[sheet]
                 except IndexError:
-                    raise InputError(f"Sheet index out of range: {sheet!r}") from None
+                    raise InputError(f"Sheet index out of range: {sheet!r}", field="sheet") from None
             else:
                 try:
                     worksheet = workbook[sheet]
                 except KeyError:
-                    raise InputError(f"Sheet not found: {sheet!r}") from None
+                    raise InputError(f"Sheet not found: {sheet!r}", field="sheet") from None
             if worksheet is None:
-                raise InputError("The Excel workbook has no sheets")
+                raise InputError("The Excel workbook has no sheets", field="workbook")
             header: list[str] | None = None
             seen: dict[str, int] = {}
             records: list[dict[str, Any]] = []
@@ -420,18 +420,18 @@ def from_markdown(
     from isis_report_lib.toon import ToonParser
 
     if isinstance(table, bool) or not isinstance(table, int) or table < 0:
-        raise InputError(f"Invalid table index (must be a non-negative integer): {table!r}")
+        raise InputError(f"Invalid table index (must be a non-negative integer): {table!r}", field="table")
     if isinstance(source, (str, Path)):
         text = Path(source).read_text(encoding=encoding)
     elif hasattr(source, "read"):
         text = source.read()
     else:
-        raise InputError(f"Invalid Markdown source (expected a path or text file object): {type(source).__name__}")
+        raise InputError(f"Invalid Markdown source (expected a path or text file object): {type(source).__name__}", field="source")
     tables = _markdown_tables(text)
     if not tables:
-        raise InputError("No Markdown table found")
+        raise InputError("No Markdown table found", field="markdown")
     if table >= len(tables):
-        raise InputError(f"Markdown table index out of range: {table} (found {len(tables)})")
+        raise InputError(f"Markdown table index out of range: {table} (found {len(tables)})", field="table")
     header, rows = tables[table]
     convert = ToonParser._convert_value if coerce else (lambda value: value)
     seen: dict[str, int] = {}
@@ -465,12 +465,12 @@ def from_rows(
     ``None``. Input builders are synchronous by design.
     """
     if isinstance(rows, (str, bytes)) or not hasattr(rows, "__iter__"):
-        raise InputError(f"Invalid rows (expected an iterable of rows): {type(rows).__name__}")
+        raise InputError(f"Invalid rows (expected an iterable of rows): {type(rows).__name__}", field="rows")
     if columns is not None:
         if not isinstance(columns, (list, tuple)) or not columns:
-            raise InputError("Invalid columns (must be a non-empty list of names)")
+            raise InputError("Invalid columns (must be a non-empty list of names)", field="columns")
         if any(not isinstance(name, str) or not name.strip() for name in columns) or len(set(columns)) != len(columns):
-            raise InputError(f"Invalid columns (names must be unique non-empty strings): {columns!r}")
+            raise InputError(f"Invalid columns (names must be unique non-empty strings): {columns!r}", field="columns")
         columns = [name.strip() for name in columns]
     records: list[dict[str, Any]] = []
     for index, row in enumerate(rows, start=1):
@@ -481,12 +481,12 @@ def from_rows(
                 record = {str(key): value for key, value in row.items()}
         elif isinstance(row, (list, tuple)):
             if columns is None:
-                raise InputError(f"Row {index} is a sequence; pass columns=[...]")
+                raise InputError(f"Row {index} is a sequence; pass columns=[...]", field=f"rows.{index}")
             if len(row) > len(columns):
-                raise InputError(f"Row {index} has {len(row)} values for {len(columns)} columns")
+                raise InputError(f"Row {index} has {len(row)} values for {len(columns)} columns", field=f"rows.{index}")
             record = {name: (row[position] if position < len(row) else None) for position, name in enumerate(columns)}
         else:
-            raise InputError(f"Invalid row {index} (expected a sequence or object): {type(row).__name__}")
+            raise InputError(f"Invalid row {index} (expected a sequence or object): {type(row).__name__}", field=f"rows.{index}")
         records.append({key: None if isinstance(value, float) and math.isnan(value) else value for key, value in record.items()})
     return _with_meta_layout({"data": records}, meta, layout)
 
@@ -518,20 +518,20 @@ def from_xml(
     elif hasattr(source, "read"):
         data = source.read()
     else:
-        raise InputError(f"Invalid XML source (expected a path or text file object): {type(source).__name__}")
+        raise InputError(f"Invalid XML source (expected a path or text file object): {type(source).__name__}", field="source")
     if isinstance(data, str):
         data = data.encode(encoding)
     if not isinstance(data, (bytes, bytearray)):
-        raise InputError(f"Invalid XML source (expected text, got {type(data).__name__})")
+        raise InputError(f"Invalid XML source (expected text, got {type(data).__name__})", field="source")
     raw = bytes(data)
     if len(raw) > DEFAULT_LIMITS["max_bytes"]:
-        raise InputError(f"XML input is {len(raw)} bytes, exceeding the {DEFAULT_LIMITS['max_bytes']} byte limit")
+        raise InputError(f"XML input is {len(raw)} bytes, exceeding the {DEFAULT_LIMITS['max_bytes']} byte limit", field="xml")
     if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
-        raise InputError("XML input with a DOCTYPE or entity declarations is not accepted")
+        raise InputError("XML input with a DOCTYPE or entity declarations is not accepted", field="xml")
     try:
         root = element_tree.fromstring(raw)  # noqa: S314 - DOCTYPE/entity declarations are rejected above
     except element_tree.ParseError as error:
-        raise InputError(f"Invalid XML: {error}") from error
+        raise InputError(f"Invalid XML: {error}", field="xml") from error
     convert = ToonParser._convert_value if coerce else (lambda value: value)
     records = []
     for element in root:
@@ -559,12 +559,12 @@ def from_json(
             try:
                 loaded = json.load(handle)
             except RecursionError as e:
-                raise InputError("JSON input is nested too deeply to parse") from e
+                raise InputError("JSON input is nested too deeply to parse", field="json") from e
     elif hasattr(source, "read"):
         try:
             loaded = json.load(source)
         except RecursionError as e:
-            raise InputError("JSON input is nested too deeply to parse") from e
+            raise InputError("JSON input is nested too deeply to parse", field="json") from e
     else:
         loaded = source
     if isinstance(loaded, dict):
@@ -576,7 +576,7 @@ def from_json(
         return payload
     if isinstance(loaded, list):
         return _with_meta_layout({"data": loaded}, meta, layout)
-    raise InputError(f"JSON input must be a list or a payload object, got {type(loaded).__name__}")
+    raise InputError(f"JSON input must be a list or a payload object, got {type(loaded).__name__}", field="json")
 
 
 _SCHEMA_META_EXAMPLE: dict[str, Any] = {
@@ -697,11 +697,11 @@ def _read_jsonl(handle: TextIO) -> list[dict[str, Any]]:
         try:
             obj = json.loads(line)
         except json.JSONDecodeError as e:
-            raise InputError(f"Malformed JSON on line {idx}: {e.msg}") from e
+            raise InputError(f"Malformed JSON on line {idx}: {e.msg}", field="jsonl") from e
         except RecursionError as e:
-            raise InputError(f"JSON on line {idx} is nested too deeply to parse") from e
+            raise InputError(f"JSON on line {idx} is nested too deeply to parse", field="jsonl") from e
         if not isinstance(obj, dict):
-            raise InputError(f"JSON value on line {idx} is not an object")
+            raise InputError(f"JSON value on line {idx} is not an object", field="jsonl")
         records.append(obj)
     return records
 

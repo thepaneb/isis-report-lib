@@ -173,3 +173,15 @@ def test_mcp_main_serves_stdio_and_handles_interrupts(monkeypatch):
 
         monkeypatch.setattr(mcp, "serve", fail)
         assert mcp.main() == 0
+
+
+def test_tool_error_payload_includes_structured_field():
+    payload = json.dumps({"meta": {"title": "T", "summary_side": "middle"}, "data": []})
+    result = _call("render_html", {"payload": payload})
+    assert result["isError"] is True
+    assert result["structuredContent"]["field"] == "meta.summary_side"
+    assert result["structuredContent"]["error"] == result["content"][0]["text"]
+    chart = _call("render_chart", {"spec": {"kind": "nope"}})
+    assert chart["structuredContent"]["field"] == "kind"
+    missing = _call("render_html", {})
+    assert missing["structuredContent"]["field"] == "payload"

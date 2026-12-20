@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any
 
+from isis_report_lib.errors import PayloadError
+
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_WATERMARK_LENGTH = 200
 
@@ -43,28 +45,28 @@ def normalize_image_src(value: Any, field: str = "image") -> str:
     ``meta.logo`` or ``image section src``).
     """
     if not isinstance(value, str) or not value.startswith("data:"):
-        raise ValueError(f"Invalid {field} (must be a data:image/...;base64 URI)")
+        raise PayloadError(f"Invalid {field} (must be a data:image/...;base64 URI)", field=field)
     match = _IMAGE_RE.match(value)
     if not match:
-        raise ValueError(f"Invalid {field} (expected data:image/png|jpeg|webp|gif;base64,...)")
+        raise PayloadError(f"Invalid {field} (expected data:image/png|jpeg|webp|gif;base64,...)", field=field)
     mime, payload = match.group(1), match.group(2)
     try:
         raw = base64.b64decode(payload, validate=True)
     except (binascii.Error, ValueError):
-        raise ValueError(f"Invalid {field} (base64 payload is malformed)") from None
+        raise PayloadError(f"Invalid {field} (base64 payload is malformed)", field=field) from None
     if len(raw) > MAX_IMAGE_BYTES:
-        raise ValueError(f"Invalid {field} ({len(raw)} decoded bytes; max {MAX_IMAGE_BYTES})")
+        raise PayloadError(f"Invalid {field} ({len(raw)} decoded bytes; max {MAX_IMAGE_BYTES})", field=field)
     if not _magic_ok(mime, raw):
-        raise ValueError(f"Invalid {field} (decoded bytes do not match {mime})")
+        raise PayloadError(f"Invalid {field} (decoded bytes do not match {mime})", field=field)
     return value
 
 
 def _number(value: Any, field: str, *, minimum: float, maximum: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"Invalid {field} (must be a number between {minimum} and {maximum})")
+        raise PayloadError(f"Invalid {field} (must be a number between {minimum} and {maximum})", field=field)
     number = float(value)
     if not minimum <= number <= maximum:
-        raise ValueError(f"Invalid {field} (must be between {minimum} and {maximum})")
+        raise PayloadError(f"Invalid {field} (must be between {minimum} and {maximum})", field=field)
     return number
 
 
@@ -81,18 +83,24 @@ def normalize_watermark(value: Any) -> dict[str, Any] | None:
     if isinstance(value, str):
         value = {"text": value}
     if not isinstance(value, dict):
-        raise ValueError("Invalid meta.watermark (must be a string or object)")
+        raise PayloadError("Invalid meta.watermark (must be a string or object)", field="meta.watermark")
     unknown = sorted(set(value) - set(_WATERMARK_KEYS))
     if unknown:
-        raise ValueError(f"Unknown meta.watermark key (expected {'|'.join(_WATERMARK_KEYS)})")
+        raise PayloadError(
+            f"Unknown meta.watermark key (expected {'|'.join(_WATERMARK_KEYS)})",
+            field=f"meta.watermark.{unknown[0]}",
+        )
     text = value.get("text")
     if not isinstance(text, str) or not text.strip():
-        raise ValueError("Invalid meta.watermark.text (must be a non-empty string)")
+        raise PayloadError("Invalid meta.watermark.text (must be a non-empty string)", field="meta.watermark.text")
     if len(text) > MAX_WATERMARK_LENGTH:
-        raise ValueError(f"Invalid meta.watermark.text (max {MAX_WATERMARK_LENGTH} characters): {len(text)}")
+        raise PayloadError(
+            f"Invalid meta.watermark.text (max {MAX_WATERMARK_LENGTH} characters): {len(text)}",
+            field="meta.watermark.text",
+        )
     color = value.get("color", "#000000")
     if not isinstance(color, str) or not _HEX_COLOR_RE.match(color):
-        raise ValueError("Invalid meta.watermark.color (expected #rgb or #rrggbb)")
+        raise PayloadError("Invalid meta.watermark.color (expected #rgb or #rrggbb)", field="meta.watermark.color")
     return {
         "text": text,
         "opacity": _number(value.get("opacity", 0.08), "meta.watermark.opacity", minimum=0.0, maximum=1.0),
@@ -148,9 +156,9 @@ class Media:
     def image(data: bytes, mime_type: str = "image/png") -> str:
         """Encode image bytes as a data URI (PNG/JPEG/WebP/GIF)."""
         if mime_type not in ("image/png", "image/jpeg", "image/webp", "image/gif"):
-            raise ValueError(f"Invalid media mime type: {mime_type!r}")
+            raise PayloadError(f"Invalid media mime type: {mime_type!r}", field="mime_type")
         if not isinstance(data, (bytes, bytearray)) or not data:
-            raise ValueError("Invalid media data (must be non-empty bytes)")
+            raise PayloadError("Invalid media data (must be non-empty bytes)", field="data")
         return f"data:{mime_type};base64,{base64.b64encode(bytes(data)).decode('ascii')}"
 
     @staticmethod

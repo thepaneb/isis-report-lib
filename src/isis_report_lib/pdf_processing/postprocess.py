@@ -7,6 +7,7 @@ import io
 import re
 from typing import Any
 
+from isis_report_lib.errors import PdfOptionError
 from isis_report_lib.pdf_processing.attachments import _normalize_attachments
 from isis_report_lib.pdf_processing.common import _PDF_A4_VALUES, _PDF_A_PROFILES, _PDF_A_VALUES, _pypdf
 from isis_report_lib.pdf_processing.compliance import _add_cid_sets, _check_pdfa1_restrictions, _prepare_pdf_ua2
@@ -57,32 +58,42 @@ def apply_pdf_metadata(
     stable trailer ``/ID`` from the normalized input, so the same input renders
     the same bytes. It cannot be combined with ``encryption`` (random keys).
     """
-    if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool) or not isinstance(reproducible, bool):
-        raise ValueError("PDF/UA and reproducible flags must be booleans")
+    if not isinstance(pdf_ua, bool):
+        raise PdfOptionError("PDF/UA and reproducible flags must be booleans", field="pdf_ua")
+    if not isinstance(pdf_ua2, bool):
+        raise PdfOptionError("PDF/UA and reproducible flags must be booleans", field="pdf_ua2")
+    if not isinstance(reproducible, bool):
+        raise PdfOptionError("PDF/UA and reproducible flags must be booleans", field="reproducible")
     if pdf_ua and pdf_ua2:
-        raise ValueError("PDF/UA-1 and PDF/UA-2 cannot be combined")
+        raise PdfOptionError("PDF/UA-1 and PDF/UA-2 cannot be combined", field="pdf_ua2")
     if pdf_a is not None and pdf_a not in _PDF_A_VALUES:
-        raise ValueError("Unsupported PDF/A conformance (expected " + ", ".join(f"'{value}'" for value in sorted(_PDF_A_VALUES)) + ")")
+        raise PdfOptionError(
+            "Unsupported PDF/A conformance (expected " + ", ".join(f"'{value}'" for value in sorted(_PDF_A_VALUES)) + ")",
+            field="pdf_a",
+        )
     part = _PDF_A_PROFILES[pdf_a][0] if pdf_a else None
     if pdf_a in _PDF_A4_VALUES and pdf_ua:
-        raise ValueError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
+        raise PdfOptionError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2", field="pdf_a")
     if part == "1" and pdf_ua:
-        raise ValueError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1")
+        raise PdfOptionError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1", field="pdf_a")
     if part is not None and part != "4" and pdf_ua2:
-        raise ValueError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
+        raise PdfOptionError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile", field="pdf_ua2")
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
     encryption_spec = _normalize_encryption(encryption)
     if part in ("1", "2") and attachment_specs:
-        raise ValueError(f"PDF/A-{pdf_a} does not allow embedded files; use PDF/A-3")
+        raise PdfOptionError(f"PDF/A-{pdf_a} does not allow embedded files; use PDF/A-3", field="attachments")
     if pdf_a == "4" and attachment_specs:
-        raise ValueError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
+        raise PdfOptionError(
+            "PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f",
+            field="attachments",
+        )
     if pdf_a == "4f" and not attachment_specs:
-        raise ValueError("PDF/A-4f requires at least one embedded file")
+        raise PdfOptionError("PDF/A-4f requires at least one embedded file", field="attachments")
     if encryption_spec and (pdf_a or pdf_ua or pdf_ua2):
-        raise ValueError("PDF encryption cannot be combined with PDF/A or PDF/UA")
+        raise PdfOptionError("PDF encryption cannot be combined with PDF/A or PDF/UA", field="encryption")
     if encryption_spec and reproducible:
-        raise ValueError("PDF encryption is not reproducible (random keys); drop reproducible=True")
+        raise PdfOptionError("PDF encryption is not reproducible (random keys); drop reproducible=True", field="reproducible")
     if not values and not pdf_ua and not pdf_ua2 and not pdf_a and not attachment_specs and not encryption_spec and not reproducible:
         return pdf_bytes
     pypdf = _pypdf()

@@ -48,7 +48,7 @@ class SignatureInfo:
 def generate_hmac_key(nbytes: int = HMAC_MIN_KEY_BYTES) -> bytes:
     """Generate a random shared secret for ``hmac-sha256`` signatures (>=32 bytes)."""
     if nbytes < HMAC_MIN_KEY_BYTES:
-        raise SignatureError(f"HMAC keys must be at least {HMAC_MIN_KEY_BYTES} bytes, got {nbytes}")
+        raise SignatureError(f"HMAC keys must be at least {HMAC_MIN_KEY_BYTES} bytes, got {nbytes}", field="key")
     return secrets.token_bytes(nbytes)
 
 
@@ -81,14 +81,14 @@ def _split_blocks(signed: bytes) -> tuple[bytes, list[dict[str, Any]]]:
     """
     match = re.search(rb"%%EOF[^\n]*\n?", signed)
     if not match:
-        raise SignatureError("Not a PDF (missing %%EOF marker): cannot sign or verify.")
+        raise SignatureError("Not a PDF (missing %%EOF marker): cannot sign or verify.", field="pdf")
     original = signed[: match.end()]
     envelopes = []
     for found in re.finditer(rb"^%ISIS-SIGNATURE (\{.*\})$", signed[match.end() :], re.MULTILINE):
         try:
             envelope = json.loads(found.group(1).decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as e:
-            raise SignatureError(f"Corrupt signature block: {e}") from e
+            raise SignatureError(f"Corrupt signature block: {e}", field="signature") from e
         if isinstance(envelope, dict):
             envelopes.append(envelope)
     return original, envelopes
@@ -109,9 +109,9 @@ def _sign_bytes(message: bytes, key: bytes, alg: str) -> str:
             raise ImportError("Ed25519 signatures require the 'sign' extra: pip install isis-report-lib[sign]") from e
         private = serialization.load_pem_private_key(key, password=None)
         if not isinstance(private, Ed25519PrivateKey):
-            raise SignatureError("Ed25519 signatures need an Ed25519 private key (PEM).")
+            raise SignatureError("Ed25519 signatures need an Ed25519 private key (PEM).", field="key")
         return private.sign(message).hex()
-    raise SignatureError(f"Unknown signature algorithm: {alg!r} (expected hmac-sha256|ed25519)")
+    raise SignatureError(f"Unknown signature algorithm: {alg!r} (expected hmac-sha256|ed25519)", field="alg")
 
 
 def _verify_bytes(message: bytes, signature_hex: str, key: bytes, alg: str) -> bool:
@@ -127,13 +127,13 @@ def _verify_bytes(message: bytes, signature_hex: str, key: bytes, alg: str) -> b
             raise ImportError("Ed25519 signatures require the 'sign' extra: pip install isis-report-lib[sign]") from e
         public = serialization.load_pem_public_key(key)
         if not isinstance(public, Ed25519PublicKey):
-            raise SignatureError("Ed25519 verification needs an Ed25519 public key (PEM).")
+            raise SignatureError("Ed25519 verification needs an Ed25519 public key (PEM).", field="key")
         try:
             public.verify(bytes.fromhex(signature_hex), message)
         except (InvalidSignature, ValueError):
             return False
         return True
-    raise SignatureError(f"Unknown signature algorithm: {alg!r} (expected hmac-sha256|ed25519)")
+    raise SignatureError(f"Unknown signature algorithm: {alg!r} (expected hmac-sha256|ed25519)", field="alg")
 
 
 def sign_pdf(
@@ -150,11 +150,14 @@ def sign_pdf(
     Re-signing an already signed file is allowed (latest block wins).
     """
     if alg not in ("hmac-sha256", "ed25519"):
-        raise SignatureError(f"Unknown signature algorithm: {alg!r} (expected hmac-sha256|ed25519)")
+        raise SignatureError(f"Unknown signature algorithm: {alg!r} (expected hmac-sha256|ed25519)", field="alg")
     if not isinstance(key, bytes):
-        raise SignatureError(f"Signature key must be bytes, got {type(key).__name__}")
+        raise SignatureError(f"Signature key must be bytes, got {type(key).__name__}", field="key")
     if alg == "hmac-sha256" and len(key) < HMAC_MIN_KEY_BYTES:
-        raise SignatureError(f"HMAC key must be at least {HMAC_MIN_KEY_BYTES} bytes, got {len(key)}; rotate to a new key")
+        raise SignatureError(
+            f"HMAC key must be at least {HMAC_MIN_KEY_BYTES} bytes, got {len(key)}; rotate to a new key",
+            field="key",
+        )
     original, _envelopes = _split_blocks(pdf)  # validates the %%EOF marker
     envelope: dict[str, Any] = {
         "v": SIGNATURE_VERSION,
@@ -179,19 +182,22 @@ def _key_candidates(key: bytes | dict[str, bytes] | list[bytes] | tuple[bytes, .
         candidates = [key]
     elif isinstance(key, dict):
         if not key:
-            raise SignatureError("No verification keys provided (empty keyring)")
+            raise SignatureError("No verification keys provided (empty keyring)", field="key")
         candidates = list(key.values())
         if key_id is not None and key_id in key:
             candidates = [key[key_id]] + [k for k in candidates if k != key[key_id]]
     elif isinstance(key, (list, tuple)):
         if not key:
-            raise SignatureError("No verification keys provided (empty keyring)")
+            raise SignatureError("No verification keys provided (empty keyring)", field="key")
         candidates = list(key)
     else:
-        raise SignatureError(f"Invalid verification key (need bytes, a key_id->key mapping, or a key list): {type(key).__name__}")
+        raise SignatureError(
+            f"Invalid verification key (need bytes, a key_id->key mapping, or a key list): {type(key).__name__}",
+            field="key",
+        )
     for candidate in candidates:
         if not isinstance(candidate, bytes):
-            raise SignatureError(f"Invalid verification key (need bytes): {type(candidate).__name__}")
+            raise SignatureError(f"Invalid verification key (need bytes): {type(candidate).__name__}", field="key")
     return candidates
 
 

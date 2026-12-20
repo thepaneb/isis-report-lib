@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from isis_report_lib.errors import PdfOptionError
+
 
 class PdfPermissions:
     """Fluent set of PDF permissions (everything is allowed unless denied)."""
@@ -121,7 +123,7 @@ class PdfProfile:
             return self._set("pdf_ua", True)
         if version == 2:
             return self._set("pdf_ua2", True)
-        raise ValueError(f"Unsupported PDF/UA version: {version!r} (expected 1 or 2)")
+        raise PdfOptionError(f"Unsupported PDF/UA version: {version!r} (expected 1 or 2)", field="pdf_ua")
 
     def with_page_size(self, size: str = "A4", landscape: bool = False, margin: Any = None) -> PdfProfile:
         self._set("format", size)

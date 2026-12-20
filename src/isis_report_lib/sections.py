@@ -18,6 +18,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from isis_report_lib.errors import PayloadError
 from isis_report_lib.sanitize import sanitize_html
 
 BUILTIN_SECTIONS = frozenset({"table", "text", "kpi", "chart", "crosstab", "image", "toc", "html"})
@@ -36,14 +37,17 @@ def register_section(name: str, renderer: Any) -> None:
     or ``-``, starting with a letter).
     """
     if not isinstance(name, str) or not name.strip():
-        raise ValueError(f"Invalid section name (must be a non-empty string): {name!r}")
+        raise PayloadError(f"Invalid section name (must be a non-empty string): {name!r}", field="name")
     clean = name.strip()
     if not _SECTION_NAME.fullmatch(clean):
-        raise ValueError(f"Invalid section name {name!r} (use lowercase letters, digits, '_' or '-', starting with a letter)")
+        raise PayloadError(
+            f"Invalid section name {name!r} (use lowercase letters, digits, '_' or '-', starting with a letter)",
+            field="name",
+        )
     if clean in BUILTIN_SECTIONS:
-        raise ValueError(f"Cannot override the built-in section {clean!r}")
+        raise PayloadError(f"Cannot override the built-in section {clean!r}", field="name")
     if not callable(renderer):
-        raise ValueError(f"Invalid section renderer (must be callable): {renderer!r}")
+        raise PayloadError(f"Invalid section renderer (must be callable): {renderer!r}", field="renderer")
     _CUSTOM_SECTIONS[clean] = renderer
 
 
@@ -84,5 +88,5 @@ def render_custom_section(name: str, section: dict[str, Any]) -> str | None:
         return None
     rendered = renderer(section)
     if not isinstance(rendered, str):
-        raise ValueError(f"Section renderer for {name!r} must return an HTML string")
+        raise PayloadError(f"Section renderer for {name!r} must return an HTML string", field="section")
     return str(sanitize_html(rendered))

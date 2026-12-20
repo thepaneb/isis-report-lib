@@ -51,14 +51,14 @@ def _import_async_playwright() -> Callable[[], Any]:
 def validate_debug_dir(debug_dir: str | Path) -> Path:
     """Validate/create the opt-in PDF debug directory."""
     if not str(debug_dir).strip():
-        raise PdfOptionError("PDF debug directory must be a non-empty path")
+        raise PdfOptionError("PDF debug directory must be a non-empty path", field="debug_dir")
     path = Path(debug_dir).expanduser()
     if path.exists() and not path.is_dir():
-        raise PdfOptionError(f"PDF debug directory is not a directory: {path}")
+        raise PdfOptionError(f"PDF debug directory is not a directory: {path}", field="debug_dir")
     try:
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
     except OSError as exc:
-        raise PdfOptionError(f"Cannot create PDF debug directory {path}: {exc}") from exc
+        raise PdfOptionError(f"Cannot create PDF debug directory {path}: {exc}", field="debug_dir") from exc
     return path
 
 
@@ -70,7 +70,7 @@ def _debug_temp(directory: Path, suffix: str) -> Path:
 
 def _check_debug_size(path: Path, label: str) -> None:
     if path.stat().st_size > DEBUG_MAX_BYTES:
-        raise PdfOptionError(f"PDF debug {label} artifact exceeds {DEBUG_MAX_BYTES} bytes")
+        raise PdfOptionError(f"PDF debug {label} artifact exceeds {DEBUG_MAX_BYTES} bytes", field="debug_dir")
 
 
 _playwright_ctx = None
@@ -165,14 +165,17 @@ def validate_allowed_hosts(allowed_hosts: list[str] | tuple[str, ...] | None) ->
     if allowed_hosts is None:
         return None
     if isinstance(allowed_hosts, str) or not isinstance(allowed_hosts, (list, tuple)):
-        raise PdfOptionError(f"Invalid allowed_hosts (must be a list of bare hostnames): {allowed_hosts!r}")
+        raise PdfOptionError(f"Invalid allowed_hosts (must be a list of bare hostnames): {allowed_hosts!r}", field="allowed_hosts")
     cleaned: list[str] = []
     for entry in allowed_hosts:
         if not isinstance(entry, str) or not entry.strip():
-            raise PdfOptionError(f"Invalid allowed_hosts entry (must be a non-empty hostname): {entry!r}")
+            raise PdfOptionError(f"Invalid allowed_hosts entry (must be a non-empty hostname): {entry!r}", field="allowed_hosts")
         host = entry.strip().lower().rstrip(".")
         if not host or host.startswith(".") or "*" in host or any(char in host for char in "/:@?#") or any(char.isspace() for char in host):
-            raise PdfOptionError(f"Invalid allowed_hosts entry (bare hostname, no scheme/port/path/wildcard): {entry!r}")
+            raise PdfOptionError(
+                f"Invalid allowed_hosts entry (bare hostname, no scheme/port/path/wildcard): {entry!r}",
+                field="allowed_hosts",
+            )
         cleaned.append(host)
     return cleaned
 
@@ -335,47 +338,52 @@ def _normalize_pdf_options(kwargs: dict[str, Any]) -> tuple[dict[str, Any], floa
     timeout = kwargs.get("timeout")
     if timeout is not None:
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
-            raise PdfOptionError("Invalid PDF timeout (expected a positive number of milliseconds)")
+            raise PdfOptionError("Invalid PDF timeout (expected a positive number of milliseconds)", field="timeout")
         timeout = float(timeout)
 
     scale = kwargs.get("scale")
     if scale is not None:
         if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 0.1 <= scale <= 2:
-            raise PdfOptionError("Invalid PDF scale (expected a number between 0.1 and 2)")
+            raise PdfOptionError("Invalid PDF scale (expected a number between 0.1 and 2)", field="scale")
         scale = float(scale)
 
     page_ranges = kwargs.get("page_ranges")
     if page_ranges is not None:
         if not isinstance(page_ranges, str) or not page_ranges.strip():
-            raise PdfOptionError("Invalid PDF page_ranges (expected a non-empty string such as '1-3,5')")
+            raise PdfOptionError("Invalid PDF page_ranges (expected a non-empty string such as '1-3,5')", field="page_ranges")
         page_ranges = page_ranges.strip()
 
     print_background = kwargs.get("print_background", True)
     if not isinstance(print_background, bool):
-        raise PdfOptionError("Invalid PDF print_background (expected a boolean)")
+        raise PdfOptionError("Invalid PDF print_background (expected a boolean)", field="print_background")
 
     width = kwargs.get("width")
     height = kwargs.get("height")
     if (width is None) != (height is None):
-        raise PdfOptionError("PDF width and height must be provided together")
+        raise PdfOptionError("PDF width and height must be provided together", field="width")
     if width is not None:
         if not _valid_pdf_size(width) or not _valid_pdf_size(height):
-            raise PdfOptionError("Invalid PDF width/height (expected a positive number or CSS length)")
+            raise PdfOptionError("Invalid PDF width/height (expected a positive number or CSS length)", field="width")
         width = width.strip() if isinstance(width, str) else width
         height = height.strip() if isinstance(height, str) else height
 
     outline = kwargs.get("outline", False)
     pdf_ua = kwargs.get("pdf_ua", False)
     pdf_ua2 = kwargs.get("pdf_ua2", False)
-    if not isinstance(pdf_ua, bool) or not isinstance(pdf_ua2, bool):
-        raise PdfOptionError("Invalid pdf_ua/pdf_ua2 flag (expected booleans)")
+    if not isinstance(pdf_ua, bool):
+        raise PdfOptionError("Invalid pdf_ua/pdf_ua2 flag (expected booleans)", field="pdf_ua")
+    if not isinstance(pdf_ua2, bool):
+        raise PdfOptionError("Invalid pdf_ua/pdf_ua2 flag (expected booleans)", field="pdf_ua2")
     if pdf_ua and pdf_ua2:
-        raise PdfOptionError("pdf_ua (PDF/UA-1) and pdf_ua2 (PDF/UA-2) cannot be combined")
+        raise PdfOptionError("pdf_ua (PDF/UA-1) and pdf_ua2 (PDF/UA-2) cannot be combined", field="pdf_ua2")
     if pdf_ua or pdf_ua2:
         if kwargs.get("footer_template") or kwargs.get("header_template"):
-            raise PdfOptionError("PDF/UA does not support header/footer templates")
+            raise PdfOptionError(
+                "PDF/UA does not support header/footer templates",
+                field="header_template" if kwargs.get("header_template") else "footer_template",
+            )
         if kwargs.get("tagged") is False:
-            raise PdfOptionError("PDF/UA requires tagged=True")
+            raise PdfOptionError("PDF/UA requires tagged=True", field="tagged")
         display_header_footer = False
         tagged = True
     else:
@@ -460,7 +468,7 @@ async def _get_pdf_from_html_debug(
     debug_path = validate_debug_dir(debug_dir)
     html_bytes = html.encode("utf-8")
     if len(html_bytes) > DEBUG_MAX_BYTES:
-        raise PdfOptionError(f"PDF debug HTML artifact exceeds {DEBUG_MAX_BYTES} bytes")
+        raise PdfOptionError(f"PDF debug HTML artifact exceeds {DEBUG_MAX_BYTES} bytes", field="debug_dir")
     await ensure_browser()
     if _browser is None:
         raise RuntimeError("Browser is not initialized")
@@ -561,24 +569,30 @@ async def get_pdf_from_html(
     encryption = options.pop("encryption", None)
     reproducible = options.pop("reproducible", False)
     if not isinstance(reproducible, bool):
-        raise PdfOptionError("Invalid reproducible flag (expected a boolean)")
+        raise PdfOptionError("Invalid reproducible flag (expected a boolean)", field="reproducible")
     if pdf_a not in (None, "1a", "1b", "2a", "2b", "2u", "3a", "3b", "3u", "4", "4e", "4f"):
-        raise PdfOptionError("Unsupported PDF/A conformance (expected '1a', '1b', '2a', '2b', '2u', '3a', '3b', '3u', '4', '4e' or '4f')")
+        raise PdfOptionError(
+            "Unsupported PDF/A conformance (expected '1a', '1b', '2a', '2b', '2u', '3a', '3b', '3u', '4', '4e' or '4f')",
+            field="pdf_a",
+        )
     pdf_kwargs, timeout = _normalize_pdf_options(options)
     if pdf_a in ("4", "4e", "4f") and pdf_ua:
-        raise PdfOptionError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2")
+        raise PdfOptionError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2", field="pdf_a")
     if pdf_a in ("1a", "1b") and pdf_ua:
-        raise PdfOptionError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1")
+        raise PdfOptionError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1", field="pdf_a")
     if pdf_a and pdf_a not in ("4", "4e", "4f") and pdf_ua2:
-        raise PdfOptionError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile")
+        raise PdfOptionError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile", field="pdf_ua2")
     if pdf_a in ("1a", "1b", "2a", "2b", "2u") and attachments:
-        raise PdfOptionError(f"PDF/A-{pdf_a.upper()} does not allow embedded files; use PDF/A-3")
+        raise PdfOptionError(f"PDF/A-{pdf_a.upper()} does not allow embedded files; use PDF/A-3", field="attachments")
     if pdf_a == "4" and attachments:
-        raise PdfOptionError("PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f")
+        raise PdfOptionError(
+            "PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f",
+            field="attachments",
+        )
     if pdf_a == "4f" and not attachments:
-        raise PdfOptionError("PDF/A-4f requires at least one embedded file")
+        raise PdfOptionError("PDF/A-4f requires at least one embedded file", field="attachments")
     if encryption and (pdf_ua or pdf_ua2 or pdf_a):
-        raise PdfOptionError("PDF encryption cannot be combined with PDF/A or PDF/UA")
+        raise PdfOptionError("PDF encryption cannot be combined with PDF/A or PDF/UA", field="encryption")
     if debug_dir is not None:
         pdf_bytes = await _get_pdf_from_html_debug(html, allowed_hosts, pdf_kwargs, timeout, debug_dir)
     else:

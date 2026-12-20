@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, final
 
-from isis_report_lib.errors import PayloadError, QuotaExceededError
+from isis_report_lib.errors import LayoutError, PayloadError, QuotaExceededError
 from isis_report_lib.logging_utils import get_logger, log_value
 
 logger = get_logger()
@@ -100,7 +100,7 @@ def check_quotas(payload: dict[str, Any], limits: dict[str, int] | None = None) 
     ``meta.limits`` may only tighten the result.
     """
     if not isinstance(payload, dict):
-        raise PayloadError(f"Invalid payload (must be an object): {type(payload).__name__}")
+        raise PayloadError(f"Invalid payload (must be an object): {type(payload).__name__}", field="payload")
     if limits is None:
         operator = dict(DEFAULT_LIMITS)
     else:
@@ -174,7 +174,7 @@ def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> No
         try:
             size = len(json.dumps(payload, sort_keys=True, default=str).encode("utf-8"))
         except RecursionError as e:
-            raise ValueError("Payload is nested too deeply to measure its size") from e
+            raise QuotaExceededError("Payload is nested too deeply to measure its size", field="meta.limits.max_bytes") from e
         if size > max_bytes:
             raise QuotaExceededError(
                 f"Payload is {size} bytes, exceeding the max_bytes limit ({max_bytes})",
@@ -200,7 +200,7 @@ def _validate_payload_shape(payload: Any) -> None:
     from isis_report_lib.models import ReportPayload
 
     if not isinstance(payload, dict):
-        raise PayloadError(f"Invalid payload (must be an object): {type(payload).__name__}")
+        raise PayloadError(f"Invalid payload (must be an object): {type(payload).__name__}", field="payload")
     try:
         ReportPayload.model_validate(payload)
     except ValidationError as e:
@@ -263,7 +263,7 @@ def prepare_report(payload: dict[str, Any], limits: dict[str, int] | None = None
                 "summary": None,
             }
     except RecursionError as e:
-        raise ValueError("Report layout is nested too deeply to build") from e
+        raise LayoutError("Report layout is nested too deeply to build", field="layout") from e
     assign_report_footnotes(layout)
     layout["footnotes"] = collect_footnotes(layout)
     return dataset, layout, meta
@@ -293,13 +293,14 @@ def _item_footnotes(items: list[dict[str, Any]]) -> list[tuple[str, str]]:
     return found
 
 
-def _section_source(section: dict[str, Any]) -> str:
+def _section_source(section: dict[str, Any], index: int | None = None) -> str:
     """Validate and return a section's ``source`` note ("" when absent)."""
     source = section.get("source", "")
     if source is None or source == "":
         return ""
     if not isinstance(source, str):
-        raise ValueError("Invalid section source (must be a string)")
+        field = f"sections.{index}.source" if index is not None else "sections.source"
+        raise PayloadError("Invalid section source (must be a string)", field=field)
     return source
 
 
@@ -308,24 +309,25 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
     from isis_report_lib.layout import build_report
 
     built: list[dict[str, Any]] = []
-    for section in sections:
+    for index, section in enumerate(sections):
+        base = f"sections.{index}"
         if not isinstance(section, dict):
-            raise ValueError("Invalid section (must be an object)")
+            raise PayloadError("Invalid section (must be an object)", field=base)
         stype = section.get("type", "table")
         if not isinstance(stype, str):
-            raise ValueError("Invalid section type (must be a string)")
+            raise PayloadError("Invalid section type (must be a string)", field=f"{base}.type")
         if stype in ("table", "crosstab"):
             data = section.get("data", [])
             if data is None:
                 data = []
             if isinstance(data, dict) or not isinstance(data, (list, tuple)):
-                raise ValueError(f"Invalid {stype} section data (must be a list of records)")
+                raise PayloadError(f"Invalid {stype} section data (must be a list of records)", field=f"{base}.data")
         if stype == "table":
             layout_raw = section.get("layout", {})
             if layout_raw is None:
                 layout_raw = {}
             if not isinstance(layout_raw, dict):
-                raise ValueError("Invalid table section layout (must be an object)")
+                raise PayloadError("Invalid table section layout (must be an object)", field=f"{base}.layout")
             dataset, layout = build_report(list(data), layout_raw)
             entry: dict[str, Any] = {"type": "table", "title": section.get("title"), "dataset": dataset, "layout": layout}
             if isinstance(section.get("empty_text"), str) and section["empty_text"]:
@@ -334,21 +336,27 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
         elif stype == "text":
             paragraphs = section.get("paragraphs", [section["body"]] if "body" in section else [])
             if not isinstance(paragraphs, list) or not all(isinstance(p, str) for p in paragraphs):
-                raise ValueError("Invalid text section (need paragraphs: [...])")
+                raise PayloadError("Invalid text section (need paragraphs: [...])", field=f"{base}.paragraphs")
             built.append({"type": "text", "title": section.get("title"), "paragraphs": paragraphs})
         elif stype == "kpi":
             from isis_report_lib.formatting import normalize_footnote
 
             raw_items = section.get("items", [])
             if not isinstance(raw_items, list):
-                raise ValueError("Invalid kpi section (need items: [...])")
+                raise PayloadError("Invalid kpi section (need items: [...])", field=f"{base}.items")
             items = []
-            for index, raw in enumerate(raw_items, start=1):
+            for item_index, raw in enumerate(raw_items, start=1):
                 if not isinstance(raw, dict) or "label" not in raw:
-                    raise ValueError("Invalid kpi item (need at least a label)")
+                    raise PayloadError("Invalid kpi item (need at least a label)", field=f"{base}.items.{item_index - 1}")
                 item = dict(raw)
                 if "footnote" in item:
-                    item["footnote"] = normalize_footnote(item["footnote"], f"kpi item {index}")
+                    try:
+                        item["footnote"] = normalize_footnote(item["footnote"], f"kpi item {item_index}")
+                    except ValueError as error:
+                        raise PayloadError(
+                            str(error),
+                            field=f"{base}.items.{item_index - 1}.footnote",
+                        ) from None
                 items.append(item)
             built.append({"type": "kpi", "title": section.get("title"), "items": items})
         elif stype == "chart":
@@ -357,23 +365,35 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
             chart_spec = section.get("chart")
             if not isinstance(chart_spec, dict):
                 chart_spec = {}
+            try:
+                svg = build_chart(chart_spec)
+            except PayloadError as error:
+                suffix = f".chart.{error.field}" if error.field else ".chart"
+                raise PayloadError(str(error), field=f"{base}{suffix}") from None
             built.append(
                 {
                     "type": "chart",
                     "title": section.get("title") or chart_spec.get("title"),
-                    "svg": build_chart(chart_spec),
+                    "svg": svg,
                     "chart": chart_spec,
                 }
             )
         elif stype == "crosstab":
             from isis_report_lib.crosstab import build_crosstab
 
-            ct = build_crosstab(section.get("data", []), section)
+            try:
+                ct = build_crosstab(section.get("data", []), section)
+            except PayloadError as error:
+                suffix = f".{error.field}" if error.field and error.field != "crosstab" else ""
+                raise PayloadError(str(error), field=f"{base}{suffix}") from None
             built.append({"type": "crosstab", "title": section.get("title"), "crosstab": ct})
         elif stype == "image":
             from isis_report_lib.media import normalize_image_src
 
-            src = normalize_image_src(section.get("src"), "image section src")
+            try:
+                src = normalize_image_src(section.get("src"), "image section src")
+            except PayloadError as error:
+                raise PayloadError(str(error), field=f"{base}.src") from None
             alt = section.get("alt", "")
             caption = section.get("caption", "")
             if alt is None:
@@ -381,15 +401,15 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
             if caption is None:
                 caption = ""
             if not isinstance(alt, str):
-                raise ValueError("Invalid image section alt (must be a string)")
+                raise PayloadError("Invalid image section alt (must be a string)", field=f"{base}.alt")
             if not isinstance(caption, str):
-                raise ValueError("Invalid image section caption (must be a string)")
+                raise PayloadError("Invalid image section caption (must be a string)", field=f"{base}.caption")
             width = section.get("width")
             if width is not None and (isinstance(width, bool) or not isinstance(width, int) or not 16 <= width <= 1600):
-                raise ValueError("Invalid image section width (must be an integer 16..1600)")
+                raise PayloadError("Invalid image section width (must be an integer 16..1600)", field=f"{base}.width")
             align = section.get("align", "center")
             if align not in ("left", "center", "right"):
-                raise ValueError("Invalid image section align (expected left|center|right)")
+                raise PayloadError("Invalid image section align (expected left|center|right)", field=f"{base}.align")
             built.append(
                 {
                     "type": "image",
@@ -406,7 +426,7 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
         elif stype == "html":
             content = section.get("html")
             if not isinstance(content, str) or not content.strip():
-                raise ValueError("Invalid html section (needs a non-empty 'html' string)")
+                raise PayloadError("Invalid html section (needs a non-empty 'html' string)", field=f"{base}.html")
             built.append({"type": "html", "title": section.get("title"), "html": content})
         else:
             from isis_report_lib.sections import available_sections, render_custom_section
@@ -415,7 +435,10 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
             if rendered is None:
                 custom = sorted(available_sections())
                 extra = f" or a registered plugin ({', '.join(custom)})" if custom else ""
-                raise ValueError(f"Unknown section type (expected table|text|kpi|chart|crosstab|image|toc|html{extra})")
+                raise PayloadError(
+                    f"Unknown section type (expected table|text|kpi|chart|crosstab|image|toc|html{extra})",
+                    field=f"{base}.type",
+                )
             built.append({"type": "html", "title": section.get("title"), "html": rendered})
     anchors: list[dict[str, str]] = []
     anchor_index = 0
@@ -427,10 +450,10 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
     for entry in built:
         if entry.get("type") == "toc":
             entry["items"] = anchors
-    for entry, section in zip(built, sections, strict=True):
+    for index, (entry, section) in enumerate(zip(built, sections, strict=True)):
         if not isinstance(section, dict):
             continue
-        source = _section_source(section)
+        source = _section_source(section, index)
         if source:
             entry["source"] = source
     return {"sections": built}, {"groups": {"header": []}}, meta
@@ -544,7 +567,7 @@ class TabularReportService(BaseReportService):
             ) and metadata:
                 existing = options.get("metadata")
                 if existing is not None and not isinstance(existing, dict):
-                    raise ValueError("PDF metadata must be an object")
+                    raise PayloadError("PDF metadata must be an object", field="pdf_options.metadata")
                 options["metadata"] = {**metadata, **(existing or {})}
             if not options.get("pdf_ua") and not options.get("pdf_ua2"):
                 options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
@@ -574,7 +597,7 @@ class TabularReportService(BaseReportService):
         if page.get("orientation") == "landscape":
             options["landscape"] = True
         elif page.get("orientation") not in (None, "portrait"):
-            raise ValueError("Invalid page orientation (expected portrait|landscape)")
+            raise PayloadError("Invalid page orientation (expected portrait|landscape)", field="meta.page.orientation")
         margins = page.get("margins") or {}
         options["margin"] = {key: margins.get(key, DEFAULT_MARGIN[key]) for key in ("top", "bottom", "left", "right")}
         # PDF bookmarks from the document headings. Explicit pdf_options win,

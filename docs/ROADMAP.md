@@ -585,12 +585,14 @@ and the developer experience around the expanded surface.
   `export_jsonl` and `export_parquet` (available as free functions) while
   promising a prepared report reused across exports. Add them with the same
   options/limits as the free functions and document the full method list.
-- **Finish field-aware errors** - the optional `.field` attribute covers the
-  envelope, layout, quota, formatting, theme and XLSX options, but media,
-  charts, sections, crosstab, PDF options, signing and input adapters still
-  raise plain messages. Migrate the remaining validation paths and include
-  `field` in the CLI `--json` error object and MCP tool error payload (keeping
-  the text message compatible).
+- **Finish field-aware errors** - **done (2026-12-20)**: media, charts,
+  sections/crosstab, PDF options/backends/post-processing, signing and input
+  adapters now raise typed `ReportError` subclasses with dotted `field` paths
+  (`sections.0.chart.values`, `pdf_options.metadata.title`,
+  `encryption.permissions.copy`, `key`, `rows.1`, ...); CLI `--json` error
+  objects and batch error events include `field` when known, and MCP tool
+  errors expose `{"error", "field"}` in `structuredContent` while keeping the
+  plain text in `content[0].text`.
 
 **Localization**
 - **20-locale built-in labels** - the formatting matrix covers 20 locales but

@@ -7,6 +7,7 @@ from importlib.resources import files
 from typing import Any
 from xml.sax.saxutils import escape
 
+from isis_report_lib.errors import PdfOptionError
 from isis_report_lib.pdf_processing.common import _PDF_A_PROFILES, _add_object
 
 _METADATA_KEYS = {"title", "author", "subject", "keywords", "language", "creator"}
@@ -22,16 +23,19 @@ def _normalize_metadata(metadata: dict[str, Any] | None) -> dict[str, str]:
     if metadata is None:
         return {}
     if not isinstance(metadata, dict):
-        raise ValueError("PDF metadata must be an object")
+        raise PdfOptionError("PDF metadata must be an object", field="metadata")
     unknown = set(metadata) - _METADATA_KEYS
     if unknown:
-        raise ValueError(f"Unsupported PDF metadata keys: {', '.join(sorted(unknown))}")
+        raise PdfOptionError(
+            f"Unsupported PDF metadata keys: {', '.join(sorted(unknown))}",
+            field=f"metadata.{sorted(unknown)[0]}",
+        )
     values: dict[str, str] = {}
     for key, value in metadata.items():
         if value is None:
             continue
         if not isinstance(value, str):
-            raise ValueError(f"PDF metadata {key!r} must be a string")
+            raise PdfOptionError(f"PDF metadata {key!r} must be a string", field=f"metadata.{key}")
         values[key] = value
     return values
 
