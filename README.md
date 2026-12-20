@@ -466,7 +466,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 
 Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized for `date`/`datetime` objects) · `percent` · `currency` · `bool` (localized `Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`). Any other mask is a literal Babel pattern: `#,##0.00` (number) or `MM/yy` (date); field `rounding: half_even|half_up|half_down|up|down|ceiling|floor` overrides the Decimal rounding.
 
-Payloads are validated against the schema (`payload_schema()`) at every entry point: unknown top-level/`meta` keys and mistyped values fail closed with `ValueError`.
+Payloads are validated against the schema (`payload_schema()`) at every entry point: unknown top-level/`meta` keys and mistyped values fail closed with `ValueError`. The schema carries `examples` for editor completion (the tabular and composed payloads plus per-field values).
 
 ```python
 payload = {
@@ -568,7 +568,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | Sections payload (`meta` + `sections: [...]`) | composed documents: `table` (full tabular engine), `text`, `kpi`, `chart` (`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` inline SVG), `html` (allow-list sanitized), `image` (data URI), `toc` (linked contents) or a registered section plugin |
 | `ToonParser().parse(text)` / `parse_toon(text)` | `.toon` -> dict |
 | `from_dataframe(df, ...)` / `from_polars(df, ...)` / `from_arrow(table, ...)` / `from_duckdb(conn, sql, ...)` / `from_dbapi(conn_or_cursor, sql?, ...)` / `from_csv(...)` / `from_json(...)` / `from_jsonl(...)` / `from_excel(...)` / `from_parquet(...)` / `from_markdown(...)` / `from_xml(...)` / `from_rows(rows, columns?)` | payload builders (needs `.[pandas]`/`.[polars]`/`.[arrow]`/`.[duckdb]` for those sources; DB-API needs only the driver) |
-| `payload_schema()` | JSON Schema of the payload (`isis-report schema`) |
+| `payload_schema()` | JSON Schema of the payload with editor examples (tabular + composed payloads, meta/layout/data/sections and MetaInfo fields); CLI `isis-report schema` |
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
 | `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
