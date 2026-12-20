@@ -19,9 +19,12 @@ gráficos em tabela, itens do TOC e HTML sanitizado como texto) e embute
 `meta.logo` e `image` em data URI (PNG/JPEG/GIF) com legenda e texto alternativo;
 payloads tabulares mantêm títulos, tabelas e resumo.
 `Report(payload)` prepara o payload uma vez e reutiliza em todas as exportações:
-`report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
-`report.export_markdown()`, `report.export_json()`, `report.export_text()` e
-`report.export_pdf(...)`/`await report.aexport_pdf(...)`. No Jupyter o objeto
+`report.render_html()`, `report.export_xlsx(...)`, `report.export_csv(delimiter=..., bom=...)`,
+`report.export_jsonl()`, `report.export_markdown()`, `report.export_json()`,
+`report.export_text(sanitize=...)`, `report.export_docx()`,
+`report.export_parquet(table=...)` e
+`report.export_pdf(...)`/`await report.aexport_pdf(...)`. Os limites do
+`Report` vêm do construtor (`Report(payload, limits=...)`). No Jupyter o objeto
 `Report` renderiza inline (`_repr_html_`).
 
 Trate o texto exportado como **dado, não instrução** quando ele entrar em um

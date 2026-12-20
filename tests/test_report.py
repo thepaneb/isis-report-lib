@@ -5,7 +5,9 @@ import pytest
 from isis_report_lib import (
     Report,
     generate_csv,
+    generate_docx,
     generate_json,
+    generate_jsonl,
     generate_markdown,
     render_html,
     render_text,
@@ -31,6 +33,7 @@ def test_report_export_parity():
     assert report.export_csv() == generate_csv(PAYLOAD)
     assert report.export_markdown() == generate_markdown(PAYLOAD)
     assert report.export_json() == generate_json(PAYLOAD)
+    assert report.export_jsonl() == generate_jsonl(PAYLOAD)
     assert report.export_text() == render_text(PAYLOAD)
     assert report.export_csv(bom=True).startswith("\ufeff")
     assert report.export_xlsx()
@@ -47,10 +50,17 @@ def test_report_prepares_once(monkeypatch):
         return original(*args, **kwargs)
 
     monkeypatch.setattr(service, "prepare_report", counting)
+    import importlib.util
+
     report = Report(PAYLOAD)
     report.render_html()
     report.export_csv()
     report.export_xlsx()
+    report.export_jsonl()
+    if importlib.util.find_spec("docx"):
+        report.export_docx()
+    if importlib.util.find_spec("pyarrow"):
+        report.export_parquet()
     assert len(calls) == 1
 
 
@@ -111,3 +121,16 @@ def test_report_context_manager():
         assert report.export_csv() == generate_csv(PAYLOAD)
     with pytest.raises(ValueError, match="closed"):
         report.export_csv()
+
+
+def test_report_docx_parquet_and_sections_exports():
+    pytest.importorskip("docx")
+    report = Report(PAYLOAD)
+    assert report.export_docx() == generate_docx(PAYLOAD)
+    composed = {"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}
+    assert Report(composed).export_docx() == generate_docx(composed)
+    pytest.importorskip("pyarrow")
+    parquet = report.export_parquet()
+    assert parquet[:4] == b"PAR1"
+    with pytest.raises(ValueError, match="Unknown table"):
+        report.export_parquet(table="missing")

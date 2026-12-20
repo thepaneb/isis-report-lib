@@ -1509,6 +1509,30 @@ def export_json(self) -> 'str'
 
 Export the tables and summary as a JSON document.
 
+#### `export_jsonl`
+
+```python
+def export_jsonl(self) -> 'str'
+```
+
+Export the tables and summary as JSON Lines (one object per line).
+
+#### `export_docx`
+
+```python
+def export_docx(self) -> 'bytes'
+```
+
+Build a Word (.docx) document (needs the optional `[docx]` extra).
+
+#### `export_parquet`
+
+```python
+def export_parquet(self, table: 'str | None' = None) -> 'bytes'
+```
+
+Export one table as Parquet bytes (needs `[arrow]`; `table` selects by key).
+
 #### `export_text`
 
 ```python

@@ -581,10 +581,12 @@ and the developer experience around the expanded surface.
   gap without adding a dependency.
 
 **API consistency and diagnostics**
-- **Complete the `Report` facade** - `Report` still misses `export_docx`,
-  `export_jsonl` and `export_parquet` (available as free functions) while
-  promising a prepared report reused across exports. Add them with the same
-  options/limits as the free functions and document the full method list.
+- **Complete the `Report` facade** - **done (2026-12-20)**: `Report` now has
+  `export_jsonl()`, `export_docx()` (including composed `sections` and images
+  like `generate_docx`) and `export_parquet(table=None)` (bytes for the selected
+  table, needs `[arrow]`), all reusing the cached preparation and constructor
+  limits; the full method list is documented in the README and text-exports
+  guides.
 - **Finish field-aware errors** - **done (2026-12-20)**: media, charts,
   sections/crosstab, PDF options/backends/post-processing, signing and input
   adapters now raise typed `ReportError` subclasses with dotted `field` paths

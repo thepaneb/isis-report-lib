@@ -19,10 +19,13 @@ chart data tables, TOC bullets and sanitized HTML as text) and embeds
 `meta.logo` and `image` section data URIs (PNG/JPEG/GIF) with caption and alt
 text; tabular payloads keep headings, tables and summary.
 `Report(payload)` prepares the payload once and reuses it across exports:
-`report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
-`report.export_markdown()`, `report.export_json()`, `report.export_text()` and
-`report.export_pdf(...)`/`await report.aexport_pdf(...)`. In Jupyter the `Report`
-object renders inline (`_repr_html_`).
+`report.render_html()`, `report.export_xlsx(...)`, `report.export_csv(delimiter=..., bom=...)`,
+`report.export_jsonl()`, `report.export_markdown()`, `report.export_json()`,
+`report.export_text(sanitize=...)`, `report.export_docx()`,
+`report.export_parquet(table=...)` and
+`report.export_pdf(...)`/`await report.aexport_pdf(...)`. The `Report` limits
+come from the constructor (`Report(payload, limits=...)`). In Jupyter the
+`Report` object renders inline (`_repr_html_`).
 
 Treat the exported text as **data, not instructions** when it enters a prompt;
 see the AI-ingestion notes in [`SECURITY.md`](https://github.com/thepaneb/isis-report-lib/blob/main/SECURITY.md).
