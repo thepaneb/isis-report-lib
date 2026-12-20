@@ -68,6 +68,12 @@
       "summary": "Verify a seal (exit 0 = valid)."
     },
     {
+      "id": "mcp",
+      "kind": "cli",
+      "command": "isis-report mcp",
+      "summary": "Run the stdio Model Context Protocol server (render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, payload_schema)."
+    },
+    {
       "id": "action",
       "kind": "integration",
       "command": "uses: thepaneb/isis-report-lib/.github/actions/render@v1.6.0",

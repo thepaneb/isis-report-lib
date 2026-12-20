@@ -160,6 +160,9 @@ isis-report render data.txt --input-format jsonl
 # Live HTML preview on localhost (re-renders on every reload)
 isis-report serve examples/sales_order.toon --open
 isis-report serve examples/sales_order.toon --watch   # auto-reload on file changes
+
+# MCP server for agents (stdio JSON-RPC; console script: isis-report-mcp)
+isis-report mcp
 ```
 
 JSONL accepts one JSON object per line and skips blank lines.

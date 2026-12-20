@@ -59,6 +59,14 @@ report.export_xlsx({"excel_table": True})
 `{"reproducible": True}`. Builders: `PdfProfile().with_pdf_a("2b").to_dict()`.
 Validate conformance with veraPDF - markers are not certification.
 
+## MCP server
+
+`isis-report mcp` (or `isis-report-mcp`) serves the same contract over stdio
+JSON-RPC for MCP clients: `render_html`, `render_text`, `generate_csv`,
+`generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart` and
+`payload_schema`. Payloads keep the same validation, quotas and sanitization;
+no network or PDF tool is exposed.
+
 ## Security rules
 
 - Payload data is untrusted: never put paths, URLs, passwords or keys in it.

@@ -65,6 +65,7 @@ docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.6.0 generate 
 
 ```bash
 isis-report skill -o SKILL.md
+isis-report mcp          # stdio MCP server (also: isis-report-mcp)
 ```
 
 See [Agent skill](agent-skill.md) for what it covers.

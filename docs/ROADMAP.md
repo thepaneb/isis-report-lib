@@ -492,13 +492,13 @@ charts and optional PAdES; the ideas below keep the Python contract, Babel and
 export fidelity intact.
 
 **Agent and automation surfaces**
-- **MCP server** - Rust 2.0 ships a stdio JSON-RPC MCP server exposing
-  `render_html`, `render_text`, `generate_csv`, `render_chart` and
-  `payload_schema`; Python has the bundled skill and CLI but no MCP entry
-  point. A stdlib-only server (no `mcp` dependency) as `isis-report mcp` or a
-  console script would let MCP clients call the library directly, with the
-  same validation, quotas and sanitization, no network access, no PDF tool and
-  `isError: true` tool errors for bad payloads.
+- **MCP server** - **done (2026-12-20)**: `isis-report mcp` / `isis-report-mcp`
+  runs a stdlib-only newline-delimited JSON-RPC server over stdio with
+  `initialize`, `ping`, `tools/list` and `tools/call`; the tools are
+  `render_html`, `render_text`, `generate_csv`, `generate_markdown`,
+  `generate_json`, `generate_jsonl`, `render_chart` and `payload_schema`,
+  with the library's validation, quotas and sanitization, no network, no PDF
+  backend and `isError: true` tool errors.
 - **`chart` command and public `render_chart(spec)`** - Python has
   `charts.build_chart` internally and no CLI route to it. Export a public
   `render_chart(spec)` and add `isis-report chart <spec.json>|- [-o chart.svg]`

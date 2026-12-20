@@ -45,6 +45,7 @@ ou pelo [guia rápido](quickstart.md).
 - [Solução de problemas](how-to/troubleshooting.md) - erros comuns e correções.
 - [Migração do JasperReports](jasper-migration.md) - portando um relatório Jasper.
 - [Skill de agente](agent-skill.md) - o `SKILL.md` incluído para agentes de código.
+- [Servidor MCP](how-to/mcp.md) - servidor JSON-RPC via stdio (`isis-report mcp` / `isis-report-mcp`) para clientes de agente.
 
 ## Contexto
 
