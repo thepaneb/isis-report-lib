@@ -112,3 +112,7 @@ from_parquet
 mdBook
 csv
 subreports
+Treemap
+treemap
+squarified
+MCIDs

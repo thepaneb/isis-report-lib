@@ -481,6 +481,85 @@ output formats and extension points.
 **Suggested priority:** DOCX output, images in cells, batch CLI, Diátaxis,
 section plugins.
 
+### Evolution survey 8 (2026-12-20)
+
+Eighth survey after the seventh survey's work landed and the Rust port reached
+`2.0.0`, focused on agent surfaces, parity with the newer Rust additions and
+the remaining Python-only gaps. The Rust 2.0 release also curated its surface
+and added structured error details, an MCP server, `diff`/`chart`/`structure`
+commands, template lint, shell completions/man pages, treemap/funnel/bullet
+charts and optional PAdES; the ideas below keep the Python contract, Babel and
+export fidelity intact.
+
+**Agent and automation surfaces**
+- **MCP server** - Rust 2.0 ships a stdio JSON-RPC MCP server exposing
+  `render_html`, `render_text`, `generate_csv`, `render_chart` and
+  `payload_schema`; Python has the bundled skill and CLI but no MCP entry
+  point. A stdlib-only server (no `mcp` dependency) as `isis-report mcp` or a
+  console script would let MCP clients call the library directly, with the
+  same validation, quotas and sanitization, no network access, no PDF tool and
+  `isError: true` tool errors for bad payloads.
+- **`chart` command and public `render_chart(spec)`** - Python has
+  `charts.build_chart` internally and no CLI route to it. Export a public
+  `render_chart(spec)` and add `isis-report chart <spec.json>|- [-o chart.svg]`
+  for all chart kinds (file or stdin, same escaping/validation), also exposed
+  by the MCP server.
+- **`diff` command** - Rust compares the rendered HTML/CSV/text/Markdown/JSON/
+  JSONL of two payloads with a unified diff (exit 0 identical, 1 different,
+  with line context). Python already has every renderer; adding
+  `isis-report diff <left> <right> [--format ...] [--context N]` (honoring
+  `--delimiter`, `--locale` and quotas) gives regression tests and Jasper
+  migration a side-by-side check without new dependencies.
+- **Template lint** - Rust `lint` reports the variables a template reads and
+  the ones the rendering context does not provide (`--input` binds payload
+  metadata). Python `validate` checks syntax and extends/include/import
+  targets only; `isis-report lint <template> [--input payload.json]` plus a
+  `lint_template` helper would catch typos such as `meta.titel` and unknown
+  context names before rendering.
+
+**Contract and errors**
+- **Field-aware error details** - Rust 2.0 stores `Detail { message, field }`
+  in its error variants and adds `*_field` constructors. Python keeps typed
+  `ReportError` subclasses but messages only; add an optional `.field`
+  attribute (default `None`) and keyword constructors, then migrate validation
+  paths incrementally without changing message text or `ValueError`
+  compatibility. This gives callers and editor/tool integrations a structured
+  field path (`meta.locale`, `layout.orders.total`) instead of parsing strings.
+- **Public API surface snapshot** - Rust records its public items in
+  `parity/public-api.txt` and CI fails when the surface changes. Python has no
+  guard around its `__all__` (120 names), signatures or `TypedDict` keys; a
+  `scripts/public_api.py --check` snapshot in the `tooling` job and release
+  preflight would make additions/removals deliberate and complement the
+  generated `docs/api.md`.
+
+**Charts and outputs**
+- **Treemap, funnel and bullet charts** - Rust extended the chart set beyond
+  the reference's eleven kinds: squarified treemap tiles, funnel stage
+  trapezoids and bullet bars with qualitative ranges and targets. Add
+  `kind: "treemap" | "funnel" | "bullet"` with accessible names, escaped
+  labels, non-negative validation (positive funnel total, equal-length bullet
+  `targets`) and CSV/XLSX flattening; they stay SVG-only (no native Excel
+  chart class).
+- **PDF structure tree inspection** - Rust `isis-report structure <pdf>` dumps
+  roles, alt text and MCIDs as text or JSON (with `--password-env`). Python has
+  page/encryption/attachment inspection and PDF/UA tagging but no view of the
+  tagged structure; `inspect_pdf_structure(pdf, password=...)` plus
+  `structure_text()` and an `isis-report structure` command would triage
+  veraPDF/accessibility findings directly.
+- **DOCX composed sections and images** - DOCX currently writes tables and the
+  summary only. Add the composed flow (text paragraphs, KPI table, TOC list,
+  captions and source notes) and embed `image`/logo data URIs as pictures via
+  python-docx, keeping the optional `[docx]` extra and the same media gate.
+
+**Deliberately not proposed**
+- HTML streaming stays deferred (the earlier measurement showed no gain and a
+  higher peak memory); PAdES remains a non-goal (the HMAC/Ed25519 seal is the
+  documented contract); native Excel charts stay limited to the kinds
+  openpyxl supports (`waterfall`/treemap/funnel/bullet remain SVG).
+
+**Suggested priority:** MCP server, `chart`/`render_chart`, `diff`,
+treemap/funnel/bullet charts, field-aware errors.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
