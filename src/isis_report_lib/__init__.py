@@ -39,6 +39,7 @@ from isis_report_lib.api import (
     write_parquet,
     write_xlsx,
 )
+from isis_report_lib.charts import render_chart
 from isis_report_lib.codes import qr_code
 from isis_report_lib.crosstab import Crosstab, build_crosstab
 from isis_report_lib.errors import (
@@ -218,6 +219,7 @@ __all__ = [
     "validate_payload",
     "Crosstab",
     "build_crosstab",
+    "render_chart",
     "qr_code",
     "agenerate_pdf",
     "generate_pdf",

@@ -144,6 +144,9 @@ isis-report generate input.toon --format text   # or markdown | json | jsonl | x
 isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
 isis-report generate input.toon -o report.pdf --json   # machine-readable result/error
 
+# Chart spec (JSON) to standalone SVG (file, or - for stdin)
+isis-report chart chart.json -o chart.svg
+
 # Batch: every .json/.jsonl/.toon/.csv in a directory into one output directory
 isis-report generate reports/ -o out/ --format pdf
 isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr

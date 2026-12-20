@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Chart CLI and public API: `render_chart(spec)` renders any chart spec to an inline SVG string, and `isis-report chart <spec.json>|- [-o chart.svg]` writes it to a file or stdout (same validation/escaping as chart sections; the MCP `render_chart` tool uses it).
 - MCP server: `isis-report mcp` (and the `isis-report-mcp` console script) serves newline-delimited JSON-RPC over stdio using only the standard library, exposing `render_html`, `render_text`, `generate_csv`, `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart` and `payload_schema` with the library's validation, quotas and sanitization (no network, no PDF backend, tool errors as `isError: true`).
 - Native Excel scatter: a `scatter` chart with a numeric `x` list (paired with `values`) now places points proportionally in SVG, exports `X`/`Value` columns in CSV/XLSX and writes a native openpyxl `ScatterChart` (`x` as x-values, `values` as y-values, marker color from `chart.color`); labels-only scatter stays categorical and has no native chart.
 - Theme gallery: `docs/gallery.md` (and `scripts/gen_gallery.py`, driven by `THEME_PREVIEW` in `examples/board_pack.py`) shows the same report rendered with `default`, `mono`, `forest` and `sunset`, with their tokens in a table.

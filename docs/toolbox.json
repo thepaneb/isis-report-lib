@@ -68,6 +68,12 @@
       "summary": "Verify a seal (exit 0 = valid)."
     },
     {
+      "id": "chart",
+      "kind": "cli",
+      "command": "isis-report chart chart.json -o chart.svg",
+      "summary": "Render any chart spec (JSON object, from a file or stdin) to standalone SVG."
+    },
+    {
       "id": "mcp",
       "kind": "cli",
       "command": "isis-report mcp",

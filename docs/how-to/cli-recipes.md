@@ -8,6 +8,7 @@ isis-report generate payload.json --format text -o report.txt
 isis-report render payload.json --format text -o report.txt
 isis-report render order.toon --inline-css -o email.html   # needs the email extra
 isis-report schema -o payload.schema.json                 # JSON Schema for editors
+isis-report chart chart.json -o chart.svg                 # chart spec -> standalone SVG
 isis-report generate reports/ -o out/ --format csv --quiet     # no status output (errors stay on stderr)
 isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr
 isis-report generate reports/ -o out/ --format csv --json      # one JSON event per file (NDJSON)
