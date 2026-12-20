@@ -72,6 +72,34 @@ STATEMENT = {
 }
 
 
+THEME_PREVIEW = {
+    "meta": {
+        "title": "Quarterly report",
+        "sub_title": "Theme preview",
+        "company": "ACME",
+        "locale": "en-US",
+    },
+    "layout": {
+        "product": {"label": "Product", "format_mask": "str", "alignment": "left"},
+        "region": {"label": "Region", "format_mask": "str", "alignment": "left"},
+        "qty": {"label": "Qty", "format_mask": "int", "alignment": "right", "aggregate": "sum"},
+        "total": {
+            "label": "Total",
+            "format_mask": "currency",
+            "alignment": "right",
+            "aggregate": "sum",
+            "decimal": True,
+        },
+    },
+    "data": [
+        {"product": "Alpha", "region": "North", "qty": 12, "total": 1440},
+        {"product": "Beta", "region": "South", "qty": 8, "total": 960},
+        {"product": "Gamma", "region": "North", "qty": 5, "total": 600},
+        {"product": "Delta", "region": "West", "qty": 3, "total": 360},
+    ],
+}
+
+
 def main() -> None:
     (HERE / "board_pack.pdf").write_bytes(generate_pdf(BOARD_PACK))
     print("OK:", HERE / "board_pack.pdf")
