@@ -155,3 +155,35 @@ def test_build_chart_routes_new_kinds():
     assert "<rect" in build_chart({"kind": "heatmap", "labels": ["A"], "values": [[1, 2]]})
     assert "<polygon" in build_chart({"kind": "radar", "labels": ["A", "B", "C"], "values": [1, 2, 3]})
     assert "<rect" in build_chart({"kind": "waterfall", "labels": ["A", "B"], "values": [1, -2]})
+
+
+def test_scatter_chart_with_numeric_x():
+    import re
+
+    from isis_report_lib.charts import scatter_chart
+
+    svg = scatter_chart([], [10, 20, 15], x_values=[1, 2, 4])
+    assert svg.count("<circle") == 3
+    xs = [float(value) for value in re.findall(r'<circle cx="([0-9.]+)"', svg)]
+    assert xs == sorted(xs)
+    assert xs[2] - xs[1] > xs[1] - xs[0]  # 2 -> 4 is twice the 1 -> 2 step
+    assert ">1</text>" in svg and ">4</text>" in svg
+    labeled = scatter_chart(["A", "B"], [10, 20], x_values=[0, 3])
+    assert ">A</text>" in labeled and ">B</text>" in labeled
+    with pytest.raises(ValueError, match="non-empty"):
+        scatter_chart([], [1], x_values=[])
+    with pytest.raises(ValueError, match="x values must be numeric"):
+        scatter_chart([], [1], x_values=["x"])
+    with pytest.raises(ValueError, match="x values \\(1\\) and values \\(2\\)"):
+        scatter_chart([], [1, 2], x_values=[1])
+    with pytest.raises(ValueError, match="labels \\(1\\) and values \\(2\\)"):
+        scatter_chart(["A"], [1, 2], x_values=[1, 2])
+
+
+def test_build_chart_scatter_numeric_x_and_validation():
+    svg = build_chart({"kind": "scatter", "x": [1, 2], "values": [3, 4]})
+    assert svg.count("<circle") == 2
+    with pytest.raises(ValueError, match="x values must be numeric"):
+        build_chart({"kind": "scatter", "x": [1, "x"], "values": [3, 4]})
+    with pytest.raises(ValueError, match="must be numeric"):
+        build_chart({"kind": "scatter", "x": [1], "values": [True]})

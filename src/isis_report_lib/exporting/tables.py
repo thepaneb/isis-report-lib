@@ -144,21 +144,29 @@ def _collect(
                 by_key[section.get("title") or "kpi"] = table
         elif stype == "chart":
             spec = section.get("chart", {}) if isinstance(section.get("chart"), dict) else {}
-            labels = [str(label) for label in spec.get("labels", [])]
-            rows = [{"label": lb, "value": v} for lb, v in zip(labels, spec.get("values", []), strict=True)]
+            kind = spec.get("kind", "bar")
+            numeric_scatter = kind == "scatter" and spec.get("x") is not None
+            if numeric_scatter:
+                from isis_report_lib.charts import scatter_xy
+
+                xs, values = scatter_xy(spec)
+                rows = [{"x": x, "value": value} for x, value in zip(xs, values, strict=True)]
+                columns = [Column(key="x", label="X"), Column(key="value", label="Value")]
+            else:
+                labels = [str(label) for label in spec.get("labels", [])]
+                rows = [{"label": lb, "value": v} for lb, v in zip(labels, spec.get("values", []), strict=True)]
+                columns = [Column(key="label", label="Label"), Column(key="value", label="Value")]
             if rows:
                 key = section.get("title") or spec.get("title") or "chart"
-                table = Table(
-                    key=key,
-                    columns=[Column(key="label", label="Label"), Column(key="value", label="Value")],
-                    rows=rows,
-                    chart={
-                        "kind": spec.get("kind", "bar"),
-                        "title": key,
-                        "color": spec.get("color"),
-                        "orientation": spec.get("orientation"),
-                    },
-                )
+                chart_info: dict[str, Any] = {
+                    "kind": kind,
+                    "title": key,
+                    "color": spec.get("color"),
+                    "orientation": spec.get("orientation"),
+                }
+                if numeric_scatter:
+                    chart_info["numeric_x"] = True
+                table = Table(key=key, columns=columns, rows=rows, chart=chart_info)
                 _attach_notes(table, _section_notes(section))
                 by_key[key] = table
         elif stype == "image":

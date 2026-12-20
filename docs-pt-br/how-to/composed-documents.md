@@ -24,6 +24,20 @@ cumulativas na ordem das linhas (ex.: extratos bancários). O XLSX mantém os
 dados de cada gráfico e adiciona um gráfico nativo do Excel
 (`bar`/`line`/`area`/`pie`/`donut`); o CSV achata o gráfico em linhas label/value.
 
+### Scatter com coluna x numérica
+
+Um gráfico `scatter` normalmente espaça os `labels` igualmente. Passe uma
+lista `x` numérica junto com `values` para usar um eixo numérico de verdade: o
+SVG posiciona os pontos proporcionalmente, CSV/XLSX mantêm colunas `X`/`Value` e
+o XLSX gera um gráfico scatter nativo do Excel (`x` vira os x-values da série,
+`values` os y-values). `labels` são nomes opcionais dos pontos; scatter só
+com labels continua categórico (apenas SVG no XLSX).
+
+```python
+{"type": "chart", "title": "Risk vs return",
+ "chart": {"kind": "scatter", "x": [1, 2, 3], "values": [10, 20, 15], "color": "#1B7A3D"}}
+```
+
 ### Imagens, marca d'água e sumário
 
 Imagens são dados do payload, nunca caminhos ou URLs: passe uma URI

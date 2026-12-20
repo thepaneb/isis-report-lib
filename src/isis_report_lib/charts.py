@@ -38,6 +38,44 @@ def _check_series(labels: list[str], values: list[float]) -> list[float]:
         raise ValueError("Chart values must be numeric") from None
 
 
+def _numeric_list(items: Any, label: str) -> list[float]:
+    """Coerce a non-empty numeric list (bools and non-numbers rejected)."""
+    if not isinstance(items, (list, tuple)) or not items:
+        raise ValueError(f"{label} must be a non-empty list of numbers.")
+    numbers: list[float] = []
+    for item in items:
+        if isinstance(item, bool):
+            raise ValueError(f"{label} must be numeric")
+        try:
+            numbers.append(float(item))
+        except (TypeError, ValueError):
+            raise ValueError(f"{label} must be numeric") from None
+    return numbers
+
+
+def scatter_xy(spec: dict[str, Any]) -> tuple[list[Any], list[Any]]:
+    """Validate a numeric scatter chart spec (``x`` and ``values``)."""
+    raw_x: Any = spec.get("x")
+    raw_values: Any = spec.get("values")
+    xs = _numeric_list(raw_x, "Chart x values")
+    numbers = _numeric_list(raw_values, "Chart values")
+    if len(xs) != len(numbers):
+        raise ValueError(f"Chart x values ({len(xs)}) and values ({len(numbers)}) must match in length.")
+    labels = spec.get("labels")
+    if labels:
+        label_count = len(labels) if isinstance(labels, (list, tuple)) else "invalid"
+        if not isinstance(labels, (list, tuple)) or len(labels) != len(numbers):
+            raise ValueError(f"Chart labels ({label_count}) and values ({len(numbers)}) must match in length.")
+    clean_x = [
+        item if isinstance(item, (int, float)) and not isinstance(item, bool) else number for item, number in zip(raw_x, xs, strict=True)
+    ]
+    clean_values = [
+        item if isinstance(item, (int, float)) and not isinstance(item, bool) else number
+        for item, number in zip(raw_values, numbers, strict=True)
+    ]
+    return clean_x, clean_values
+
+
 def bar_chart(
     labels: list[str],
     values: list[Any],
@@ -275,29 +313,70 @@ def scatter_chart(
     width: int = 600,
     height: int = 300,
     color: str = "#0A2F46",
+    x_values: list[Any] | None = None,
 ) -> str:
-    """Scatter/dot chart with axes as an inline SVG string (labels are x categories)."""
+    """Scatter chart with axes as an inline SVG string.
+
+    With ``x_values`` (numeric, same length as ``values``) points are placed on
+    a numeric x axis; ``labels`` are optional point names. Without it, the
+    labels are evenly spaced x categories (legacy behavior).
+    """
     color = _svg_attr(color)
-    numbers = _check_series([str(label) for label in labels], values)
-    labels = [str(label) for label in labels]
     top, bottom, left, right = 22, height - 30, 40, width - 10
-    lo, hi = min(0, min(numbers)), max(numbers)
-    span = (hi - lo) or 1
-    n = len(numbers)
-    step = (right - left) / (n - 1) if n > 1 else 0
+    if x_values is None:
+        numbers = _check_series([str(label) for label in labels], values)
+        labels = [str(label) for label in labels]
+        lo, hi = min(0, min(numbers)), max(numbers)
+        span = (hi - lo) or 1
+        n = len(numbers)
+        step = (right - left) / (n - 1) if n > 1 else 0
 
-    def x(i: int) -> float:
-        return left + step * i
+        def x(i: int) -> float:
+            return left + step * i
 
-    def y(v: float) -> float:
-        return bottom - (v - lo) / span * (bottom - top)
+        def y(v: float) -> float:
+            return bottom - (v - lo) / span * (bottom - top)
 
-    parts = [_svg_open(width, height, f"Scatter chart: {', '.join(labels[:6])}")]
+        parts = [_svg_open(width, height, f"Scatter chart: {', '.join(labels[:6])}")]
+        parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#999"/>')
+        parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#999"/>')
+        for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
+            parts.append(f'<circle cx="{x(i):.1f}" cy="{y(value):.1f}" r="4" fill="{color}"/>')
+            parts.append(f'<text x="{x(i):.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>')
+        parts.append("</svg>")
+        return _svg(parts)
+
+    xs = _numeric_list(x_values, "Chart x values")
+    numbers = _numeric_list(values, "Chart values")
+    if len(xs) != len(numbers):
+        raise ValueError(f"Chart x values ({len(xs)}) and values ({len(numbers)}) must match in length.")
+    point_labels: list[str] = []
+    if labels:
+        label_count = len(labels) if isinstance(labels, (list, tuple)) else "invalid"
+        if not isinstance(labels, (list, tuple)) or len(labels) != len(numbers):
+            raise ValueError(f"Chart labels ({label_count}) and values ({len(numbers)}) must match in length.")
+        point_labels = [str(label) for label in labels]
+    x_lo, x_hi = min(xs), max(xs)
+    x_span = x_hi - x_lo
+    y_lo, y_hi = min(0.0, min(numbers)), max(numbers)
+    y_span = (y_hi - y_lo) or 1
+
+    def x_pos(value: float) -> float:
+        if x_span == 0:
+            return (left + right) / 2
+        return left + (value - x_lo) / x_span * (right - left)
+
+    def y_pos(value: float) -> float:
+        return bottom - (value - y_lo) / y_span * (bottom - top)
+
+    accessible = ", ".join(point_labels[:6]) if point_labels else ", ".join(f"{value:g}" for value in xs[:6])
+    parts = [_svg_open(width, height, f"Scatter chart: {accessible}")]
     parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#999"/>')
     parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#999"/>')
-    for i, (label, value) in enumerate(zip(labels, numbers, strict=True)):
-        parts.append(f'<circle cx="{x(i):.1f}" cy="{y(value):.1f}" r="4" fill="{color}"/>')
-        parts.append(f'<text x="{x(i):.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>')
+    for value, number, label in zip(xs, numbers, point_labels or [f"{x:g}" for x in xs], strict=True):
+        cx = x_pos(value)
+        parts.append(f'<circle cx="{cx:.1f}" cy="{y_pos(number):.1f}" r="4" fill="{color}"/>')
+        parts.append(f'<text x="{cx:.1f}" y="{height - 8}" text-anchor="middle" font-size="11">{escape(label)}</text>')
     parts.append("</svg>")
     return _svg(parts)
 
@@ -581,12 +660,16 @@ def build_chart(spec: dict[str, Any]) -> str:
             color=spec.get("color", "#0A2F46"),
         )
     if kind == "scatter":
+        x_values = spec.get("x")
+        if x_values is not None:
+            scatter_xy(spec)
         return scatter_chart(
             spec.get("labels", []),
             spec.get("values", []),
             width=int(spec.get("width", 600)),
             height=int(spec.get("height", 300)),
             color=spec.get("color", "#0A2F46"),
+            x_values=x_values,
         )
     if kind == "gauge":
         values = spec.get("values", [])
