@@ -54,6 +54,7 @@ _LABELS = {
         "table": "Table",
         "ref": "Ref",
         "note": "Note",
+        "target": "Target",
     },
     "pt": {
         "yes": "Sim",
@@ -64,6 +65,7 @@ _LABELS = {
         "table": "Tabela",
         "ref": "Ref.",
         "note": "Nota",
+        "target": "Meta",
     },
     "es": {
         "yes": "Sí",
@@ -74,6 +76,7 @@ _LABELS = {
         "table": "Tabla",
         "ref": "Ref.",
         "note": "Nota",
+        "target": "Meta",
     },
     "fr": {
         "yes": "Oui",
@@ -84,6 +87,7 @@ _LABELS = {
         "table": "Tableau",
         "ref": "Réf.",
         "note": "Note",
+        "target": "Cible",
     },
     "de": {
         "yes": "Ja",
@@ -94,6 +98,7 @@ _LABELS = {
         "table": "Tabelle",
         "ref": "Ref.",
         "note": "Hinweis",
+        "target": "Ziel",
     },
     "it": {
         "yes": "Sì",
@@ -104,6 +109,7 @@ _LABELS = {
         "table": "Tabella",
         "ref": "Rif.",
         "note": "Nota",
+        "target": "Obiettivo",
     },
     "nl": {
         "yes": "Ja",
@@ -114,15 +120,127 @@ _LABELS = {
         "table": "Tabel",
         "ref": "Ref.",
         "note": "Opmerking",
+        "target": "Doel",
+    },
+    "ja": {
+        "yes": "はい",
+        "no": "いいえ",
+        "summary": "概要",
+        "item": "項目",
+        "value": "値",
+        "table": "表",
+        "ref": "参照",
+        "note": "注記",
+        "target": "目標",
+    },
+    "ar": {
+        "yes": "نعم",
+        "no": "لا",
+        "summary": "ملخص",
+        "item": "عنصر",
+        "value": "قيمة",
+        "table": "جدول",
+        "ref": "مرجع",
+        "note": "ملاحظة",
+        "target": "هدف",
+    },
+    "pl": {
+        "yes": "Tak",
+        "no": "Nie",
+        "summary": "Podsumowanie",
+        "item": "Pozycja",
+        "value": "Wartość",
+        "table": "Tabela",
+        "ref": "Odn.",
+        "note": "Uwaga",
+        "target": "Cel",
+    },
+    "tr": {
+        "yes": "Evet",
+        "no": "Hayır",
+        "summary": "Özet",
+        "item": "Öğe",
+        "value": "Değer",
+        "table": "Tablo",
+        "ref": "Ref.",
+        "note": "Not",
+        "target": "Hedef",
+    },
+    "ko": {
+        "yes": "예",
+        "no": "아니요",
+        "summary": "요약",
+        "item": "항목",
+        "value": "값",
+        "table": "표",
+        "ref": "참조",
+        "note": "참고",
+        "target": "목표",
+    },
+    "zh": {
+        "yes": "是",
+        "no": "否",
+        "summary": "摘要",
+        "item": "項目",
+        "value": "數值",
+        "table": "表格",
+        "ref": "參照",
+        "note": "備註",
+        "target": "目標",
+    },
+    "sv": {
+        "yes": "Ja",
+        "no": "Nej",
+        "summary": "Sammanfattning",
+        "item": "Post",
+        "value": "Värde",
+        "table": "Tabell",
+        "ref": "Ref.",
+        "note": "Notering",
+        "target": "Mål",
+    },
+    "uk": {
+        "yes": "Так",
+        "no": "Ні",
+        "summary": "Підсумок",
+        "item": "Елемент",
+        "value": "Значення",
+        "table": "Таблиця",
+        "ref": "Прим.",
+        "note": "Примітка",
+        "target": "Ціль",
+    },
+    "th": {
+        "yes": "ใช่",
+        "no": "ไม่ใช่",
+        "summary": "สรุป",
+        "item": "รายการ",
+        "value": "ค่า",
+        "table": "ตาราง",
+        "ref": "อ้างอิง",
+        "note": "หมายเหตุ",
+        "target": "เป้าหมาย",
+    },
+    "fa": {
+        "yes": "بله",
+        "no": "خیر",
+        "summary": "خلاصه",
+        "item": "مورد",
+        "value": "مقدار",
+        "table": "جدول",
+        "ref": "مرجع",
+        "note": "یادداشت",
+        "target": "هدف",
     },
 }
 
 
 def localized_label(locale: str | None, key: str) -> str:
-    """Human-facing built-in label for the locale (English fallback).
+    """Human-facing built-in label for the locale (20-locale matrix, English fallback).
 
-    Used for display values (the ``bool`` mask, summary/notes headers). Sheet
-    names, CSV markers and CLI messages stay in English as stable identifiers.
+    Used for display values (the ``bool`` mask, summary/notes headers and the
+    chart Target column). Sheet names, CSV markers and CLI messages stay in
+    English as stable identifiers.
     """
     language = (locale or "").replace("_", "-").split("-")[0].lower()
     labels = _LABELS.get(language, _LABELS["en"])

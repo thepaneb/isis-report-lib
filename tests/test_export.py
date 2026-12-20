@@ -1362,7 +1362,11 @@ def test_xlsx_labels_follow_locale():
         "layout": {"v": {"label": "V", "aggregate": "sum"}},
         "data": [{"v": 1}],
     }
-    for locale, item, value, table in (("en-US", "Item", "Value", "Table"), ("pt-BR", "Item", "Valor", "Tabela")):
+    for locale, item, value, table in (
+        ("en-US", "Item", "Value", "Table"),
+        ("pt-BR", "Item", "Valor", "Tabela"),
+        ("ja-JP", "項目", "値", "表"),
+    ):
         payload["meta"]["locale"] = locale
         dataset, layout, meta = prepare_report(payload)
         tables, summaries = collect_tables(dataset, layout, meta)
@@ -1736,3 +1740,39 @@ def test_boxplot_chart_flattens_stats_in_csv_and_xlsx() -> None:
     assert [cell.value for cell in ws[2]] == ["Label", "Low", "Q1", "Median", "Q3", "High", "Outliers"]
     assert [cell.value for cell in ws[3]][:7] == ["A", 1, 2, 3, 4, 4, "100"]
     assert ws._charts == []
+
+
+@pytest.mark.parametrize(("locale", "target"), [("en-US", "Target"), ("pt-BR", "Meta"), ("ja-JP", "目標")])
+def test_bullet_chart_target_header_follows_locale(locale: str, target: str) -> None:
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {"title": "T", "locale": locale},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Revenue",
+                "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]},
+            }
+        ],
+    }
+    assert f"Label,Value,{target}\nRevenue,80,100\n" in generate_csv(payload)
+    ws = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert [cell.value for cell in ws[2]] == ["Label", "Value", target]
+
+
+def test_docx_bullet_target_header_follows_locale() -> None:
+    docx = pytest.importorskip("docx")
+    payload = {
+        "meta": {"title": "T", "locale": "ja-JP"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Revenue",
+                "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]},
+            }
+        ],
+    }
+    document = docx.Document(io.BytesIO(generate_docx(payload)))
+    headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
+    assert ["Label", "Value", "目標"] in headers

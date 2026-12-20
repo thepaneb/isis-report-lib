@@ -90,7 +90,7 @@ def _add_image(
         shape._inline.docPr.set("descr", alt)
 
 
-def _chart_spec_rows(spec: dict[str, Any]) -> tuple[list[str], list[list[Any]]]:
+def _chart_spec_rows(spec: dict[str, Any], locale: str | None = None) -> tuple[list[str], list[list[Any]]]:
     kind = spec.get("kind", "bar")
     labels = [str(label) for label in spec.get("labels", [])]
     values = list(spec.get("values", [])) if isinstance(spec.get("values"), (list, tuple)) else []
@@ -115,9 +115,11 @@ def _chart_spec_rows(spec: dict[str, Any]) -> tuple[list[str], list[list[Any]]]:
         return headers, rows
     rows = [[label, value] for label, value in zip(labels, values, strict=False)]
     if kind == "bullet" and targets:
+        from isis_report_lib.formatting import localized_label
+
         for row, target in zip(rows, targets, strict=False):
             row.append(target)
-        return ["Label", "Value", "Target"], rows
+        return ["Label", "Value", localized_label(locale, "target")], rows
     return ["Label", "Value"], rows
 
 
@@ -167,7 +169,7 @@ def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any],
     elif stype == "chart":
         raw_spec = section.get("chart")
         spec: dict[str, Any] = raw_spec if isinstance(raw_spec, dict) else {}
-        headers, rows = _chart_spec_rows(spec)
+        headers, rows = _chart_spec_rows(spec, locale)
         if rows:
             sheet = document.add_table(rows=1, cols=len(headers))
             sheet.style = "Light Grid Accent 1"

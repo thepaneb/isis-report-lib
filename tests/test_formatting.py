@@ -442,7 +442,8 @@ def test_bool_mask_is_localized():
     assert format_value(False, "bool", locale="pt-BR") == "Não"
     assert format_value(True, "bool", locale="en-US") == "Yes"
     assert format_value("ja", "bool", locale="de-DE") == "Ja"
-    assert format_value(True, "bool", locale="ja-JP") == "Yes"
+    assert format_value(True, "bool", locale="ja-JP") == "はい"
+    assert format_value(False, "bool", locale="ja-JP") == "いいえ"
     assert format_value(0, "bool") == "Não"  # default locale pt-BR
 
 
@@ -452,6 +453,38 @@ def test_localized_label_fallbacks():
     assert localized_label("xx-YY", "yes") == "Yes"  # unknown language
     assert localized_label(None, "value") == "Value"
     assert localized_label("pt-BR", "unknown-key") == "unknown-key"  # unknown key
+
+
+@pytest.mark.parametrize(
+    ("locale", "expected"),
+    [
+        ("pt-BR", ("Sim", "Não", "Resumo", "Item", "Valor", "Tabela", "Ref.", "Nota", "Meta")),
+        ("en-US", ("Yes", "No", "Summary", "Item", "Value", "Table", "Ref", "Note", "Target")),
+        ("en-IN", ("Yes", "No", "Summary", "Item", "Value", "Table", "Ref", "Note", "Target")),
+        ("de-DE", ("Ja", "Nein", "Zusammenfassung", "Eintrag", "Wert", "Tabelle", "Ref.", "Hinweis", "Ziel")),
+        ("fr-FR", ("Oui", "Non", "Résumé", "Élément", "Valeur", "Tableau", "Réf.", "Note", "Cible")),
+        ("ja-JP", ("はい", "いいえ", "概要", "項目", "値", "表", "参照", "注記", "目標")),
+        ("ar-SA", ("نعم", "لا", "ملخص", "عنصر", "قيمة", "جدول", "مرجع", "ملاحظة", "هدف")),
+        ("it-IT", ("Sì", "No", "Riepilogo", "Voce", "Valore", "Tabella", "Rif.", "Nota", "Obiettivo")),
+        ("nl-NL", ("Ja", "Nee", "Samenvatting", "Item", "Waarde", "Tabel", "Ref.", "Opmerking", "Doel")),
+        ("pl-PL", ("Tak", "Nie", "Podsumowanie", "Pozycja", "Wartość", "Tabela", "Odn.", "Uwaga", "Cel")),
+        ("tr-TR", ("Evet", "Hayır", "Özet", "Öğe", "Değer", "Tablo", "Ref.", "Not", "Hedef")),
+        ("ko-KR", ("예", "아니요", "요약", "항목", "값", "표", "참조", "참고", "목표")),
+        ("zh-TW", ("是", "否", "摘要", "項目", "數值", "表格", "參照", "備註", "目標")),
+        ("fr-CA", ("Oui", "Non", "Résumé", "Élément", "Valeur", "Tableau", "Réf.", "Note", "Cible")),
+        ("es-MX", ("Sí", "No", "Resumen", "Elemento", "Valor", "Tabla", "Ref.", "Nota", "Meta")),
+        ("de-AT", ("Ja", "Nein", "Zusammenfassung", "Eintrag", "Wert", "Tabelle", "Ref.", "Hinweis", "Ziel")),
+        ("sv-SE", ("Ja", "Nej", "Sammanfattning", "Post", "Värde", "Tabell", "Ref.", "Notering", "Mål")),
+        ("uk-UA", ("Так", "Ні", "Підсумок", "Елемент", "Значення", "Таблиця", "Прим.", "Примітка", "Ціль")),
+        ("th-TH", ("ใช่", "ไม่ใช่", "สรุป", "รายการ", "ค่า", "ตาราง", "อ้างอิง", "หมายเหตุ", "เป้าหมาย")),
+        ("fa-IR", ("بله", "خیر", "خلاصه", "مورد", "مقدار", "جدول", "مرجع", "یادداشت", "هدف")),
+    ],
+)
+def test_localized_labels_cover_the_20_locale_matrix(locale, expected):
+    from isis_report_lib.formatting import localized_label
+
+    keys = ("yes", "no", "summary", "item", "value", "table", "ref", "note", "target")
+    assert tuple(localized_label(locale, key) for key in keys) == expected
 
 
 def test_custom_mask_registration(monkeypatch):
