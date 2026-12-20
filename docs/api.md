@@ -913,6 +913,29 @@ permission-only PDFs open without one. Unencrypted input returns an empty
 `PdfSecurityInfo` (`encryption` is `None`). The password is never
 included in errors or logs.
 
+### `inspect_pdf_structure`
+
+```python
+def inspect_pdf_structure(pdf_bytes: 'bytes', *, password: 'str | None' = None) -> 'list[dict[str, Any]]'
+```
+
+Return the PDF structure tree as nested dictionaries.
+
+Each element has `object` (`"id generation"` or `"0 0"` for a direct
+dictionary), `role` (`/S` without the leading slash), optional
+`title`/`alt`/`actual_text` and `children`; marked-content items are
+`{"mcid": n}`. An untagged PDF returns an empty list. Encrypted PDFs need
+`password` (permission-only files open without one); the password is never
+included in errors or logs.
+
+### `structure_text`
+
+```python
+def structure_text(structure: 'Any') -> 'str'
+```
+
+Indented text rendering of `inspect_pdf_structure` output.
+
 ### `list_pdf_attachments`
 
 ```python

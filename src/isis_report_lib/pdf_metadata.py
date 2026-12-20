@@ -13,7 +13,9 @@ from isis_report_lib.pdf_processing import (
     decrypt_pdf,
     extract_pdf_attachment,
     inspect_pdf_security,
+    inspect_pdf_structure,
     list_pdf_attachments,
+    structure_text,
 )
 
 __all__ = [
@@ -25,5 +27,7 @@ __all__ = [
     "decrypt_pdf",
     "extract_pdf_attachment",
     "inspect_pdf_security",
+    "inspect_pdf_structure",
     "list_pdf_attachments",
+    "structure_text",
 ]

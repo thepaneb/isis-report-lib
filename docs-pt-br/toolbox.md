@@ -30,6 +30,7 @@ isis-report render payload.json --format text
 isis-report schema -o payload.schema.json
 isis-report inspect report.pdf --json
 isis-report inspect report.pdf --extract data.csv -o data.csv
+isis-report structure report.pdf --json
 isis-report validate my-report
 isis-report lint templates/report.jinja --input payload.json
 isis-report diff a.json b.json --format csv
