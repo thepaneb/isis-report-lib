@@ -876,3 +876,89 @@ def test_generate_batch_errors(tmp_path, capsys):
     (same / "x.json").write_text(json.dumps(payload), encoding="utf-8")
     assert main(["generate", str(same), "-o", str(same), "--format", "json"]) == 1
     assert "overwrite" in capsys.readouterr().err
+
+
+def test_generate_quiet_verbose_and_conflict(tmp_path, capsys):
+    from isis_report_lib.cli import build_parser
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    quiet_dst = tmp_path / "quiet.csv"
+    assert main(["generate", str(src), "-o", str(quiet_dst), "--quiet"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err == ""
+    assert quiet_dst.exists()
+    json_dst = tmp_path / "json.csv"
+    assert main(["generate", str(src), "-o", str(json_dst), "--json", "--quiet"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"output": str(json_dst), "format": "csv"}
+    verbose_dst = tmp_path / "verbose.csv"
+    assert main(["generate", str(src), "-o", str(verbose_dst), "-v"]) == 0
+    captured = capsys.readouterr()
+    assert str(verbose_dst) in captured.out
+    assert "loading" in captured.err and "generating csv" in captured.err
+    assert "wrote" in captured.err and "s)" in captured.err
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["generate", str(src), "--quiet", "--verbose"])
+
+
+def test_generate_batch_quiet_verbose_and_json(tmp_path, capsys):
+    source = tmp_path / "reports"
+    source.mkdir()
+    payload = {"meta": {"title": "T"}, "data": [{"v": 1}]}
+    (source / "a.json").write_text(json.dumps(payload), encoding="utf-8")
+    (source / "b.json").write_text(json.dumps(payload), encoding="utf-8")
+    target = tmp_path / "quiet"
+    assert main(["generate", str(source), "-o", str(target), "--format", "csv", "--quiet"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err == ""
+    assert (target / "a.csv").exists()
+    verbose_target = tmp_path / "verbose"
+    assert main(["generate", str(source), "-o", str(verbose_target), "--format", "csv", "--verbose"]) == 0
+    captured = capsys.readouterr()
+    assert "[1/2]" in captured.err and "[2/2]" in captured.err
+    assert "batch: 2 file(s)" in captured.err and "wrote" in captured.err
+    events_target = tmp_path / "events"
+    assert main(["generate", str(source), "-o", str(events_target), "--format", "csv", "--json"]) == 0
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [event["status"] for event in events] == ["ok", "ok"]
+    assert {event["input"] for event in events} == {str(source / "a.json"), str(source / "b.json")}
+    assert all(event["format"] == "csv" and event["size"] > 0 and event["duration_ms"] >= 0 for event in events)
+    mixed = tmp_path / "mixed"
+    mixed.mkdir()
+    (mixed / "ok.json").write_text(json.dumps(payload), encoding="utf-8")
+    (mixed / "bad.json").write_text("{nope", encoding="utf-8")
+    assert main(["generate", str(mixed), "-o", str(tmp_path / "mixed-out"), "--format", "csv", "--json"]) == 1
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    by_input = {Path(event["input"]).name: event for event in events}
+    assert by_input["ok.json"]["status"] == "ok"
+    assert by_input["bad.json"]["status"] == "error" and "error" in by_input["bad.json"]
+
+
+def test_render_quiet_and_verbose(tmp_path, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    quiet_dst = tmp_path / "quiet.html"
+    assert main(["render", str(src), "-o", str(quiet_dst), "--quiet"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err == ""
+    assert quiet_dst.exists()
+    verbose_dst = tmp_path / "verbose.html"
+    assert main(["render", str(src), "-o", str(verbose_dst), "--verbose"]) == 0
+    captured = capsys.readouterr()
+    assert str(verbose_dst) in captured.out
+    assert "loading" in captured.err and "rendering html" in captured.err and "wrote" in captured.err
+    assert main(["render", str(src), "--quiet"]) == 0
+    captured = capsys.readouterr()
+    assert "Pen" in captured.out  # stdout content is the requested output, not status
+
+
+def test_validate_quiet_and_verbose(tmp_path, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    assert main(["validate", str(src), "--quiet"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err == ""
+    assert main(["validate", str(src), "--verbose"]) == 0
+    captured = capsys.readouterr()
+    assert "checking" in captured.err and "OK: 1 file(s) validated" in captured.out
+    bad = _write(tmp_path, "bad.json", "{nope")
+    assert main(["validate", str(bad), "--quiet"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == "" and "bad.json" in captured.err
