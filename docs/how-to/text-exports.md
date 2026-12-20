@@ -13,7 +13,11 @@ Markdown tables (CLI: `--format markdown` or a `.md` output).
 and
 `write_parquet(payload, stream)` writes one table as Parquet (needs the
 `[arrow]` extra) and `generate_docx(payload)` writes a Word document (needs the
-`[docx]` extra).
+`[docx]` extra). The Word export keeps composed `sections` in order (text
+paragraphs, table sections with their summary, KPI tables, crosstab tables,
+chart data tables, TOC bullets and sanitized HTML as text) and embeds
+`meta.logo` and `image` section data URIs (PNG/JPEG/GIF) with caption and alt
+text; tabular payloads keep headings, tables and summary.
 `Report(payload)` prepares the payload once and reuses it across exports:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
 `report.export_markdown()`, `report.export_json()`, `report.export_text()` and

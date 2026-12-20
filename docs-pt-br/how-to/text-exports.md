@@ -13,7 +13,11 @@ Markdown (GitHub-flavored; CLI: `--format markdown` ou saída `.md`).
 e
 `write_parquet(payload, stream)` grava uma tabela em Parquet (precisa do extra
 `[arrow]`) e `generate_docx(payload)` grava um documento Word (precisa do extra
-`[docx]`).
+`[docx]`). A exportação Word mantém `sections` na ordem (parágrafos de texto,
+seções `table` com seu resumo, tabelas de KPI, tabelas de crosstab, dados de
+gráficos em tabela, itens do TOC e HTML sanitizado como texto) e embute
+`meta.logo` e `image` em data URI (PNG/JPEG/GIF) com legenda e texto alternativo;
+payloads tabulares mantêm títulos, tabelas e resumo.
 `Report(payload)` prepara o payload uma vez e reutiliza em todas as exportações:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv()`,
 `report.export_markdown()`, `report.export_json()`, `report.export_text()` e

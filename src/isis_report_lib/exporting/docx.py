@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import io
+from functools import partial
 from typing import Any
 
 from isis_report_lib.exporting.values import _column_label, _guard_formula
@@ -17,20 +20,184 @@ def _require_docx():
     return docx
 
 
+def _write_table(document: Any, table: Table, fmt: Any, *, include_source: bool = True) -> None:
+    """Append one :class:`Table` (columns, rows, notes) to the document."""
+    from isis_report_lib.exporting.csv import _cell_text
+
+    if table.columns:
+        sheet = document.add_table(rows=1, cols=len(table.columns))
+        sheet.style = "Light Grid Accent 1"
+        for index, column in enumerate(table.columns):
+            sheet.rows[0].cells[index].text = _column_label(column)
+        for position, record in enumerate(table.rows):
+            cells = sheet.add_row().cells
+            is_total = position in table.total_rows
+            for index, column in enumerate(table.columns):
+                text = _guard_formula(_cell_text(record, column, fmt), record.get(column.key))
+                cells[index].text = str(text)
+                if is_total:
+                    for paragraph in cells[index].paragraphs:
+                        for run in paragraph.runs:
+                            run.bold = True
+    if not table.rows and table.note:
+        document.add_paragraph(str(table.note))
+    for ref, text in table.notes:
+        if not include_source and ref == "source":
+            continue
+        document.add_paragraph(f"[{ref}] {text}")
+
+
+def _write_summary(document: Any, summaries: list[tuple[str, Any, str]], fmt: Any, locale: Any, level: int = 2) -> None:
+    from isis_report_lib.formatting import localized_label
+
+    if not summaries:
+        return
+    document.add_heading(localized_label(locale, "summary"), level=level)
+    sheet = document.add_table(rows=1, cols=2)
+    sheet.style = "Light Grid Accent 1"
+    sheet.rows[0].cells[0].text = localized_label(locale, "item")
+    sheet.rows[0].cells[1].text = localized_label(locale, "value")
+    for label, value, mask in summaries:
+        cells = sheet.add_row().cells
+        cells[0].text = str(label)
+        cells[1].text = str(fmt(value, mask))
+
+
+def _add_image(
+    document: Any,
+    src: Any,
+    *,
+    width_px: int | None = None,
+    width_inches: float | None = None,
+    alt: str = "",
+) -> None:
+    """Embed a validated data-URI image (PNG/JPEG/GIF) into the document."""
+    from isis_report_lib.media import normalize_image_src
+
+    checked = normalize_image_src(src, "image")
+    raw = base64.b64decode(checked.split(",", 1)[1], validate=True)
+    kwargs: dict[str, Any] = {}
+    if width_px is not None:
+        from docx.shared import Inches
+
+        kwargs["width"] = Inches(width_px / 96.0)
+    elif width_inches is not None:
+        from docx.shared import Inches
+
+        kwargs["width"] = Inches(width_inches)
+    shape = document.add_picture(io.BytesIO(raw), **kwargs)
+    if alt and hasattr(shape, "_inline") and hasattr(shape._inline, "docPr"):
+        shape._inline.docPr.set("descr", alt)
+
+
+def _chart_spec_rows(spec: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
+    labels = [str(label) for label in spec.get("labels", [])]
+    values = list(spec.get("values", [])) if isinstance(spec.get("values"), (list, tuple)) else []
+    targets = list(spec.get("targets", [])) if isinstance(spec.get("targets"), (list, tuple)) else []
+    rows = [{"label": label, "value": value} for label, value in zip(labels, values, strict=False)]
+    if spec.get("kind") == "bullet" and targets:
+        for row, target in zip(rows, targets, strict=False):
+            row["target"] = target
+        return ["Label", "Value", "Target"], rows
+    return ["Label", "Value"], rows
+
+
+def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any], fmt: Any, locale: Any) -> None:
+    """Render one built composed-document section in order."""
+    title = section.get("title")
+    if title:
+        document.add_heading(str(title), level=2)
+    stype = section.get("type", "table")
+    if stype == "table":
+        from isis_report_lib.exporting.tables import collect_tables
+
+        tables, summaries = collect_tables(section.get("dataset", {}), section.get("layout", {}), meta)
+        for table in tables:
+            if table.key and str(table.key) != str(title or ""):
+                document.add_heading(str(table.key), level=3)
+            _write_table(document, table, fmt, include_source=False)
+        _write_summary(document, summaries, fmt, locale, level=3)
+    elif stype == "text":
+        for paragraph in section.get("paragraphs", []) or []:
+            if isinstance(paragraph, str):
+                document.add_paragraph(paragraph)
+    elif stype == "kpi":
+        from isis_report_lib.formatting import localized_label
+
+        items = [item for item in section.get("items", []) if isinstance(item, dict)]
+        if items:
+            sheet = document.add_table(rows=1, cols=2)
+            sheet.style = "Light Grid Accent 1"
+            sheet.rows[0].cells[0].text = localized_label(locale, "item")
+            sheet.rows[0].cells[1].text = localized_label(locale, "value")
+            for item in items:
+                cells = sheet.add_row().cells
+                cells[0].text = str(item.get("label", ""))
+                cells[1].text = str(fmt(item.get("value"), item.get("format_mask", "str"), field=item))
+        for mark, text in section.get("footnotes", []) or []:
+            document.add_paragraph(f"[{mark}] {text}")
+    elif stype == "crosstab":
+        from isis_report_lib.crosstab import crosstab_table
+
+        crosstab = section.get("crosstab")
+        if crosstab is not None:
+            table = crosstab_table(crosstab, meta)
+            _write_table(document, table, fmt, include_source=False)
+        for mark, text in section.get("footnotes", []) or []:
+            document.add_paragraph(f"[{mark}] {text}")
+    elif stype == "chart":
+        raw_spec = section.get("chart")
+        spec: dict[str, Any] = raw_spec if isinstance(raw_spec, dict) else {}
+        headers, rows = _chart_spec_rows(spec)
+        if rows:
+            sheet = document.add_table(rows=1, cols=len(headers))
+            sheet.style = "Light Grid Accent 1"
+            for index, header in enumerate(headers):
+                sheet.rows[0].cells[index].text = header
+            for row in rows:
+                cells = sheet.add_row().cells
+                cells[0].text = str(row.get("label", ""))
+                cells[1].text = str(row.get("value", ""))
+                if len(headers) == 3:
+                    cells[2].text = str(row.get("target", ""))
+    elif stype == "image":
+        _add_image(
+            document,
+            section.get("src"),
+            width_px=section.get("width"),
+            alt=str(section.get("alt") or ""),
+        )
+        caption = section.get("caption")
+        if caption:
+            document.add_paragraph(str(caption), style="Caption")
+    elif stype == "toc":
+        for item in section.get("items", []) or []:
+            if isinstance(item, dict) and item.get("title"):
+                document.add_paragraph(str(item["title"]), style="List Bullet")
+    elif stype == "html":
+        from isis_report_lib.sanitize import html_to_text
+
+        text = html_to_text(section.get("html", ""))
+        for line in text.splitlines():
+            if line.strip():
+                document.add_paragraph(line)
+    source = section.get("source")
+    if isinstance(source, str) and source:
+        document.add_paragraph(f"[source] {source}")
+
+
 def write_docx(
     tables: list[Table],
     summaries: list[tuple[str, Any, str]],
     meta: dict[str, Any] | None = None,
     stream: Any = None,
+    sections: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Write tables + summary as a Word document to ``stream``."""
+    """Write tables + summary (or composed ``sections``) as a Word document to ``stream``."""
     if stream is None:
         raise ValueError("write_docx requires a binary stream")
     docx = _require_docx()
-    from functools import partial
-
-    from isis_report_lib.exporting.csv import _cell_text
-    from isis_report_lib.formatting import format_value, localized_label
+    from isis_report_lib.formatting import format_value
 
     meta = meta or {}
     locale = meta.get("locale")
@@ -40,37 +207,17 @@ def write_docx(
         document.add_heading(str(meta["title"]), level=0)
     if meta.get("sub_title"):
         document.add_paragraph(str(meta["sub_title"]))
+    if meta.get("logo"):
+        _add_image(document, meta["logo"], width_inches=1.5, alt=str(meta.get("company") or "Logo"))
     if meta.get("source_note"):
         document.add_paragraph(f"[source] {meta['source_note']}")
-    for table in tables:
-        document.add_heading(str(table.key), level=2)
-        if table.columns:
-            sheet = document.add_table(rows=1, cols=len(table.columns))
-            sheet.style = "Light Grid Accent 1"
-            for index, column in enumerate(table.columns):
-                sheet.rows[0].cells[index].text = _column_label(column)
-            for position, record in enumerate(table.rows):
-                cells = sheet.add_row().cells
-                is_total = position in table.total_rows
-                for index, column in enumerate(table.columns):
-                    text = _guard_formula(_cell_text(record, column, fmt), record.get(column.key))
-                    cells[index].text = str(text)
-                    if is_total:
-                        for paragraph in cells[index].paragraphs:
-                            for run in paragraph.runs:
-                                run.bold = True
-        if not table.rows and table.note:
-            document.add_paragraph(str(table.note))
-        for ref, text in table.notes:
-            document.add_paragraph(f"[{ref}] {text}")
-    if summaries:
-        document.add_heading(localized_label(locale, "summary"), level=2)
-        sheet = document.add_table(rows=1, cols=2)
-        sheet.style = "Light Grid Accent 1"
-        sheet.rows[0].cells[0].text = localized_label(locale, "item")
-        sheet.rows[0].cells[1].text = localized_label(locale, "value")
-        for label, value, mask in summaries:
-            cells = sheet.add_row().cells
-            cells[0].text = str(label)
-            cells[1].text = str(fmt(value, mask))
+    if sections:
+        for section in sections:
+            if isinstance(section, dict):
+                _write_section(document, section, meta, fmt, locale)
+    else:
+        for table in tables:
+            document.add_heading(str(table.key), level=2)
+            _write_table(document, table, fmt)
+        _write_summary(document, summaries, fmt, locale)
     document.save(stream)

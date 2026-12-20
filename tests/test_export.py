@@ -1626,3 +1626,80 @@ def test_bullet_chart_flattens_targets_in_csv_and_xlsx() -> None:
     ws = load_workbook(io.BytesIO(generate_xlsx(payload))).active
     assert [cell.value for cell in ws[2]] == ["Label", "Value", "Target"]
     assert ws._charts == []
+
+
+def test_generate_docx_composed_sections_and_images():
+
+    docx = pytest.importorskip("docx")
+    png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    payload = {
+        "meta": {
+            "title": "Board",
+            "company": "ACME",
+            "locale": "en-US",
+            "source_note": "ERP export",
+            "logo": png,
+        },
+        "sections": [
+            {"type": "toc", "title": "Contents"},
+            {"type": "text", "title": "Intro", "paragraphs": ["Hello.", "World."], "source": "Notes"},
+            {
+                "type": "table",
+                "title": "Sales",
+                "layout": {
+                    "product": {"label": "Product"},
+                    "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum"},
+                },
+                "data": [{"product": "Pen", "total": 5.5}, {"product": "Book", "total": 10}],
+            },
+            {
+                "type": "kpi",
+                "title": "Totals",
+                "items": [{"label": "Orders", "value": 42, "format_mask": "int", "footnote": "Counted."}],
+            },
+            {
+                "type": "image",
+                "title": "Figure",
+                "src": png,
+                "alt": "Company mark",
+                "caption": "Company logo",
+                "width": 96,
+            },
+            {"type": "chart", "title": "Trend", "chart": {"kind": "bar", "labels": ["Jan", "Feb"], "values": [1, 2]}},
+            {
+                "type": "chart",
+                "title": "Targets",
+                "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]},
+            },
+            {
+                "type": "crosstab",
+                "title": "Regions",
+                "data": [{"region": "N", "q": "Q1", "total": 10}, {"region": "S", "q": "Q2", "total": 5}],
+                "rows": "region",
+                "columns": "q",
+                "measure": "total",
+                "function": "sum",
+            },
+            {"type": "html", "title": "Note", "html": "<p>Safe <b>note</b></p><script>alert(1)</script>"},
+        ],
+    }
+    raw = generate_docx(payload)
+    assert raw[:2] == b"PK"
+    document = docx.Document(io.BytesIO(raw))
+    texts = [paragraph.text for paragraph in document.paragraphs]
+    assert "Board" in texts and "Contents" in texts and "Intro" in texts
+    assert "Hello." in texts and "World." in texts and "Company logo" in texts
+    assert "Safe note" in texts and "alert(1)" not in texts
+    assert any(text == "[source] ERP export" for text in texts)
+    assert any(text == "[source] Notes" for text in texts)
+    assert any(text == "[*] Counted." or text.startswith("[") and "Counted." in text for text in texts)
+    assert len(document.inline_shapes) == 2
+    descriptions = [shape._inline.docPr.get("descr") for shape in document.inline_shapes]
+    assert descriptions == ["ACME", "Company mark"]
+    headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
+    assert ["Product", "Total"] in headers
+    assert ["Item", "Value"] in headers
+    assert ["Label", "Value"] in headers
+    assert ["Label", "Value", "Target"] in headers
+    bullet_rows = next(table for table in document.tables if len(table.rows[0].cells) == 3 and table.rows[0].cells[2].text == "Target")
+    assert [cell.text for cell in bullet_rows.rows[1].cells] == ["Revenue", "80", "100"]
