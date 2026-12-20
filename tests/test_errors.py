@@ -564,11 +564,14 @@ def test_signing_errors_carry_fields():
     assert exc.value.field == "key"
 
 
-def test_input_errors_carry_fields(tmp_path):
+def test_input_errors_carry_fields(tmp_path, monkeypatch):
     import io
+    import sys
+    import types
 
     from isis_report_lib import InputError, inputs
 
+    monkeypatch.setitem(sys.modules, "duckdb", types.ModuleType("duckdb"))
     with pytest.raises(InputError) as exc:
         inputs.from_arrow(object())
     assert exc.value.field == "table"
