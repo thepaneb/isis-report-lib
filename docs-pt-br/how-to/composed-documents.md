@@ -2,7 +2,7 @@
 
 Para relatórios livres, passe `sections` em vez de `data` + `layout`. Cada
 entrada é uma de `table` (motor tabular completo), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
 atributos, sem scripts ou referências de rede):
 
 ```python
@@ -23,6 +23,23 @@ Saldo corrente é só um campo com `"running_balance": "<source field>"` — som
 cumulativas na ordem das linhas (ex.: extratos bancários). O XLSX mantém os
 dados de cada gráfico e adiciona um gráfico nativo do Excel
 (`bar`/`line`/`area`/`pie`/`donut`); o CSV achata o gráfico em linhas label/value.
+
+### Treemap, funnel e bullet
+
+`treemap` distribui valores positivos em tiles squarified (com `colors`
+opcional); `funnel` empilha estágios não negativos com total positivo como
+trapézios centralizados; `bullet` desenha cada barra de medida (`values`) com
+faixas qualitativas de fundo e marcador de alvo (`targets`, mesmo tamanho, não
+negativos; `color` e `target_color` opcionais). Esses três tipos são apenas
+SVG: CSV/XLSX achata `Label`/`Value` (mais coluna `Target` no `bullet`) e o
+openpyxl não gera gráfico nativo.
+
+```python
+{"type": "chart", "title": "Funnel",
+ "chart": {"kind": "funnel", "labels": ["Visit", "Signup", "Pay"], "values": [100, 50, 25]}}
+{"type": "chart", "title": "Revenue vs target",
+ "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]}}
+```
 
 ### Scatter com coluna x numérica
 

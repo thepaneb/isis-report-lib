@@ -152,6 +152,17 @@ def _collect(
                 xs, values = scatter_xy(spec)
                 rows = [{"x": x, "value": value} for x, value in zip(xs, values, strict=True)]
                 columns = [Column(key="x", label="X"), Column(key="value", label="Value")]
+            elif kind == "bullet":
+                labels = [str(label) for label in spec.get("labels", [])]
+                rows = [
+                    {"label": lb, "value": v, "target": target}
+                    for lb, v, target in zip(labels, spec.get("values", []), spec.get("targets", []), strict=True)
+                ]
+                columns = [
+                    Column(key="label", label="Label"),
+                    Column(key="value", label="Value"),
+                    Column(key="target", label="Target"),
+                ]
             else:
                 labels = [str(label) for label in spec.get("labels", [])]
                 rows = [{"label": lb, "value": v} for lb, v in zip(labels, spec.get("values", []), strict=True)]

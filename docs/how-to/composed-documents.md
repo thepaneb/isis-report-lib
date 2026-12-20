@@ -2,7 +2,7 @@
 
 For free-form reports, pass `sections` instead of `data` + `layout`. Each
 entry is one of `table` (full tabular engine), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut` inline SVG) or
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet` inline SVG) or
 `crosstab` (pivot with totals) or `html` (sanitized with an allow-list of tags
 and attributes, no scripts or network references):
 
@@ -24,6 +24,23 @@ A running balance is just a field with `"running_balance": "<source field>"` -
 cumulative sums computed in row order (e.g. bank statements). XLSX keeps each
 chart's data and adds a native Excel chart (`bar`/`line`/`area`/`pie`/`donut`);
 CSV flattens the chart to label/value rows.
+
+### Treemap, funnel and bullet
+
+`treemap` lays positive values out as squarified tiles (optional `colors`);
+`funnel` stacks non-negative stages with a positive total as centred
+trapezoids; `bullet` draws each measure bar (`values`) with qualitative
+background bands and a target marker (`targets`, same length, non-negative;
+optional `color` and `target_color`). These three kinds are SVG-only: CSV/XLSX
+flatten `Label`/`Value` (plus a `Target` column for `bullet`) and openpyxl
+writes no native chart.
+
+```python
+{"type": "chart", "title": "Funnel",
+ "chart": {"kind": "funnel", "labels": ["Visit", "Signup", "Pay"], "values": [100, 50, 25]}}
+{"type": "chart", "title": "Revenue vs target",
+ "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]}}
+```
 
 ### Scatter with a numeric x column
 
