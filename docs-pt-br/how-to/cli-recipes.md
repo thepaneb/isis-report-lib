@@ -8,6 +8,9 @@ isis-report generate payload.json --format text -o report.txt
 isis-report render payload.json --format text -o report.txt
 isis-report render order.toon --inline-css -o email.html   # precisa do extra email
 isis-report schema -o payload.schema.json                 # JSON Schema para editores
+isis-report generate reports/ -o out/ --format csv --quiet     # sem saída de status (erros continuam em stderr)
+isis-report generate reports/ -o out/ --format csv --verbose   # progresso e tempo em stderr
+isis-report generate reports/ -o out/ --format csv --json      # um evento JSON por arquivo (NDJSON)
 ```
 
 Códigos de saída: `0` ok, `1` falha de geração, `2` entrada/uso inválido.

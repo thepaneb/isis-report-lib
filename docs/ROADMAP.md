@@ -440,7 +440,11 @@ output formats and extension points.
 - **Batch CLI over a directory** - **done (2026-12-19)**:
   `isis-report generate reports/ -o out/` renders every payload file, with per-file
   errors and a guard against overwriting an input.
-- **`--quiet`/`--verbose` and structured progress** for long runs.
+- **`--quiet`/`--verbose` and structured progress** - **done (2026-12-20)**:
+  `-q/--quiet` and `-v/--verbose` on `generate`, `render` and `validate`
+  (verbose progress and timing on stderr); batch `generate --json` streams one
+  JSON event per file (`status`, `input`, `output`, `format`, `size`,
+  `duration_ms` or `error`).
 
 **Extensibility**
 - **Section plugins** - **done (2026-12-19)**: `register_section`/

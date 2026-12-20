@@ -5,6 +5,7 @@ import http.server
 import json
 import os
 import sys
+import time
 import webbrowser
 from html import escape
 from pathlib import Path
@@ -26,6 +27,29 @@ from isis_report_lib.api import (
 from isis_report_lib.inputs import from_csv, from_jsonl
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
+
+
+def _add_verbosity_args(parser: argparse.ArgumentParser) -> None:
+    """Quiet/verbose output controls shared by the file-processing commands."""
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Suppress status output (output paths and progress); errors still go to stderr.",
+    )
+    group.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="Print progress and timing to stderr.",
+    )
+
+
+def _progress(args: argparse.Namespace, message: str) -> None:
+    """Print a verbose progress line to stderr."""
+    if getattr(args, "verbose", False):
+        print(message, file=sys.stderr)
 
 
 def _add_quota_args(parser: argparse.ArgumentParser) -> None:
@@ -80,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument("--delimiter", default=",", help="CSV delimiter for input and output (default: ',').")
     gen.add_argument("--template-dir", type=Path, default=None, help="Directory with custom .jinja templates.")
     gen.add_argument("--template-name", default="tabular.jinja", help="Template file to render (default: tabular.jinja).")
+    _add_verbosity_args(gen)
     _add_quota_args(gen)
     gen.add_argument(
         "--allowed-hosts",
@@ -118,6 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     ren.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes (email-friendly HTML).")
     ren.add_argument("--interactive", action="store_true", help="Add the sort/filter script to HTML output.")
     ren.add_argument("--delimiter", default=",", help="CSV delimiter for input (default: ',').")
+    _add_verbosity_args(ren)
     _add_quota_args(ren)
     ren.set_defaults(func=_cmd_render)
 
@@ -148,6 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="Validate payload and template files of a project.")
     validate.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: the current directory).")
     validate.add_argument("--json", action="store_true", help="Print the report as JSON.")
+    _add_verbosity_args(validate)
     validate.set_defaults(func=_cmd_validate)
 
     skill = sub.add_parser("skill", help="Print the bundled agent skill (SKILL.md).")
@@ -292,6 +319,7 @@ def _write_report(
     limits: dict[str, int],
 ) -> None:
     """Render one report to ``output`` (shared by the single and batch paths)."""
+    started = time.perf_counter()
     if output_format == "pdf":
         result = generate_pdf(
             payload,
@@ -325,6 +353,9 @@ def _write_report(
             render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
             encoding="utf-8",
         )
+    if getattr(args, "verbose", False):
+        size = output.stat().st_size if output.exists() else 0
+        print(f"wrote {output} ({_human_size(size)}, {time.perf_counter() - started:.2f}s)", file=sys.stderr)
 
 
 def _generate_batch(
@@ -349,9 +380,13 @@ def _generate_batch(
         return 2
     output_dir.mkdir(parents=True, exist_ok=True)
     suffix = {"text": "txt", "markdown": "md"}.get(output_format, output_format)
+    total = len(sources)
+    _progress(args, f"batch: {total} file(s) -> {output_dir} ({output_format})")
     failures = 0
-    for source in sources:
+    for index, source in enumerate(sources, 1):
         output = output_dir / f"{source.stem}.{suffix}"
+        started = time.perf_counter()
+        _progress(args, f"[{index}/{total}] {source.name} -> {output}")
         try:
             if output.resolve() == source.resolve():
                 raise ValueError("output would overwrite the input file")
@@ -360,13 +395,35 @@ def _generate_batch(
             payload = _apply_locale(payload, args.locale)
             _write_report(args, payload, output_format, output, pdf_options, limits)
         except (FileNotFoundError, ValueError, ImportError) as error:
-            print(f"isis-report: error: {source.name}: {error}", file=sys.stderr)
             failures += 1
+            if args.json:
+                print(json.dumps({"status": "error", "input": str(source), "error": str(error)}, ensure_ascii=False))
+            else:
+                print(f"isis-report: error: {source.name}: {error}", file=sys.stderr)
         except Exception as error:  # noqa: BLE001 - keep going with the other files
-            print(f"isis-report: failed to generate {source.name}: {error}", file=sys.stderr)
             failures += 1
+            if args.json:
+                print(json.dumps({"status": "error", "input": str(source), "error": str(error)}, ensure_ascii=False))
+            else:
+                print(f"isis-report: failed to generate {source.name}: {error}", file=sys.stderr)
         else:
-            print(str(output))
+            if args.json:
+                size = output.stat().st_size if output.exists() else 0
+                print(
+                    json.dumps(
+                        {
+                            "status": "ok",
+                            "input": str(source),
+                            "output": str(output),
+                            "format": output_format,
+                            "size": size,
+                            "duration_ms": round((time.perf_counter() - started) * 1000),
+                        },
+                        ensure_ascii=False,
+                    )
+                )
+            elif not args.quiet:
+                print(str(output))
     return 1 if failures else 0
 
 
@@ -392,6 +449,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         if args.input.is_dir():
             return _generate_batch(args, output_format, pdf_options, limits)
         fmt = _detect_format(args.input, args.input_format)
+        _progress(args, f"loading {args.input} ({fmt})")
         payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
         payload = _apply_locale(payload, args.locale)
         suffix = {"text": "txt", "markdown": "md"}.get(output_format, output_format)
@@ -399,6 +457,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         if output.resolve() == args.input.resolve():
             print("isis-report: error: output would overwrite the input file", file=sys.stderr)
             return 2
+        _progress(args, f"generating {output_format} -> {output}")
         _write_report(args, payload, output_format, output, pdf_options, limits)
     except (FileNotFoundError, ValueError, ImportError) as e:
         # Missing optional deps (Playwright/openpyxl) are user-fixable, not crashes.
@@ -415,7 +474,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         return 1
     if args.json:
         print(json.dumps({"output": str(output), "format": output_format}, ensure_ascii=False))
-    else:
+    elif not args.quiet:
         print(str(output))
     return 0
 
@@ -448,12 +507,15 @@ def _detect_render_format(args: argparse.Namespace) -> str:
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
+    started = time.perf_counter()
     try:
         fmt = _detect_format(args.input, args.input_format)
+        _progress(args, f"loading {args.input} ({fmt})")
         payload, _is_json = _load_payload(args.input, fmt, args.delimiter)
         payload = _apply_locale(payload, args.locale)
         limits = _limits_from_args(args)
         output_format = _detect_render_format(args)
+        _progress(args, f"rendering {output_format}")
         if output_format == "text":
             result = render_text(payload, limits=limits)
         else:
@@ -473,9 +535,12 @@ def _cmd_render(args: argparse.Namespace) -> int:
         return 1
     if args.output:
         args.output.write_text(result, encoding="utf-8")
-        print(str(args.output))
+        if not args.quiet:
+            print(str(args.output))
+        _progress(args, f"wrote {args.output} ({_human_size(args.output.stat().st_size)}, {time.perf_counter() - started:.2f}s)")
     else:
         print(result)
+        _progress(args, f"rendered {output_format} ({len(result)} chars, {time.perf_counter() - started:.2f}s)")
     return 0
 
 
@@ -940,13 +1005,18 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         else:
             print(f"isis-report: error: not found: {root}", file=sys.stderr)
             return 2
-    problems = [message for path in files if (message := _validate_file(path)) is not None]
+    problems = []
+    for path in files:
+        _progress(args, f"checking {path}")
+        message = _validate_file(path)
+        if message is not None:
+            problems.append(message)
     if args.json:
         print(json.dumps({"checked": len(files), "problems": problems}, ensure_ascii=False, indent=2))
     else:
         for problem in problems:
             print(f"isis-report: error: {problem}", file=sys.stderr)
-        if not problems:
+        if not problems and not args.quiet:
             print(f"OK: {len(files)} file(s) validated")
     return 1 if problems else 0
 

@@ -146,6 +146,9 @@ isis-report generate input.toon -o report.pdf --json   # machine-readable result
 
 # Batch: every .json/.jsonl/.toon/.csv in a directory into one output directory
 isis-report generate reports/ -o out/ --format pdf
+isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr
+isis-report generate reports/ -o out/ --format csv --json      # one JSON event per file
+isis-report generate reports/ -o out/ --format csv --quiet     # no status output (errors stay on stderr)
 
 # Intermediate HTML or plain text without a browser (prints to stdout unless -o is given)
 isis-report render examples/sales_order.toon -o report.html
@@ -160,6 +163,8 @@ isis-report serve examples/sales_order.toon --watch   # auto-reload on file chan
 ```
 
 JSONL accepts one JSON object per line and skips blank lines.
+
+`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`).
 
 ## Plain text for AI/RAG
 
