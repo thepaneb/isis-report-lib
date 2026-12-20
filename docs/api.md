@@ -1157,6 +1157,30 @@ Options for the HTML render (`render_html(payload, **options)`).
 `template_dir`/`template_name` select a template and `inline_css`
 produces email-friendly HTML.
 
+### `TemplateLint`
+
+```python
+class TemplateLint(variables: list[str], unknown_variables: list[str]) -> None
+```
+
+Result of `lint_template`: sorted variables read and unknown ones.
+
+### `lint_template`
+
+```python
+def lint_template(template_name: str, template_dir: str | pathlib.Path | None = None, meta: dict[str, Any] | None = None) -> isis_report_lib.rendering.TemplateLint
+```
+
+Report the variables a template (and its dependencies) reads.
+
+`variables` are the sorted top-level names the template reads and
+`unknown_variables` the ones the rendering context does not provide
+(known context: `dataset`, `layout`, `meta`, `fmt`, `cellstyle`,
+`rowstyle`, `partstyle`, `interactive`, `sanitize`, `zip`, Jinja
+globals and imported macros). Syntax or resolution failures raise
+`TemplateError`. `meta` is accepted for parity with rendering
+configuration (the payload metadata does not change the static context).
+
 ## Text options
 
 ### `TextOptions`

@@ -509,12 +509,12 @@ export fidelity intact.
   diff of the rendered outputs (exit 0 identical with `identical`, 1
   different, 2 input errors) and honors `--locale`, `--delimiter`,
   `--input-format` and the quota flags.
-- **Template lint** - Rust `lint` reports the variables a template reads and
-  the ones the rendering context does not provide (`--input` binds payload
-  metadata). Python `validate` checks syntax and extends/include/import
-  targets only; `isis-report lint <template> [--input payload.json]` plus a
-  `lint_template` helper would catch typos such as `meta.titel` and unknown
-  context names before rendering.
+- **Template lint** - **done (2026-12-20)**: `lint_template` returns
+  `TemplateLint(variables, unknown_variables)` after following
+  extends/include/import dependencies, treating imports/set/macros and the
+  rendering context/globals as known; CLI `isis-report lint <template>
+  [--input payload] [--template-dir DIR] [--json]` reports variables and
+  unknown names with exit 0/1/2.
 
 **Contract and errors**
 - **Field-aware error details** - **done (2026-12-20)**: `ReportError`

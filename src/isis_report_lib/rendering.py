@@ -11,6 +11,7 @@ literal values (email clients such as Outlook largely ignore ``var()``).
 """
 
 import re
+from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 from typing import Any, TypedDict
@@ -163,6 +164,107 @@ def _inline_css(html: str) -> str:
         raise ImportError("Inline CSS requires the 'email' extra: pip install isis-report-lib[email]") from e
     no_links = re.sub(r"<link\b[^>]*>", "", html, flags=re.IGNORECASE)
     return css_inline.inline(_resolve_css_vars(no_links))
+
+
+TEMPLATE_CONTEXT: tuple[str, ...] = (
+    "dataset",
+    "layout",
+    "meta",
+    "fmt",
+    "cellstyle",
+    "rowstyle",
+    "partstyle",
+    "interactive",
+    "sanitize",
+    "zip",
+)
+
+
+@dataclass(frozen=True)
+class TemplateLint:
+    """Result of :func:`lint_template`: sorted variables read and unknown ones."""
+
+    variables: list[str]
+    unknown_variables: list[str]
+
+
+def _template_dependencies(ast: Any) -> set[str]:
+    """Names of templates this one extends, includes or imports."""
+    from jinja2 import nodes
+
+    names: set[str] = set()
+    for child in ast.find_all(nodes.Node):
+        target = getattr(child, "template", None)
+        if isinstance(child, (nodes.Extends, nodes.Include, nodes.Import, nodes.FromImport)) and isinstance(target, nodes.Const):
+            names.add(str(target.value))
+    return names
+
+
+def _bound_template_names(ast: Any) -> set[str]:
+    """Names bound by imports, set, macros and with blocks (Jinja meta misses some in blocks)."""
+    from jinja2 import nodes
+
+    bound: set[str] = set()
+    for child in ast.find_all(nodes.Node):
+        if isinstance(child, nodes.FromImport):
+            for name in child.names:
+                bound.add(name[0] if isinstance(name, tuple) else name)
+        elif isinstance(child, nodes.Import):
+            bound.add(child.target)
+        elif isinstance(child, (nodes.Assign, nodes.AssignBlock)) and isinstance(child.target, nodes.Name):
+            bound.add(child.target.name)
+        elif isinstance(child, nodes.Macro):
+            bound.add(child.name)
+    return bound
+
+
+def lint_template(
+    template_name: str,
+    template_dir: str | Path | None = None,
+    meta: dict[str, Any] | None = None,
+) -> TemplateLint:
+    """Report the variables a template (and its dependencies) reads.
+
+    ``variables`` are the sorted top-level names the template reads and
+    ``unknown_variables`` the ones the rendering context does not provide
+    (known context: ``dataset``, ``layout``, ``meta``, ``fmt``, ``cellstyle``,
+    ``rowstyle``, ``partstyle``, ``interactive``, ``sanitize``, ``zip``, Jinja
+    globals and imported macros). Syntax or resolution failures raise
+    :class:`TemplateError`. ``meta`` is accepted for parity with rendering
+    configuration (the payload metadata does not change the static context).
+    """
+    from jinja2 import TemplateNotFound, TemplateSyntaxError
+    from jinja2 import meta as jinja_meta
+
+    env = get_jinja_env(template_dir)
+    seen: set[str] = set()
+    variables: set[str] = set()
+
+    def visit(name: str) -> None:
+        if name in seen:
+            return
+        seen.add(name)
+        loader = env.loader
+        if loader is None:
+            raise TemplateError(f"Template loader unavailable for {name!r}")
+        try:
+            source, _, _ = loader.get_source(env, name)
+        except TemplateNotFound as error:
+            raise TemplateError(f"Template {name!r} not found") from error
+        try:
+            ast = env.parse(source)
+        except TemplateSyntaxError as error:
+            raise TemplateError(f"Template {name!r} has a syntax error: {error}") from error
+        names = set(jinja_meta.find_undeclared_variables(ast)) - _bound_template_names(ast)
+        variables.update(names)
+        for dependency in sorted(_template_dependencies(ast)):
+            visit(dependency)
+
+    visit(template_name)
+    ordered = sorted(variables)
+    known = set(TEMPLATE_CONTEXT) | set(env.globals)
+    unknown = sorted(name for name in ordered if name.split(".", 1)[0] not in known)
+    return TemplateLint(variables=ordered, unknown_variables=unknown)
 
 
 class RenderOptions(TypedDict, total=False):

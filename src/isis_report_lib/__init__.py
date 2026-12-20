@@ -106,7 +106,7 @@ from isis_report_lib.pdf_metadata import (
     list_pdf_attachments,
 )
 from isis_report_lib.pdf_options import PdfEncryption, PdfMetadata, PdfPermissions, PdfProfile
-from isis_report_lib.rendering import RenderOptions
+from isis_report_lib.rendering import RenderOptions, TemplateLint, lint_template
 from isis_report_lib.report import Report
 from isis_report_lib.sections import available_sections, register_section
 from isis_report_lib.service import (
@@ -149,6 +149,8 @@ __all__ = [
     "CsvOptions",
     "TextOptions",
     "RenderOptions",
+    "TemplateLint",
+    "lint_template",
     "ReportError",
     "PayloadError",
     "LayoutError",
