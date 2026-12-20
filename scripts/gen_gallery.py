@@ -15,15 +15,15 @@ import runpy
 from pathlib import Path
 from typing import Any
 
-from isis_report_lib import generate_csv, generate_pdf, generate_xlsx, render_html
+from isis_report_lib import THEMES, generate_csv, generate_pdf, generate_xlsx, render_html
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "assets" / "gallery"
 
 
-def _example_payloads() -> tuple[dict[str, Any], dict[str, Any]]:
+def _example_payloads() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     module = runpy.run_path(str(ROOT / "examples" / "board_pack.py"), run_name="gallery_example")
-    return module["BOARD_PACK"], module["STATEMENT"]
+    return module["BOARD_PACK"], module["STATEMENT"], module["THEME_PREVIEW"]
 
 
 def _screenshot(html: str, path: Path) -> None:
@@ -54,7 +54,7 @@ def _write(name: str, data: bytes | str) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    board_pack, statement = _example_payloads()
+    board_pack, statement, theme_preview = _example_payloads()
 
     board_html = render_html(board_pack)
     _write("board-pack.pdf", generate_pdf(board_pack))
@@ -66,6 +66,10 @@ def main() -> None:
     statement_html = render_html(statement)
     _write("statement.pdf", generate_pdf(statement))
     _screenshot(statement_html, OUT / "statement.png")
+
+    for theme in THEMES:
+        payload = {**theme_preview, "meta": {**theme_preview["meta"], "theme": theme}}
+        _screenshot(render_html(payload), OUT / f"theme-{theme}.png")
 
 
 if __name__ == "__main__":

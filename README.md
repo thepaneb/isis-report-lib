@@ -440,7 +440,7 @@ Set `meta.accent_color` to rebrand the report header without a custom template:
 payload = {"meta": {"title": "Sales Order", "accent_color": "#1B7A3D"}, ...}
 ```
 
-It overrides the `--brand-color` CSS variable. More masks: `str` · `int` · `float` (pt-BR) · `date` · `percent` · `currency` (R$) · `bool`.
+It overrides the `--brand-color` CSS variable. Built-in brand kits: `meta.theme` = `default`, `mono`, `forest` or `sunset` (or a `{brand_color, strips, header_contrast, font}` object); the docs site has a visual theme gallery. More masks: `str` · `int` · `float` (pt-BR) · `date` · `percent` · `currency` (R$) · `bool`.
 
 ## Logo, watermark and image sections
 

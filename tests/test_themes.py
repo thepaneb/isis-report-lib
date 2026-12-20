@@ -55,3 +55,17 @@ def test_theme_reaches_the_xlsx():
     payload = {"meta": {"title": "T", "theme": "forest"}, "layout": {"v": {"label": "V"}}, "data": [{"v": 1}]}
     sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).active
     assert sheet["A2"].fill.fgColor.rgb.upper() == "FF1B7A3D"
+
+
+def test_theme_preview_renders_every_builtin_theme():
+    import runpy
+    from pathlib import Path
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "board_pack.py"
+    module = runpy.run_path(str(example), run_name="theme_preview_example")
+    preview = module["THEME_PREVIEW"]
+    for name, tokens in THEMES.items():
+        payload = {**preview, "meta": {**preview["meta"], "theme": name}}
+        html = render_html(payload)
+        assert f"--brand-color: {tokens['brand_color']}" in html
+        assert f"--light-strips: {tokens['strips']}" in html

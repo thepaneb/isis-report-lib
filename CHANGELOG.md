@@ -9,6 +9,7 @@ release last.
 
 ## [Unreleased]
 ### Added
+- Theme gallery: `docs/gallery.md` (and `scripts/gen_gallery.py`, driven by `THEME_PREVIEW` in `examples/board_pack.py`) shows the same report rendered with `default`, `mono`, `forest` and `sunset`, with their tokens in a table.
 - Custom fonts: the bundled base template exposes `{% block head %}` after its stylesheet, so a template extending `tabular.jinja`/`sections.jinja` can inject a data-URI `@font-face` and override `--custom-font` (documented in the custom-templates guide EN/PT-BR and the cookbook).
 - Cookbook: `docs/how-to/cookbook.md` (and the PT-BR mirror) collects twelve verified copy-paste recipes (nested groups, Decimal totals, running balance, filters/sorting/page breaks, row/cell highlights, widths/spanners/missing values, footnotes/Markdown cells, themes/logo/watermark, composed board pack, crosstab, Excel tables/formulas/validation, reproducible PDF/A, batch CLI).
 - CLI verbosity: `--quiet`/`-q` suppresses status output and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate` (errors still go to stderr); batch `generate --json` streams one JSON event per file (`status`, `input`, `output`, `format`, `size`, `duration_ms` or `error`).

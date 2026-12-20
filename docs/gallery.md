@@ -29,6 +29,36 @@ in row order.
 
 [PDF](assets/gallery/statement.pdf)
 
+## Theme gallery - brand kits
+
+The same sample report (`THEME_PREVIEW` in `examples/board_pack.py`) rendered
+with each built-in `meta.theme`. A theme sets `brand_color`, `strips`,
+`header_contrast` and `font`; `meta.accent_color` still wins over the brand
+color, and a custom theme object uses the same keys.
+
+| Theme | Brand color | Strips | Header contrast | Font |
+| --- | --- | --- | --- | --- |
+| `default` | `#0a2f46` | `#f2f2f2` | `#f1f1f1` | `sans-serif, Arial, Helvetica` |
+| `mono` | `#333333` | `#f5f5f5` | `#eeeeee` | `Georgia, 'Times New Roman', serif` |
+| `forest` | `#1b7a3d` | `#eef5ef` | `#e8f0e9` | `sans-serif, Arial, Helvetica` |
+| `sunset` | `#b8860b` | `#fdf3e3` | `#f7ead2` | `sans-serif, Arial, Helvetica` |
+
+### Default
+
+![Default theme preview](assets/gallery/theme-default.png)
+
+### Mono
+
+![Mono theme preview](assets/gallery/theme-mono.png)
+
+### Forest
+
+![Forest theme preview](assets/gallery/theme-forest.png)
+
+### Sunset
+
+![Sunset theme preview](assets/gallery/theme-sunset.png)
+
 ## Reproduce it
 
 ```bash

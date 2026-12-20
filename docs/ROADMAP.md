@@ -473,7 +473,9 @@ output formats and extension points.
   because the labels are categorical).
 - **HTML streaming** (needs the template refactor; the earlier measurement
   showed no gain).
-- **Theme gallery** for the brand kits.
+- **Theme gallery** - **done (2026-12-20)**: `docs/gallery.md` shows the same
+  sample report (`THEME_PREVIEW`) with `default`, `mono`, `forest` and `sunset`
+  plus a token table; `scripts/gen_gallery.py` regenerates the PNGs.
 
 **Suggested priority:** DOCX output, images in cells, batch CLI, Diátaxis,
 section plugins.
