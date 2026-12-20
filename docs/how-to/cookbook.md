@@ -1,0 +1,395 @@
+# Cookbook
+
+Copy-paste recipes for common report shapes, gathered from solved issues and
+real migrations. Each recipe is a complete payload you can adapt; run
+`isis-report validate payload.json` to check it before generating. For the
+exhaustive option list see the
+[README](https://github.com/thepaneb/isis-report-lib#readme), and for a
+band-by-band comparison with JasperReports see the
+[migration guide](../jasper-migration.md).
+
+## Nested groups with a detail table
+
+A flat child list becomes a detail table; `$caption` titles it and
+`aggregate` adds a totals row.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Orders", "locale": "en-US"},
+    "layout": {
+        "customer": {"label": "Customer", "format_mask": "str"},
+        "orders": {
+            "order": {"label": "Order", "format_mask": "int"},
+            "items": {
+                "$caption": "Line items",
+                "product": {"label": "Product"},
+                "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"},
+                "amount": {"label": "Amount", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+            },
+        },
+    },
+    "data": [
+        {
+            "customer": "ACME",
+            "orders": [
+                {"order": 750, "items": [{"product": "Pen", "qty": 2, "amount": 5.50}]},
+                {"order": 751, "items": [{"product": "Notebook", "qty": 5, "amount": 20.00}]},
+            ],
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Exact money totals and rounding
+
+`decimal: True` accumulates `sum`/`avg` with `Decimal` instead of floats, and
+`rounding` chooses the Decimal rounding mode for numeric masks.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Decimal totals", "locale": "en-US"},
+    "layout": {
+        "item": {"label": "Item"},
+        "amount": {"label": "Amount", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+        "rate": {"label": "Rate", "format_mask": "#,##0.00", "rounding": "half_up"},
+    },
+    "data": [
+        {"item": "A", "amount": 0.1, "rate": 1.005},
+        {"item": "B", "amount": 0.2, "rate": 2.675},
+    ],
+}
+generate_pdf(payload)
+```
+
+## Running balance statement
+
+`running_balance: "<source field>"` computes cumulative sums in row order; add
+`decimal: True` for money.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Account statement", "sub_title": "January", "locale": "en-US"},
+    "layout": {
+        "moves": {
+            "date": {"label": "Date", "format_mask": "date"},
+            "desc": {"label": "Description"},
+            "amount": {"label": "Amount", "format_mask": "currency", "decimal": True},
+            "balance": {
+                "label": "Balance",
+                "format_mask": "currency",
+                "running_balance": "amount",
+                "decimal": True,
+            },
+        }
+    },
+    "data": [
+        {
+            "moves": [
+                {"date": "01/31/2024", "desc": "Opening", "amount": 0},
+                {"date": "01/31/2024", "desc": "Invoice #101", "amount": 2500},
+                {"date": "01/31/2024", "desc": "Office supplies", "amount": -320.5},
+            ]
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Filter, sort and page breaks
+
+`$print_when` and `$order_by` run on the list that holds them; `$page_break`
+forces a page break around each group row (HTML/PDF).
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Active orders", "locale": "en-US"},
+    "layout": {
+        "customer": {"label": "Customer"},
+        "orders": {
+            "$print_when": {"field": "status", "not_equals": "cancelled"},
+            "$order_by": "-order",
+            "$page_break": "before",
+            "order": {"label": "Order", "format_mask": "int"},
+            "status": {"label": "Status"},
+            "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+        },
+    },
+    "data": [
+        {
+            "customer": "ACME",
+            "orders": [
+                {"order": 1, "status": "paid", "total": 10},
+                {"order": 2, "status": "cancelled", "total": 5},
+                {"order": 3, "status": "paid", "total": 7},
+            ],
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Highlight rows and values
+
+`cell_rules` style one cell, `$row_rules` styles the whole matching row
+(HTML/PDF and XLSX), `color_scale` adds a gradient and `data_bar: True` draws
+in-cell bars.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Review", "locale": "en-US"},
+    "layout": {
+        "items": {
+            "$row_rules": [{"field": "status", "equals": "late", "background": "#ffeeee", "bold": True}],
+            "status": {"label": "Status", "cell_rules": [{"equals": "late", "color": "#C00000", "bold": True}]},
+            "qty": {"label": "Qty", "format_mask": "int", "data_bar": True},
+            "score": {"label": "Score", "format_mask": "int", "color_scale": {"min": "#ffffff", "max": "#ffcccc"}},
+        }
+    },
+    "data": [
+        {
+            "items": [
+                {"status": "ok", "qty": 3, "score": 80},
+                {"status": "late", "qty": 8, "score": 40},
+            ]
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Column widths, spans and missing values
+
+`width` accepts a CSS length or a percentage number; `spanner` groups
+consecutive columns under one header; `missing_text`, `substitutions` and
+`hide_if_missing` handle absent or coded values.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Compact layout", "locale": "en-US"},
+    "layout": {
+        "orders": {
+            "order": {"label": "Order", "format_mask": "int", "width": "8ch"},
+            "qty": {"label": "Qty", "format_mask": "int", "spanner": "Amounts"},
+            "price": {"label": "Price", "format_mask": "currency", "spanner": "Amounts"},
+            "code": {
+                "label": "Code",
+                "missing_text": "n/a",
+                "substitutions": {"A": "Active", "I": "Inactive"},
+            },
+            "internal": {"label": "Internal", "visible": False},
+            "city": {"label": "City", "hide_if_missing": True},
+            "items": {"product": {"label": "Product"}, "qty": {"label": "Qty", "format_mask": "int"}},
+        }
+    },
+    "data": [
+        {
+            "orders": [
+                {"order": 1, "qty": 2, "price": 1.5, "code": "A", "items": [{"product": "Pen", "qty": 2}]},
+                {"order": 2, "qty": 5, "price": 4.0, "code": None, "items": [{"product": "Book", "qty": 5}]},
+            ]
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Footnotes, source notes and Markdown cells
+
+`footnote` marks a column label and lists the note per report or section;
+`markdown: True` renders a safe Markdown subset (`**bold**`, `*italic*`,
+`` `code` ``) in HTML/PDF while CSV/XLSX keep the plain text.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Audited figures", "locale": "en-US", "source_note": "Source: ERP export."},
+    "layout": {
+        "account": {"label": "Account", "footnote": "Audited figures."},
+        "note": {"label": "Note", "markdown": True},
+    },
+    "data": [{"account": "Cash", "note": "**Reviewed** by `finance`."}],
+}
+generate_pdf(payload)
+```
+
+## Brand themes, logo and watermark
+
+The application reads the image bytes and encodes them with `Media.image`;
+the payload itself never contains file paths or URLs.
+`Watermark("DRAFT").with_opacity(0.08).to_dict()` builds the print mark and
+`meta.theme` selects a brand kit (`default`, `mono`, `forest`, `sunset`).
+
+```python
+from pathlib import Path
+
+from isis_report_lib import Media, Watermark, generate_pdf
+
+payload = {
+    "meta": {
+        "title": "Brand kit",
+        "company": "ACME",
+        "locale": "en-US",
+        "theme": "forest",
+        "logo": Media.image(Path("logo.png").read_bytes()),
+        "watermark": Watermark("DRAFT").with_opacity(0.08).to_dict(),
+        "style": {"title": {"color": "#0A2F46"}},
+    },
+    "layout": {
+        "item": {"label": "Item"},
+        "total": {"label": "Total", "format_mask": "currency", "decimal": True},
+    },
+    "data": [{"item": "Pen", "total": 5.5}],
+}
+generate_pdf(payload)
+```
+
+## Composed board pack
+
+Pass `sections` instead of `data` + `layout` to mix narrative, tables, KPI
+cards, charts and a linked table of contents in one document. XLSX keeps the
+table data and native charts; CSV flattens the sections.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Board Pack", "sub_title": "Q1", "locale": "en-US"},
+    "sections": [
+        {"type": "toc", "title": "Contents"},
+        {"type": "text", "title": "Highlights", "paragraphs": ["Revenue grew for the second quarter in a row."]},
+        {
+            "type": "table",
+            "title": "Revenue by product",
+            "layout": {
+                "product": {"label": "Product"},
+                "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+            },
+            "data": [{"product": "Alpha", "total": 12000}, {"product": "Beta", "total": 8000}],
+        },
+        {
+            "type": "kpi",
+            "title": "Key figures",
+            "items": [
+                {"label": "Orders", "value": 152, "format_mask": "int"},
+                {"label": "Churn", "value": 0.02, "format_mask": "percent"},
+            ],
+        },
+        {
+            "type": "chart",
+            "title": "Quarterly revenue",
+            "chart": {"kind": "bar", "labels": ["Q4", "Q1"], "values": [18000, 20000]},
+        },
+    ],
+}
+generate_pdf(payload)
+```
+
+## Crosstab pivot
+
+A `crosstab` section pivots records into buckets x measure with row, column
+and grand totals; `rows`, `columns` and `measure` accept field names or
+`{field, label, format_mask}` definitions.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Sales by region", "locale": "en-US"},
+    "sections": [
+        {
+            "type": "crosstab",
+            "title": "Sales by region x quarter",
+            "data": [
+                {"region": "North", "quarter": "Q1", "total": 10},
+                {"region": "North", "quarter": "Q2", "total": 20},
+                {"region": "South", "quarter": "Q1", "total": 5},
+            ],
+            "rows": {"field": "region", "label": "Region"},
+            "columns": {"field": "quarter", "label": "Quarter"},
+            "measure": {"field": "total", "label": "Sales", "format_mask": "currency"},
+            "function": "sum",
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Excel workbook with tables, formulas and validation
+
+`generate_xlsx` needs the `[xlsx]` extra and no browser. `excel_table` wraps
+the data table in a ListObject, `totals_formula` writes live `SUBTOTAL`
+formulas, `merge_title` merges the title across the columns and `reproducible`
+fixes the zip/document dates; field `validation` adds Excel data validation.
+
+```python
+from pathlib import Path
+
+from isis_report_lib import generate_xlsx
+
+payload = {
+    "meta": {"title": "Review", "sub_title": "Q1", "locale": "en-US"},
+    "layout": {
+        "status": {"label": "Status", "validation": {"type": "list", "values": ["ok", "late"]}},
+        "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum", "validation": {"type": "number", "min": 0, "max": 100}},
+        "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+    },
+    "data": [
+        {"status": "ok", "qty": 2, "total": 10.5},
+        {"status": "late", "qty": 5, "total": 20.0},
+    ],
+}
+workbook = generate_xlsx(
+    payload,
+    xlsx_options={"excel_table": True, "totals_formula": True, "merge_title": True, "reproducible": True},
+)
+Path("review.xlsx").write_bytes(workbook)
+```
+
+## Reproducible PDF/A archive
+
+Use the option builders for PDF/A plus metadata, keep `meta.printed_at` fixed
+and enable `reproducible` for byte-stable output; the result is a marker, not
+a certification (validate with veraPDF).
+
+```python
+from isis_report_lib import PdfMetadata, PdfProfile, generate_pdf
+
+payload = {
+    "meta": {"title": "Archive copy", "printed_at": "2026-01-01 00:00:00", "locale": "en-US"},
+    "layout": {"item": {"label": "Item"}, "total": {"label": "Total", "format_mask": "currency"}},
+    "data": [{"item": "Pen", "total": 5.5}],
+}
+options = (
+    PdfProfile()
+    .with_pdf_a("2b")
+    .with_metadata(PdfMetadata().with_title("Archive copy").with_language("en-US"))
+    .with_option("reproducible", True)
+    .to_dict()
+)
+generate_pdf(payload, pdf_options=options)
+```
+
+## Batch generation and live preview
+
+The CLI renders a whole directory in one command; `--json` streams one event
+per file for scripts, and `serve --watch` reloads a preview while you edit.
+
+```bash
+isis-report generate reports/ -o out/ --format pdf --json
+isis-report generate reports/ -o out/ --format csv --quiet
+isis-report serve report.toon --open --watch
+```

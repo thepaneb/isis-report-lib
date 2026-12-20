@@ -459,8 +459,11 @@ output formats and extension points.
   `tutorials/`, one-page `how-to/` guides and `explanation/` pages (reference
   pages stay at their URLs), `guide.md` remains the how-to hub, and the EN/PT-BR
   navigation is grouped into the four modes with landing pages.
-- **Cookbook** of real recipes (Jasper patterns, Decimal totals, captions,
-  page breaks, ...) gathered from the solved issues.
+- **Cookbook** - **done (2026-12-20)**: `docs/how-to/cookbook.md` (EN/PT-BR)
+  with twelve executable recipes (nested groups, Decimal totals, running
+  balance, filters/sorting/page breaks, highlights, widths/spanners/missing
+  values, footnotes/Markdown cells, themes, composed pack, crosstab, Excel
+  extras, reproducible PDF/A and batch CLI), linked from the how-to hub.
 
 **Quality**
 - **Native Excel scatter** with a numeric x column (today scatter is SVG-only

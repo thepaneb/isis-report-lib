@@ -24,6 +24,7 @@ nav = [
     { "Visão geral" = "guide.md" },
     { "Carregando dados" = "how-to/loading-data.md" },
     { "Moldando o relatório" = "how-to/shaping-report.md" },
+    { "Livro de receitas" = "how-to/cookbook.md" },
     { "Depurando um PDF" = "how-to/debugging-pdf.md" },
     { "Backends de PDF" = "how-to/pdf-backends.md" },
     { "Documentos compostos" = "how-to/composed-documents.md" },

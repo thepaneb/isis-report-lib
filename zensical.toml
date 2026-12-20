@@ -20,6 +20,7 @@ nav = [
     { "Overview" = "guide.md" },
     { "Loading data" = "how-to/loading-data.md" },
     { "Shaping the report" = "how-to/shaping-report.md" },
+    { "Cookbook" = "how-to/cookbook.md" },
     { "Debugging a PDF" = "how-to/debugging-pdf.md" },
     { "PDF backends" = "how-to/pdf-backends.md" },
     { "Composed documents" = "how-to/composed-documents.md" },

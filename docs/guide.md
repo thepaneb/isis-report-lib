@@ -13,6 +13,12 @@ Start with the [first report tutorial](tutorials/first-report.md).
 - [Shaping the report](how-to/shaping-report.md) - nested groups, aggregates,
   sorting, visibility, styling, themes, masks and column options.
 
+## Recipes
+
+- [Cookbook](how-to/cookbook.md) - copy-paste payloads for common shapes:
+  decimals, running balances, filters, highlights, themes, crosstabs, Excel
+  extras, PDF/A archives and batch commands.
+
 ## Output and PDF
 
 - [Debugging a PDF](how-to/debugging-pdf.md) - HTML/PNG/trace dumps via
