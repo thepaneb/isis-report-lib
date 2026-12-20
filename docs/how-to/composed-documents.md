@@ -2,7 +2,7 @@
 
 For free-form reports, pass `sections` instead of `data` + `layout`. Each
 entry is one of `table` (full tabular engine), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet` inline SVG) or
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet`/`boxplot` inline SVG) or
 `crosstab` (pivot with totals) or `html` (sanitized with an allow-list of tags
 and attributes, no scripts or network references):
 
@@ -40,6 +40,22 @@ writes no native chart.
  "chart": {"kind": "funnel", "labels": ["Visit", "Signup", "Pay"], "values": [100, 50, 25]}}
 {"type": "chart", "title": "Revenue vs target",
  "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]}}
+```
+
+### Box plots
+
+`boxplot` (alias `box`) draws a box per group with the median line, Q1/Q3 box,
+1.5 IQR whiskers and outliers. Pass a flat numeric `values` series for one box
+(named by `labels[0]` or `All`) or a list of numeric groups for one box each
+(optional `labels`, default `Group N`); `color` sets the box/whiskers and
+`outlier_color` the outlier dots. CSV/XLSX flatten one row per box as
+`Label`, `Low`, `Q1`, `Median`, `Q3`, `High`, `Outliers`; the chart stays
+SVG-only (no native Excel chart).
+
+```python
+{"type": "chart", "title": "Scores",
+ "chart": {"kind": "boxplot", "labels": ["A", "B"],
+           "values": [[1, 2, 3, 4, 100], [10, 12, 14]], "outlier_color": "#B03A3A"}}
 ```
 
 ### Scatter with a numeric x column

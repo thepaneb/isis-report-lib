@@ -169,7 +169,7 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
         scatter.style = 10
         ws.add_chart(scatter, f"D{header_row}")
         return
-    if kind in ("treemap", "funnel", "bullet"):
+    if kind in ("treemap", "funnel", "bullet", "boxplot", "box"):
         return
     data = Reference(ws, min_col=2, min_row=header_row, max_row=header_row + len(table.rows))
     categories = Reference(ws, min_col=1, min_row=header_row + 1, max_row=header_row + len(table.rows))

@@ -839,6 +839,145 @@ def bullet_chart(
     return _svg(parts)
 
 
+def _box_value(value: Any) -> float:
+    if isinstance(value, bool):
+        raise ValueError("Box plot values must be numeric")
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError("Box plot values must be numeric") from None
+    if not math.isfinite(number):
+        raise ValueError("Box plot values must be finite.")
+    return number
+
+
+def _quantile(sorted_values: list[float], fraction: float) -> float:
+    if len(sorted_values) == 1:
+        return sorted_values[0]
+    position = (len(sorted_values) - 1) * fraction
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return sorted_values[lower]
+    return sorted_values[lower] + (sorted_values[upper] - sorted_values[lower]) * (position - lower)
+
+
+def _box_stats(name: str, values: list[float]) -> dict[str, Any]:
+    if not values:
+        raise ValueError("Box plot groups need at least one value.")
+    sorted_values = sorted(values)
+    q1 = _quantile(sorted_values, 0.25)
+    median = _quantile(sorted_values, 0.5)
+    q3 = _quantile(sorted_values, 0.75)
+    iqr = q3 - q1
+    lower_fence = q1 - 1.5 * iqr
+    upper_fence = q3 + 1.5 * iqr
+    inside = [value for value in sorted_values if lower_fence <= value <= upper_fence]
+    outliers = [value for value in sorted_values if value < lower_fence or value > upper_fence]
+    low = min(inside) if inside else sorted_values[0]
+    high = max(inside) if inside else sorted_values[-1]
+    return {
+        "name": name,
+        "values": list(values),
+        "q1": q1,
+        "median": median,
+        "q3": q3,
+        "low": low,
+        "high": high,
+        "outliers": outliers,
+    }
+
+
+def box_plot_stats(labels: list[Any] | tuple[Any, ...], values: Any) -> list[dict[str, Any]]:
+    """Validate box plot input and return per-box statistics.
+
+    ``values`` is either a flat numeric series (one box) or a list of numeric
+    groups (one box each); ``labels`` names the boxes (defaults to ``All`` or
+    ``Group N``).
+    """
+    if not isinstance(values, (list, tuple)):
+        raise ValueError("Box plot values must be a list.")
+    text_labels = [str(label) for label in labels] if isinstance(labels, (list, tuple)) else []
+    has_groups = any(isinstance(value, (list, tuple)) for value in values)
+    if has_groups and any(not isinstance(value, (list, tuple)) for value in values):
+        raise ValueError("Box plot values must be all numbers or all groups.")
+    if has_groups:
+        if text_labels and len(text_labels) != len(values):
+            raise ValueError(f"Box plot labels ({len(text_labels)}) and groups ({len(values)}) must match in length.")
+        groups = []
+        for index, group in enumerate(values):
+            name = text_labels[index] if index < len(text_labels) else f"Group {index + 1}"
+            groups.append(_box_stats(name, [_box_value(item) for item in group]))
+        return groups
+    name = text_labels[0] if text_labels else "All"
+    return [_box_stats(name, [_box_value(item) for item in values])]
+
+
+def box_plot_chart(
+    labels: list[Any] | tuple[Any, ...] | None,
+    values: Any,
+    width: int = 600,
+    height: int = 300,
+    color: str = "#0A2F46",
+    outlier_color: str = "#B03A3A",
+) -> str:
+    """Box plot (median, quartiles, whiskers and outliers) as inline SVG.
+
+    ``values`` may be a flat numeric series (one box) or a list of numeric
+    groups; ``labels`` names the boxes.
+    """
+    safe_color = _svg_attr(color)
+    safe_outlier = _svg_attr(outlier_color)
+    groups = box_plot_stats(labels if labels is not None else [], values)
+    raw_min = min(value for group in groups for value in group["values"])
+    raw_max = max(value for group in groups for value in group["values"])
+    pad = 1.0 if abs(raw_max - raw_min) < 1e-12 else (raw_max - raw_min) * 0.05
+    lo = raw_min - pad
+    hi = raw_max + pad
+    label_text = [str(label) for label in labels] if isinstance(labels, (list, tuple)) and labels else [group["name"] for group in groups]
+    parts = [_svg_open(width, height, f"Box plot chart: {', '.join(label_text[:6])}")]
+    top = 22.0
+    bottom = max(height - 32.0, top + 1.0)
+    left = 44.0
+    right = max(width - 12.0, left + 1.0)
+    y_span = hi - lo or 1.0
+
+    def y(value: float) -> float:
+        return bottom - (value - lo) / y_span * (bottom - top)
+
+    step = (right - left) / len(groups)
+    box_width = min(max(step * 0.5, 8.0), 46.0)
+    parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#999"/>')
+    for index, group in enumerate(groups):
+        cx = left + step * (index + 0.5)
+        half = box_width / 2.0
+        y_high = y(group["high"])
+        y_q3 = y(group["q3"])
+        y_median = y(group["median"])
+        y_q1 = y(group["q1"])
+        y_low = y(group["low"])
+        parts.append(f'<line x1="{cx:.1f}" y1="{y_high:.1f}" x2="{cx:.1f}" y2="{y_q3:.1f}" stroke="{safe_color}" stroke-width="2"/>')
+        parts.append(f'<line x1="{cx:.1f}" y1="{y_q1:.1f}" x2="{cx:.1f}" y2="{y_low:.1f}" stroke="{safe_color}" stroke-width="2"/>')
+        parts.append(
+            f'<line x1="{cx - half * 0.6:.1f}" y1="{y_high:.1f}" x2="{cx + half * 0.6:.1f}" y2="{y_high:.1f}" stroke="{safe_color}" stroke-width="2"/>'
+        )
+        parts.append(
+            f'<line x1="{cx - half * 0.6:.1f}" y1="{y_low:.1f}" x2="{cx + half * 0.6:.1f}" y2="{y_low:.1f}" stroke="{safe_color}" stroke-width="2"/>'
+        )
+        parts.append(
+            f'<rect x="{cx - half:.1f}" y="{y_q3:.1f}" width="{box_width:.1f}" height="{max(y_q1 - y_q3, 1.0):.1f}" fill="{safe_color}">'
+            f"<title>{escape(group['name'])}: median {group['median']:g}, Q1 {group['q1']:g}, Q3 {group['q3']:g}</title></rect>"
+        )
+        parts.append(
+            f'<line x1="{cx - half:.1f}" y1="{y_median:.1f}" x2="{cx + half:.1f}" y2="{y_median:.1f}" stroke="#ffffff" stroke-width="2"/>'
+        )
+        for outlier in group["outliers"]:
+            parts.append(f'<circle cx="{cx:.1f}" cy="{y(outlier):.1f}" r="3.5" fill="{safe_outlier}"><title>{outlier:g}</title></circle>')
+        parts.append(f'<text x="{cx:.1f}" y="{max(height - 10, 0)}" text-anchor="middle" font-size="11">{escape(group["name"])}</text>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
 def render_chart(spec: Any) -> str:
     """Render any chart spec to an inline SVG string.
 
@@ -980,6 +1119,15 @@ def build_chart(spec: dict[str, Any]) -> str:
             color=spec.get("color", "#0A2F46"),
             target_color=spec.get("target_color", "#B03A3A"),
         )
+    if kind in ("boxplot", "box"):
+        return box_plot_chart(
+            spec.get("labels", []),
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            color=spec.get("color", "#0A2F46"),
+            outlier_color=spec.get("outlier_color", "#B03A3A"),
+        )
     raise ValueError(
-        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet)"
+        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet|boxplot)"
     )

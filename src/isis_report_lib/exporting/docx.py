@@ -90,14 +90,33 @@ def _add_image(
         shape._inline.docPr.set("descr", alt)
 
 
-def _chart_spec_rows(spec: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
+def _chart_spec_rows(spec: dict[str, Any]) -> tuple[list[str], list[list[Any]]]:
+    kind = spec.get("kind", "bar")
     labels = [str(label) for label in spec.get("labels", [])]
     values = list(spec.get("values", [])) if isinstance(spec.get("values"), (list, tuple)) else []
     targets = list(spec.get("targets", [])) if isinstance(spec.get("targets"), (list, tuple)) else []
-    rows = [{"label": label, "value": value} for label, value in zip(labels, values, strict=False)]
-    if spec.get("kind") == "bullet" and targets:
+    if kind in ("boxplot", "box"):
+        from isis_report_lib.charts import box_plot_stats
+
+        groups = box_plot_stats(labels, spec.get("values", []))
+        headers = ["Label", "Low", "Q1", "Median", "Q3", "High", "Outliers"]
+        rows = [
+            [
+                group["name"],
+                group["low"],
+                group["q1"],
+                group["median"],
+                group["q3"],
+                group["high"],
+                ", ".join(f"{value:g}" for value in group["outliers"]),
+            ]
+            for group in groups
+        ]
+        return headers, rows
+    rows = [[label, value] for label, value in zip(labels, values, strict=False)]
+    if kind == "bullet" and targets:
         for row, target in zip(rows, targets, strict=False):
-            row["target"] = target
+            row.append(target)
         return ["Label", "Value", "Target"], rows
     return ["Label", "Value"], rows
 
@@ -156,10 +175,9 @@ def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any],
                 sheet.rows[0].cells[index].text = header
             for row in rows:
                 cells = sheet.add_row().cells
-                cells[0].text = str(row.get("label", ""))
-                cells[1].text = str(row.get("value", ""))
-                if len(headers) == 3:
-                    cells[2].text = str(row.get("target", ""))
+                for index, value in enumerate(row):
+                    if index < len(cells):
+                        cells[index].text = "" if value is None else str(value)
     elif stype == "image":
         _add_image(
             document,

@@ -2,7 +2,7 @@
 
 Para relatórios livres, passe `sections` em vez de `data` + `layout`. Cada
 entrada é uma de `table` (motor tabular completo), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet`/`boxplot` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
 atributos, sem scripts ou referências de rede):
 
 ```python
@@ -39,6 +39,23 @@ openpyxl não gera gráfico nativo.
  "chart": {"kind": "funnel", "labels": ["Visit", "Signup", "Pay"], "values": [100, 50, 25]}}
 {"type": "chart", "title": "Revenue vs target",
  "chart": {"kind": "bullet", "labels": ["Revenue"], "values": [80], "targets": [100]}}
+```
+
+### Box plots
+
+`boxplot` (alias `box`) desenha uma caixa por grupo com linha de mediana, caixa
+Q1/Q3, bigodes de 1.5 IQR e outliers. Passe uma série numérica plana em
+`values` para uma caixa (nomeada por `labels[0]` ou `All`) ou uma lista de
+grupos numéricos para uma caixa cada (com `labels` opcionais, padrão
+`Group N`); `color` define caixa/bigodes e `outlier_color` os pontos de outlier.
+CSV/XLSX achatam uma linha por caixa como `Label`, `Low`, `Q1`, `Median`, `Q3`,
+`High`, `Outliers`; o gráfico continua apenas SVG (sem gráfico nativo no
+Excel).
+
+```python
+{"type": "chart", "title": "Scores",
+ "chart": {"kind": "boxplot", "labels": ["A", "B"],
+           "values": [[1, 2, 3, 4, 100], [10, 12, 14]], "outlier_color": "#B03A3A"}}
 ```
 
 ### Scatter com coluna x numérica

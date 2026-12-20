@@ -163,6 +163,31 @@ def _collect(
                     Column(key="value", label="Value"),
                     Column(key="target", label="Target"),
                 ]
+            elif kind in ("boxplot", "box"):
+                from isis_report_lib.charts import box_plot_stats
+
+                groups = box_plot_stats(spec.get("labels", []), spec.get("values", []))
+                rows = [
+                    {
+                        "label": group["name"],
+                        "low": group["low"],
+                        "q1": group["q1"],
+                        "median": group["median"],
+                        "q3": group["q3"],
+                        "high": group["high"],
+                        "outliers": ", ".join(f"{value:g}" for value in group["outliers"]),
+                    }
+                    for group in groups
+                ]
+                columns = [
+                    Column(key="label", label="Label"),
+                    Column(key="low", label="Low"),
+                    Column(key="q1", label="Q1"),
+                    Column(key="median", label="Median"),
+                    Column(key="q3", label="Q3"),
+                    Column(key="high", label="High"),
+                    Column(key="outliers", label="Outliers"),
+                ]
             else:
                 labels = [str(label) for label in spec.get("labels", [])]
                 rows = [{"label": lb, "value": v} for lb, v in zip(labels, spec.get("values", []), strict=True)]

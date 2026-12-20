@@ -241,3 +241,48 @@ def test_treemap_funnel_and_bullet_charts():
     assert "<line" in build_chart({"kind": "bullet", "labels": ["A"], "values": [1], "targets": [2]})
     with pytest.raises(ValueError, match="Bullet chart targets"):
         build_chart({"kind": "bullet", "labels": ["A"], "values": [1]})
+
+
+def test_box_plot_stats_chart_and_validation():
+    from isis_report_lib.charts import box_plot_chart, box_plot_stats, build_chart
+
+    groups = box_plot_stats(["A", "B"], [[1, 2, 3, 4, 100], [10, 12, 14]])
+    first, second = groups
+    assert (first["name"], first["low"], first["q1"], first["median"], first["q3"], first["high"], first["outliers"]) == (
+        "A",
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        4.0,
+        [100.0],
+    )
+    assert (second["name"], second["q1"], second["median"], second["q3"], second["outliers"]) == ("B", 11.0, 12.0, 13.0, [])
+    flat = box_plot_stats([], [5, 5, 5])
+    assert len(flat) == 1 and flat[0]["name"] == "All" and flat[0]["median"] == 5.0
+    unnamed = box_plot_stats([], [[1], [2]])
+    assert [group["name"] for group in unnamed] == ["Group 1", "Group 2"]
+
+    svg = box_plot_chart(["<A>", "B"], [[1, 2, 3, 4, 100], [10, 12, 14]], outlier_color="#ff0000")
+    assert svg.count("<rect") == 2
+    assert svg.count("<circle") == 1
+    assert "#ff0000" in svg and "&lt;A&gt;" in svg
+    assert "<title>&lt;A&gt;: median 3, Q1 2, Q3 4</title>" in svg
+    assert "<title>100</title>" in svg
+    assert "Box plot chart: &lt;A&gt;, B" in svg
+    assert build_chart({"kind": "box", "values": [1, 2, 3, 4, 100]}).count("<circle") == 1
+    assert build_chart({"kind": "boxplot", "labels": ["A"], "values": [1, 2, 3]}).count("<rect") == 1
+    with pytest.raises(ValueError, match="at least one value"):
+        box_plot_chart([], [])
+    with pytest.raises(ValueError, match="at least one value"):
+        box_plot_chart(["A"], [[]])
+    with pytest.raises(ValueError, match="all numbers or all groups"):
+        box_plot_chart([], [1, [2]])
+    with pytest.raises(ValueError, match="must match in length"):
+        box_plot_chart(["A"], [[1], [2]])
+    with pytest.raises(ValueError, match="must be numeric"):
+        box_plot_chart([], ["x"])
+    with pytest.raises(ValueError, match="must be finite"):
+        box_plot_chart([], [float("nan")])
+    with pytest.raises(ValueError, match="must be a list"):
+        box_plot_chart([], "1,2,3")
