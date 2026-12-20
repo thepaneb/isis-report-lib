@@ -564,3 +564,13 @@ def test_row_rules_validation():
         build_report(data, {"items": {**fields, "$row_rules": [{"equals": 1, "bold": True}]}})
     with pytest.raises(ValueError, match="row_rules"):
         build_report(data, {"items": {**fields, "$row_rules": [{"field": "v", "equals": 1, "background": "red"}]}})
+
+
+def test_image_option_validation():
+    from isis_report_lib.layout import build_report
+    from isis_report_lib.layout.fields import validate_image_fields
+
+    validate_image_fields({}, [{"v": 1}])
+    validate_image_fields({"photo": {"image": True}}, ["not-a-dict", {"photo": None}])
+    with pytest.raises(ValueError, match="image"):
+        build_report([{"v": 1}], {"v": {"label": "V", "image": "yes"}})
