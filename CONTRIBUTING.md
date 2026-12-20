@@ -126,6 +126,7 @@ python -m pymarkdown --config .pymarkdown.json scan README.md CHANGELOG.md CONTR
 vale README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br   # needs the Vale binary
 python -m zensical build --strict             # only when docs change
 python scripts/gen_api_docs.py --check        # public API/docstring changes
+python scripts/public_api.py --check          # public API surface snapshot
 python scripts/gen_gallery.py                 # only when gallery artifacts change
 bash scripts/fuzz-smoke.sh 30                 # parsers changed (Linux/macOS, needs atheris)
 ```

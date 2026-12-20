@@ -525,12 +525,12 @@ export fidelity intact.
   as `meta.locale`, `meta.limits.max_rows`, `layout.orders.total.aggregate` or
   `xlsx_options.excel_table`; message text and `ValueError` compatibility are
   unchanged.
-- **Public API surface snapshot** - Rust records its public items in
-  `parity/public-api.txt` and CI fails when the surface changes. Python has no
-  guard around its `__all__` (120 names), signatures or `TypedDict` keys; a
-  `scripts/public_api.py --check` snapshot in the `tooling` job and release
-  preflight would make additions/removals deliberate and complement the
-  generated `docs/api.md`.
+- **Public API surface snapshot** - **done (2026-12-20)**:
+  `scripts/public_api.py` generates and checks `docs/public-api.txt` with
+  every `__all__` name, normalized signatures (annotations stripped for
+  interpreter stability), class methods/properties, dataclass/Pydantic fields
+  and TypedDict keys (required/optional); `--check` runs in the CI `tooling`
+  job and release preflight.
 
 **Charts and outputs**
 - **Treemap, funnel and bullet charts** - **done (2026-12-20)**: new

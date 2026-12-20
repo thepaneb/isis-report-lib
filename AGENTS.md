@@ -135,6 +135,7 @@ python -m ruff check src tests demo
 python -m ruff format --check src tests demo
 python -m mypy src
 python scripts/gen_api_docs.py --check      # docs/api.md is generated from docstrings
+python scripts/public_api.py --check        # docs/public-api.txt snapshot (__all__, signatures, fields/keys)
 python scripts/gen_logo_assets.py --check   # docs logo assets are generated from base.jinja
 python -m zensical build --strict           # docs/ (English)
 python -m zensical build --strict --config-file zensical.pt-br.toml  # docs-pt-br/ (PT-BR)
