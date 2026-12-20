@@ -114,6 +114,10 @@ def _iter_rows(table: Table):
         row = []
         for column in table.columns:
             raw = record.get(column.key)
+            if isinstance(column.field, dict) and column.field.get("image"):
+                # Data-URI images are embedded in HTML only; the sheet keeps a label.
+                row.append((raw, column, column.label or "[image]"))
+                continue
             mapped = field_text(raw, column.field)
             value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
             row.append((raw, column, _guard_formula(value, raw)))

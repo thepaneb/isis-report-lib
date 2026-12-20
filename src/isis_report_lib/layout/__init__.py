@@ -49,6 +49,8 @@ Report parameters (Phase 1 + running balances):
   ``running_balance`` accumulate with ``Decimal`` (from ``str(value)``) instead
   of floats. Fields ``"tooltip"`` (static text) and ``"tooltip_field"`` (another
   field's value) add a `title` attribute to the HTML cells.
+Field ``"image": true`` renders a data-URI image value as an
+  ``<img>`` in HTML/PDF (validated by the media gate; CSV/XLSX keep the label).
 - ``meta.summary_side``: ``"top"`` | ``"bottom"`` (default) — grand summary
   placement.
 - field ``"visible": false`` — drop the column; ``"visible_when": {condition}`` —

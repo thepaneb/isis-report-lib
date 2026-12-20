@@ -123,6 +123,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - Themes (brand kits): `meta.theme: "forest"` (or `mono`, `sunset`, `default`) or an object `{brand_color, strips, header_contrast, font}`; `meta.accent_color` still wins over the brand color.
 - Watermark and media: `Watermark("DRAFT").with_opacity(0.1).to_dict()` and `Media.image(png_bytes)` (a data URI, validated on use).
 - Cell tooltips: field `tooltip: "text"` (static) or `tooltip_field: "<other field>"` adds a `title` attribute in HTML.
+- Image cells: field `image: true` renders a data-URI image value as an `<img>` in HTML/PDF (the media gate validates it); CSV/XLSX keep the column label.
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
 - Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`.
 - Group header/footer fields render by name (a missing key no longer drops another field); `hide_if_missing: true` omits that field when the record has no such key.

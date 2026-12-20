@@ -1239,3 +1239,27 @@ def test_validate_payload_helper():
         validate_payload({"meta": "bad"})
     with pytest.raises(PayloadError, match="Invalid payload"):
         validate_payload(42)
+
+
+def test_image_cells():
+    import io
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_csv, generate_xlsx, render_html
+
+    pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"items": {"photo": {"label": "Photo", "image": True}, "name": {"label": "Name"}}},
+        "data": [{"items": [{"photo": pixel, "name": "Pen"}, {"photo": None, "name": "Book"}]}],
+    }
+    html = render_html(payload)
+    assert f'<img src="{pixel}" alt="Photo"' in html
+    assert html.count("<img") == 1
+    csv_text = generate_csv(payload)
+    assert "Photo" in csv_text and "base64" not in csv_text
+    sheet = load_workbook(io.BytesIO(generate_xlsx(payload))).worksheets[0]
+    assert sheet.cell(row=3, column=1).value == "Photo"
+    with pytest.raises(ValueError, match="image"):
+        render_html({**payload, "data": [{"items": [{"photo": "https://example.com/x.png", "name": "X"}]}]})
