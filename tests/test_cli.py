@@ -842,3 +842,37 @@ def test_validate_multiple_formats(tmp_path, capsys):
     assert main(["validate", str(toon), str(jsonl), str(csv), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report == {"checked": 3, "problems": []}
+
+
+def test_generate_batch_directory(tmp_path, capsys):
+    source = tmp_path / "reports"
+    source.mkdir()
+    payload = {"meta": {"title": "T"}, "layout": {"v": {"label": "V"}}, "data": [{"v": 1}]}
+    (source / "a.json").write_text(json.dumps(payload), encoding="utf-8")
+    (source / "b.json").write_text(json.dumps(payload), encoding="utf-8")
+    target = tmp_path / "out"
+    assert main(["generate", str(source), "-o", str(target), "--format", "csv"]) == 0
+    assert (target / "a.csv").exists()
+    assert (target / "b.csv").exists()
+    assert "a.csv" in capsys.readouterr().out
+
+
+def test_generate_batch_errors(tmp_path, capsys):
+    source = tmp_path / "reports"
+    source.mkdir()
+    payload = {"meta": {"title": "T"}, "data": [{"v": 1}]}
+    (source / "ok.json").write_text(json.dumps(payload), encoding="utf-8")
+    (source / "bad.json").write_text("{nope", encoding="utf-8")
+    target = tmp_path / "out"
+    assert main(["generate", str(source), "-o", str(target), "--format", "csv"]) == 1
+    assert (target / "ok.csv").exists()
+    assert "bad.json" in capsys.readouterr().err
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert main(["generate", str(empty)]) == 2
+    assert main(["generate", str(source), "-o", str(tmp_path / "out.csv")]) == 2
+    same = tmp_path / "same"
+    same.mkdir()
+    (same / "x.json").write_text(json.dumps(payload), encoding="utf-8")
+    assert main(["generate", str(same), "-o", str(same), "--format", "json"]) == 1
+    assert "overwrite" in capsys.readouterr().err
