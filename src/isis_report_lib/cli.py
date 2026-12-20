@@ -268,6 +268,17 @@ def build_parser() -> argparse.ArgumentParser:
     inspect.add_argument("--json", action="store_true", help="Print the report as JSON.")
     inspect.set_defaults(func=_cmd_inspect)
 
+    structure = sub.add_parser("structure", help="Dump a PDF structure tree (roles, alt text and MCIDs).")
+    structure.add_argument("input", type=Path, help="PDF file.")
+    structure.add_argument(
+        "--password-env",
+        default=None,
+        metavar="VAR",
+        help="Environment variable holding the PDF password (never passed in argv).",
+    )
+    structure.add_argument("--json", action="store_true", help="Print the tree as JSON.")
+    structure.set_defaults(func=_cmd_structure)
+
     return parser
 
 
@@ -841,6 +852,38 @@ def _human_size(size: int) -> str:
     if size < 1024 * 1024:
         return f"{size / 1024:.1f} KiB"
     return f"{size / (1024 * 1024):.1f} MiB"
+
+
+def _cmd_structure(args: argparse.Namespace) -> int:
+    from isis_report_lib.pdf_processing.structure import inspect_pdf_structure, structure_text
+
+    try:
+        pdf = args.input.read_bytes()
+    except FileNotFoundError:
+        print(f"isis-report: error: Input file not found: {args.input}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"isis-report: error: Cannot read {args.input}: {e}", file=sys.stderr)
+        return 2
+    password = None
+    if args.password_env:
+        password = os.environ.get(args.password_env)
+        if password is None:
+            print("isis-report: error: the --password-env variable is not set", file=sys.stderr)
+            return 2
+    try:
+        tree = inspect_pdf_structure(pdf, password=password)
+    except (ValueError, ImportError) as e:
+        print(f"isis-report: error: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # noqa: BLE001 - report any structure inspection failure as exit 1
+        print(f"isis-report: failed to inspect the PDF structure: {e}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(tree, ensure_ascii=False, indent=2))
+    else:
+        sys.stdout.write(structure_text(tree))
+    return 0
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:

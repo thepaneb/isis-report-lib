@@ -103,7 +103,9 @@ from isis_report_lib.pdf_metadata import (
     decrypt_pdf,
     extract_pdf_attachment,
     inspect_pdf_security,
+    inspect_pdf_structure,
     list_pdf_attachments,
+    structure_text,
 )
 from isis_report_lib.pdf_options import PdfEncryption, PdfMetadata, PdfPermissions, PdfProfile
 from isis_report_lib.rendering import RenderOptions, TemplateLint, lint_template
@@ -203,6 +205,8 @@ __all__ = [
     "PdfAttachmentInfo",
     "PdfSecurityInfo",
     "inspect_pdf_security",
+    "inspect_pdf_structure",
+    "structure_text",
     "list_pdf_attachments",
     "extract_pdf_attachment",
     "convert_layout",

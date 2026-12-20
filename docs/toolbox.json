@@ -86,6 +86,12 @@
       "summary": "Lint a template against the rendering context (variables read and unknown names; --json for a report)."
     },
     {
+      "id": "structure",
+      "kind": "cli",
+      "command": "isis-report structure report.pdf --json",
+      "summary": "Dump a PDF structure tree (roles, alt text and MCIDs) as text or JSON; --password-env for encrypted files."
+    },
+    {
       "id": "mcp",
       "kind": "cli",
       "command": "isis-report mcp",

@@ -539,12 +539,12 @@ export fidelity intact.
   bullet `targets`), CSV/XLSX flattening (plus `Target` for bullet) and no
   native Excel chart; available through sections, `render_chart`, the `chart`
   CLI and MCP.
-- **PDF structure tree inspection** - Rust `isis-report structure <pdf>` dumps
-  roles, alt text and MCIDs as text or JSON (with `--password-env`). Python has
-  page/encryption/attachment inspection and PDF/UA tagging but no view of the
-  tagged structure; `inspect_pdf_structure(pdf, password=...)` plus
-  `structure_text()` and an `isis-report structure` command would triage
-  veraPDF/accessibility findings directly.
+- **PDF structure tree inspection** - **done (2026-12-20)**:
+  `inspect_pdf_structure` returns the tagged structure tree (`object`, `role`,
+  `title`/`alt`/`actual_text`, `children`, MCID leaves; `[]` when untagged),
+  `structure_text` renders it indented, and `isis-report structure <pdf>
+  [--json] [--password-env VAR]` exposes it with cycle/depth guards and
+  encrypted-PDF support.
 - **DOCX composed sections and images** - DOCX currently writes tables and the
   summary only. Add the composed flow (text paragraphs, KPI table, TOC list,
   captions and source notes) and embed `image`/logo data URIs as pictures via

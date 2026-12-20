@@ -244,6 +244,7 @@ isis-report verify report.signed.pdf --key-file old.key --key-file new.key
 # Inspect a PDF (pages, encryption, embedded files) and extract an attachment
 isis-report inspect report.pdf
 isis-report inspect report.pdf --json
+isis-report structure report.pdf --json   # tagged structure tree (roles/alt/MCIDs)
 isis-report inspect report.pdf --extract data.csv -o data.csv
 # Encrypted input: pass the password through an environment variable, never argv
 PDF_PASSWORD=... isis-report inspect secret.pdf --password-env PDF_PASSWORD
@@ -593,6 +594,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `normalize_limits(limits)` / `check_quotas(payload, limits?)` | validate a limits mapping and enforce the operator quota before rendering (raises `QuotaExceededError`) |
 | `ReportError` subclasses (`PayloadError`, `LayoutError`, `FormattingError`, `ExportError`, `QuotaExceededError`, ...) | typed `ValueError` subclasses; errors that know the offending field expose it as `.field` (e.g. `meta.locale`, `meta.limits.max_rows`, `layout.orders.total.aggregate`) |
 | `lint_template(template_name, template_dir?, meta?) -> TemplateLint` | static template lint: sorted `variables` and `unknown_variables` against the rendering context (CLI `isis-report lint`) |
+| `inspect_pdf_structure(pdf_bytes, *, password?)` / `structure_text(tree)` | dump a PDF structure tree (`object`, `role`, `title`/`alt`/`actual_text`, `children`, `{"mcid"}` leaves; CLI `isis-report structure` text or `--json`) |
 | `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
 | `register_section(name, renderer)` / `available_sections()` | add a custom section `type` (renderer returns HTML, allow-list sanitized; an `isis_report_lib.sections` entry point works too) |

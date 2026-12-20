@@ -8,6 +8,7 @@ isis-report generate payload.json --format text -o report.txt
 isis-report render payload.json --format text -o report.txt
 isis-report render order.toon --inline-css -o email.html   # needs the email extra
 isis-report schema -o payload.schema.json                 # JSON Schema for editors
+isis-report structure report.pdf --json                    # PDF structure tree (roles/alt/MCIDs)
 isis-report chart chart.json -o chart.svg                 # chart spec -> standalone SVG
 isis-report diff a.json b.json --format csv              # unified diff (exit 0/1)
 isis-report lint templates/report.jinja --input payload.json  # unknown template variables
