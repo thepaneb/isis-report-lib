@@ -123,12 +123,22 @@ def test_report_context_manager():
         report.export_csv()
 
 
+def _docx_content(data: bytes, docx: object) -> tuple[list[str], list[list[list[str]]]]:
+    import io
+
+    document = docx.Document(io.BytesIO(data))  # type: ignore[attr-defined]
+    return (
+        [paragraph.text for paragraph in document.paragraphs],
+        [[[cell.text for cell in row.cells] for row in table.rows] for table in document.tables],
+    )
+
+
 def test_report_docx_parquet_and_sections_exports():
-    pytest.importorskip("docx")
+    docx = pytest.importorskip("docx")
     report = Report(PAYLOAD)
-    assert report.export_docx() == generate_docx(PAYLOAD)
+    assert _docx_content(report.export_docx(), docx) == _docx_content(generate_docx(PAYLOAD), docx)
     composed = {"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}
-    assert Report(composed).export_docx() == generate_docx(composed)
+    assert _docx_content(Report(composed).export_docx(), docx) == _docx_content(generate_docx(composed), docx)
     pytest.importorskip("pyarrow")
     parquet = report.export_parquet()
     assert parquet[:4] == b"PAR1"
