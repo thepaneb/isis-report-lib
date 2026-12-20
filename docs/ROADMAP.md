@@ -427,8 +427,9 @@ output formats and extension points.
 - **DOCX output** - **done (2026-12-19)**: `generate_docx` writes a Word
   document (headings, tables, summary) through the optional `[docx]` extra
   (python-docx); the CLI accepts `--format docx`.
-- **Images in cells** (`image: true` on a field) - reviewed in survey 6 and not
-  adopted; feasible now that the media gate validates data URIs per cell.
+- **Images in cells** - **done (2026-12-19)**: field `image: true` renders a
+  data-URI image in HTML/PDF after the media gate validates it (CSV/XLSX keep
+  the column label).
 - **Examples in the JSON Schema** - `payload_schema()` has no `examples`, which
   would improve editor completion.
 

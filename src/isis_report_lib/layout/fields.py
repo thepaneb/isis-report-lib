@@ -66,6 +66,10 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
         if field_def["rounding"] not in _ROUNDINGS:
             raise ValueError(f"Invalid rounding for field {name!r} (expected one of {sorted(_ROUNDINGS)}): {field_def['rounding']!r}")
         out["rounding"] = field_def["rounding"]
+    if "image" in field_def:
+        if not isinstance(field_def["image"], bool):
+            raise ValueError(f"Invalid image for field {name!r} (must be true/false): {field_def['image']!r}")
+        out["image"] = field_def["image"]
     for key in ("tooltip", "tooltip_field"):
         if key in field_def:
             value = field_def[key]
@@ -232,3 +236,19 @@ def field_visible(field_def: dict[str, Any], rows: list[dict[str, Any]]) -> bool
         raise ValueError(f"Invalid visible_when scope: {scope!r}")
     matches = [evaluate_condition(r, condition) for r in rows if isinstance(r, dict)]
     return any(matches) if scope == "any" else all(matches)
+
+
+def validate_image_fields(field_defs: dict[str, Any], rows: list[Any]) -> None:
+    """Check that image fields hold valid data-URI images (media gate)."""
+    image_fields = [name for name, definition in field_defs.items() if isinstance(definition, dict) and definition.get("image")]
+    if not image_fields:
+        return
+    from isis_report_lib.media import normalize_image_src
+
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for name in image_fields:
+            value = row.get(name)
+            if value is not None:
+                normalize_image_src(value, f"field {name!r} image")

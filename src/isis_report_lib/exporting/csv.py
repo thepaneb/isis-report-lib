@@ -64,6 +64,9 @@ def _cell_text(row: dict[str, Any], column: Column, fmt: Any) -> str:
     """Render one CSV cell (SVG sparklines become block art)."""
     from isis_report_lib.formatting import sparkline_text
 
+    if isinstance(column.field, dict) and column.field.get("image"):
+        # Data-URI images are embedded in HTML only; the text export keeps a label.
+        return column.label or "[image]"
     if column.mask == "sparkline":
         return sparkline_text(row.get(column.key))
     return fmt(row.get(column.key), column.mask, field=column.field)

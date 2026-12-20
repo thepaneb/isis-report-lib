@@ -11,6 +11,7 @@ from isis_report_lib.layout.fields import (
     _apply_spanner_spans,
     _visible_fields,
     format_field,
+    validate_image_fields,
 )
 from isis_report_lib.layout.rows import filter_rows, sort_rows
 
@@ -146,6 +147,7 @@ def _convert_item(record: dict[str, Any], node: dict[str, Any]) -> dict[str, Any
     """
     field_defs, group_nodes, _options = split_layout_node(node)
     fields = {k: record.get(k) for k in field_defs if k in record}
+    validate_image_fields(field_defs, [record])
 
     groups: list[dict[str, Any]] = []
     details: dict[str, Any] = {}
@@ -288,6 +290,7 @@ def _build_layout(node: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str,
         if _has_nested_groups(sub):
             continue
         sub_fields, _sg, sub_options = split_layout_node(sub)
+        validate_image_fields(sub_fields, child_rows[gkey])
         caption = sub_options.get("caption")
         if caption is not None:
             if not isinstance(caption, str) or not caption.strip():

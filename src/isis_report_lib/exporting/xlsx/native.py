@@ -118,9 +118,14 @@ def _native_workbook(
             row: list[Any] = []
             for col_index, column in enumerate(table.columns):
                 raw = record.get(column.key)
-                mapped = field_text(raw, column.field)
-                value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
-                value = _guard_formula(value, raw)
+                value: Any
+                if isinstance(column.field, dict) and column.field.get("image"):
+                    # Data-URI images are embedded in HTML only; the sheet keeps a label.
+                    value = column.label or "[image]"
+                else:
+                    mapped = field_text(raw, column.field)
+                    value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
+                    value = _guard_formula(value, raw)
                 if value is not None and not isinstance(value, (bool, int, float, str, datetime.date)):
                     return None
                 if isinstance(value, datetime.date) and not supports_dates:
