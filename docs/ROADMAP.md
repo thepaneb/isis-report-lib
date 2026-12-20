@@ -430,8 +430,11 @@ output formats and extension points.
 - **Images in cells** - **done (2026-12-19)**: field `image: true` renders a
   data-URI image in HTML/PDF after the media gate validates it (CSV/XLSX keep
   the column label).
-- **Examples in the JSON Schema** - `payload_schema()` has no `examples`, which
-  would improve editor completion.
+- **Examples in the JSON Schema** - **done (2026-12-20)**: `payload_schema()`
+  includes two complete payload examples (tabular and composed) plus
+  property-level examples for `meta`, `layout`, `data`, `sections` and every
+  `MetaInfo` field, so editors complete payloads and `isis-report schema`
+  ships them.
 
 **CLI and automation**
 - **Batch CLI over a directory** - **done (2026-12-19)**:

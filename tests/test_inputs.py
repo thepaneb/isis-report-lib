@@ -345,6 +345,37 @@ def test_payload_schema_shape():
     assert "meta" in schema["properties"] and "data" in schema["properties"]
 
 
+def test_payload_schema_examples():
+    from isis_report_lib import payload_schema, validate_payload
+
+    schema = payload_schema()
+    json.dumps(schema)
+    examples = schema["examples"]
+    assert len(examples) == 2
+    assert "layout" in examples[0] and "sections" in examples[1]
+    for example in examples:
+        validate_payload(example)
+    props = schema["properties"]
+    assert props["meta"]["examples"][0]["title"] == "Sales Order"
+    assert props["layout"]["examples"][0]["product"]["label"] == "Product"
+    assert props["layout"]["anyOf"][0]["examples"][0]["total"]["aggregate"] == "sum"
+    assert props["data"]["examples"][0][0]["product"] == "Pen"
+    assert props["sections"]["examples"][0][0]["type"] == "text"
+    assert {item["type"] for item in props["sections"]["anyOf"][0]["items"]["examples"]} == {
+        "text",
+        "table",
+        "kpi",
+        "chart",
+    }
+    meta_props = schema["$defs"]["MetaInfo"]["properties"]
+    assert "pt-BR" in meta_props["locale"]["examples"]
+    assert meta_props["limits"]["examples"][0]["max_rows"] == 1000
+    assert "examples" not in meta_props["direction"]  # the enum is its completion list
+    # Each call returns an independent schema (no shared mutable example dicts).
+    schema["examples"][0]["meta"]["title"] = "changed"
+    assert payload_schema()["examples"][0]["meta"]["title"] == "Sales Order"
+
+
 def test_clean_value_edge_cases():
     pd = pytest.importorskip("pandas")
 

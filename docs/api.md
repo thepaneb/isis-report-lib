@@ -574,7 +574,7 @@ header_row, limit), `from_markdown` (table, coerce, encoding) and
 def payload_schema() -> dict[str, typing.Any]
 ```
 
-Return the JSON Schema of the report payload (for editors and validation).
+Return the JSON Schema of the report payload (with examples for editors and validation).
 
 ## Formatting
 

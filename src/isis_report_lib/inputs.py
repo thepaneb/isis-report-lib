@@ -7,6 +7,7 @@ for ``generate_pdf`` / ``generate_xlsx`` / ``generate_csv``::
     generate_pdf(from_dataframe(df, meta={"title": "Sales"}))
 """
 
+import copy
 import csv as csv_module
 import json
 import math
@@ -578,11 +579,105 @@ def from_json(
     raise InputError(f"JSON input must be a list or a payload object, got {type(loaded).__name__}")
 
 
+_SCHEMA_META_EXAMPLE: dict[str, Any] = {
+    "title": "Sales Order",
+    "sub_title": "2024",
+    "company": "ACME",
+    "locale": "en-US",
+    "page": {"size": "A4", "orientation": "portrait", "margins": {"top": "15mm", "bottom": "15mm"}},
+    "accent_color": "#0A2F46",
+    "theme": "forest",
+}
+
+_SCHEMA_LAYOUT_EXAMPLE: dict[str, Any] = {
+    "product": {"label": "Product", "format_mask": "str", "alignment": "left"},
+    "total": {"label": "Total", "format_mask": "float", "alignment": "right", "aggregate": "sum"},
+    "orders": {
+        "order": {"label": "Code", "format_mask": "int", "alignment": "right"},
+        "total": {"label": "Total", "format_mask": "float", "alignment": "right"},
+    },
+}
+
+_SCHEMA_DATA_EXAMPLE: list[dict[str, Any]] = [
+    {"product": "Pen", "total": 5.5, "orders": [{"order": 1, "total": 5.5}]},
+    {"product": "Ink", "total": 12.0, "orders": []},
+]
+
+_SCHEMA_SECTION_EXAMPLES: list[dict[str, Any]] = [
+    {"type": "text", "title": "Intro", "paragraphs": ["Hello.", "World."]},
+    {
+        "type": "table",
+        "title": "Sales",
+        "layout": {"product": {"label": "Product", "format_mask": "str"}},
+        "data": [{"product": "Pen"}],
+    },
+    {"type": "kpi", "title": "Totals", "items": [{"label": "Orders", "value": 42, "format_mask": "int"}]},
+    {
+        "type": "chart",
+        "title": "Trend",
+        "chart": {"kind": "bar", "labels": ["Jan", "Feb"], "values": [10, 20]},
+    },
+]
+
+_SCHEMA_META_FIELD_EXAMPLES: dict[str, Any] = {
+    "title": ["Sales Order"],
+    "sub_title": ["2024"],
+    "company": ["ACME"],
+    "mode": ["exact"],
+    "page": [{"size": "A4", "orientation": "portrait", "margins": {"top": "15mm", "bottom": "15mm"}}],
+    "locale": ["en-US", "pt-BR"],
+    "currency": ["USD", "BRL"],
+    "accent_color": ["#0A2F46"],
+    "logo": ["data:image/png;base64,..."],
+    "watermark": [{"text": "DRAFT", "opacity": 0.08}],
+    "printed_at": ["2026-12-20 10:30:00"],
+    "summary_side": ["bottom", "top"],
+    "source_note": ["Source: ERP export"],
+    "empty_text": ["No records."],
+    "limits": [{"max_rows": 1000, "max_bytes": 1048576}],
+    "style": [{"header": {"background": "#0A2F46", "color": "#ffffff"}}],
+    "theme": ["forest", {"brand_color": "#0A2F46", "font": "Georgia, serif"}],
+}
+
+
+def _with_schema_examples(schema: dict[str, Any]) -> dict[str, Any]:
+    """Attach editor-friendly examples to a generated ReportPayload schema."""
+    meta = copy.deepcopy(_SCHEMA_META_EXAMPLE)
+    layout = copy.deepcopy(_SCHEMA_LAYOUT_EXAMPLE)
+    data = copy.deepcopy(_SCHEMA_DATA_EXAMPLE)
+    sections = copy.deepcopy(_SCHEMA_SECTION_EXAMPLES)
+    tabular = {"meta": copy.deepcopy(meta), "layout": copy.deepcopy(layout), "data": copy.deepcopy(data)}
+    composed: dict[str, Any] = {
+        "meta": {**copy.deepcopy(meta), "title": "Board Pack"},
+        "sections": copy.deepcopy(sections),
+    }
+    schema["examples"] = [tabular, composed]
+
+    props = schema.setdefault("properties", {})
+    props["meta"]["examples"] = [copy.deepcopy(meta)]
+    props["layout"]["examples"] = [copy.deepcopy(layout)]
+    props["data"]["examples"] = [copy.deepcopy(data)]
+    props["sections"]["examples"] = [copy.deepcopy(sections)]
+    layout_object = props["layout"].get("anyOf", [{}])[0]
+    layout_object["examples"] = [copy.deepcopy(layout)]
+    sections_object = props["sections"].get("anyOf", [{}])[0]
+    sections_object["examples"] = [copy.deepcopy(sections)]
+    items = sections_object.get("items")
+    if isinstance(items, dict):
+        items["examples"] = copy.deepcopy(sections)
+
+    meta_props = schema.get("$defs", {}).get("MetaInfo", {}).get("properties", {})
+    for name, examples in _SCHEMA_META_FIELD_EXAMPLES.items():
+        if name in meta_props:
+            meta_props[name]["examples"] = copy.deepcopy(examples)
+    return schema
+
+
 def payload_schema() -> dict[str, Any]:
-    """Return the JSON Schema of the report payload (for editors and validation)."""
+    """Return the JSON Schema of the report payload (with examples for editors and validation)."""
     from isis_report_lib.models import ReportPayload
 
-    return ReportPayload.model_json_schema()
+    return _with_schema_examples(ReportPayload.model_json_schema())
 
 
 def _with_meta_layout(payload: dict[str, Any], meta: dict[str, Any] | None, layout: dict[str, Any] | None) -> dict[str, Any]:
