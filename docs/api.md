@@ -1228,15 +1228,18 @@ Plain `meta.watermark` mapping (unset options omitted).
 ### `ReportError`
 
 ```python
-class ReportError
+class ReportError(*args: Any, field: str | None = None) -> None
 ```
 
 Base class for isis-report-lib errors (also a `ValueError`).
 
+`field` is the dotted payload/option path when known (`None` otherwise)
+and does not change the message text.
+
 ### `PayloadError`
 
 ```python
-class PayloadError
+class PayloadError(*args: Any, field: str | None = None) -> None
 ```
 
 Invalid report payload shape or values.
@@ -1244,7 +1247,7 @@ Invalid report payload shape or values.
 ### `LayoutError`
 
 ```python
-class LayoutError
+class LayoutError(*args: Any, field: str | None = None) -> None
 ```
 
 Invalid layout definition or unsupported report parameter.
@@ -1252,7 +1255,7 @@ Invalid layout definition or unsupported report parameter.
 ### `QuotaExceededError`
 
 ```python
-class QuotaExceededError
+class QuotaExceededError(*args: Any, field: str | None = None) -> None
 ```
 
 The payload exceeded an operator quota (records, bytes or nesting).
@@ -1260,7 +1263,7 @@ The payload exceeded an operator quota (records, bytes or nesting).
 ### `FormattingError`
 
 ```python
-class FormattingError
+class FormattingError(*args: Any, field: str | None = None) -> None
 ```
 
 Unknown locale or invalid mask/format configuration.
@@ -1268,7 +1271,7 @@ Unknown locale or invalid mask/format configuration.
 ### `ExportError`
 
 ```python
-class ExportError
+class ExportError(*args: Any, field: str | None = None) -> None
 ```
 
 Invalid XLSX/CSV export options.
@@ -1276,7 +1279,7 @@ Invalid XLSX/CSV export options.
 ### `PdfError`
 
 ```python
-class PdfError
+class PdfError(*args: Any, field: str | None = None) -> None
 ```
 
 PDF rendering, post-processing or backend failure.
@@ -1284,7 +1287,7 @@ PDF rendering, post-processing or backend failure.
 ### `PdfOptionError`
 
 ```python
-class PdfOptionError
+class PdfOptionError(*args: Any, field: str | None = None) -> None
 ```
 
 Unsupported or conflicting PDF options (PDF/A, PDF/UA, encryption, ...).
@@ -1292,7 +1295,7 @@ Unsupported or conflicting PDF options (PDF/A, PDF/UA, encryption, ...).
 ### `TemplateError`
 
 ```python
-class TemplateError
+class TemplateError(*args: Any, field: str | None = None) -> None
 ```
 
 Invalid or blocked Jinja template.
@@ -1300,7 +1303,7 @@ Invalid or blocked Jinja template.
 ### `InputError`
 
 ```python
-class InputError
+class InputError(*args: Any, field: str | None = None) -> None
 ```
 
 Invalid input source or adapter option.
@@ -1308,7 +1311,7 @@ Invalid input source or adapter option.
 ### `SignatureError`
 
 ```python
-class SignatureError
+class SignatureError(*args: Any, field: str | None = None) -> None
 ```
 
 Invalid signing key, algorithm or configuration.

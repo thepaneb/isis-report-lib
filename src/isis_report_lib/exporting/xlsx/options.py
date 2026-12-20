@@ -61,11 +61,11 @@ def _normalize_xlsx_options(options: dict[str, Any] | None) -> dict[str, Any]:
     if options is None:
         return {}
     if not isinstance(options, dict):
-        raise ExportError("XLSX options must be an object")
+        raise ExportError("XLSX options must be an object", field="xlsx_options")
     unknown = set(options) - _XLSX_OPTION_KEYS
     if unknown:
-        raise ExportError(f"Unsupported XLSX options: {', '.join(sorted(unknown))}")
+        raise ExportError(f"Unsupported XLSX options: {', '.join(sorted(unknown))}", field=f"xlsx_options.{sorted(unknown)[0]}")
     for key in _XLSX_OPTION_KEYS:
         if key in options and not isinstance(options[key], bool):
-            raise ExportError(f"XLSX {key} must be a boolean")
+            raise ExportError(f"XLSX {key} must be a boolean", field=f"xlsx_options.{key}")
     return dict(options)

@@ -276,7 +276,7 @@ def normalize_locale(locale: str) -> str:
     try:
         Locale.parse(norm)
     except (UnknownLocaleError, ValueError) as e:
-        raise FormattingError(f"Unknown locale: {locale!r}") from e
+        raise FormattingError(f"Unknown locale: {locale!r}", field="meta.locale") from e
     return norm
 
 
@@ -288,7 +288,7 @@ def default_currency(normalized_locale: str) -> str:
         codes = get_territory_currencies(territory) if territory else []
         return codes[0] if codes else "USD"
     except UnknownLocaleError as e:
-        raise FormattingError(f"Unknown locale: {normalized_locale!r}") from e
+        raise FormattingError(f"Unknown locale: {normalized_locale!r}", field="meta.locale") from e
 
 
 def field_text(value: Any, field: dict[str, Any] | None) -> str | None:
@@ -304,7 +304,11 @@ def field_text(value: Any, field: dict[str, Any] | None) -> str | None:
     if "substitutions" in field:
         subs = field["substitutions"]
         if not isinstance(subs, dict):
-            raise ValueError(f"Invalid substitutions (must be an object): {subs!r}")
+            name = field.get("name") if isinstance(field.get("name"), str) else None
+            raise FormattingError(
+                f"Invalid substitutions (must be an object): {subs!r}",
+                field=f"layout.{name}.substitutions" if name else "substitutions",
+            )
         try:
             if value in subs:
                 return str(subs[value])
@@ -344,7 +348,11 @@ def _format_plain(
     loc = _locale(norm)
     rounding = field.get("rounding") if isinstance(field, dict) else None
     if rounding is not None and rounding not in _ROUNDINGS:
-        raise FormattingError(f"Unknown rounding mode: {rounding!r} (expected one of {sorted(_ROUNDINGS)})")
+        name = field.get("name") if isinstance(field, dict) and isinstance(field.get("name"), str) else None
+        raise FormattingError(
+            f"Unknown rounding mode: {rounding!r} (expected one of {sorted(_ROUNDINGS)})",
+            field=f"layout.{name}.rounding" if name else "rounding",
+        )
     if format_mask not in _NAMED_MASKS:
         _load_mask_plugins()
         custom = _CUSTOM_MASKS.get(format_mask)

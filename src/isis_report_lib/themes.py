@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from isis_report_lib.errors import PayloadError
+
 THEME_KEYS = ("brand_color", "strips", "header_contrast", "font")
 THEMES: dict[str, dict[str, str]] = {
     "default": {
@@ -46,17 +48,19 @@ def normalize_theme(spec: Any) -> dict[str, str]:
     if isinstance(spec, str):
         theme = THEMES.get(spec.strip().lower())
         if theme is None:
-            raise ValueError(f"Unknown theme: {spec!r} (expected one of {sorted(THEMES)})")
+            raise PayloadError(f"Unknown theme: {spec!r} (expected one of {sorted(THEMES)})", field="meta.theme")
         return dict(theme)
     if not isinstance(spec, dict):
-        raise ValueError(f"Invalid theme (must be a name or an object): {spec!r}")
+        raise PayloadError(f"Invalid theme (must be a name or an object): {spec!r}", field="meta.theme")
     unknown = set(spec) - set(THEME_KEYS)
     if unknown:
-        raise ValueError(f"Invalid theme keys {sorted(unknown)!r} (expected {list(THEME_KEYS)})")
+        raise PayloadError(
+            f"Invalid theme keys {sorted(unknown)!r} (expected {list(THEME_KEYS)})", field=f"meta.theme.{sorted(unknown)[0]}"
+        )
     tokens: dict[str, str] = {}
     for key, value in spec.items():
         if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"Invalid theme {key} (must be a non-empty string): {value!r}")
+            raise PayloadError(f"Invalid theme {key} (must be a non-empty string): {value!r}", field=f"meta.theme.{key}")
         if key == "font":
             tokens[key] = value.strip()
         else:

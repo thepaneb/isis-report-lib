@@ -26,9 +26,9 @@ def with_meta_defaults(meta: dict[str, Any]) -> dict[str, Any]:
     if not meta.get("direction"):
         meta["direction"] = "ltr"
     if meta.get("source_note") is not None and (not isinstance(meta["source_note"], str) or not meta["source_note"]):
-        raise ValueError("Invalid meta.source_note (must be a non-empty string)")
+        raise PayloadError("Invalid meta.source_note (must be a non-empty string)", field="meta.source_note")
     if meta.get("summary_side") is not None and meta["summary_side"] not in ("top", "bottom"):
-        raise ValueError("Invalid meta.summary_side (expected top|bottom)")
+        raise PayloadError("Invalid meta.summary_side (expected top|bottom)", field="meta.summary_side")
     if meta.get("logo") is not None:
         from isis_report_lib.media import normalize_image_src
 
@@ -55,17 +55,17 @@ def with_meta_defaults(meta: dict[str, Any]) -> dict[str, Any]:
 def _normalize_limits(limits: Any) -> dict[str, int]:
     """Validate ``meta.limits`` (fail closed: unknown keys and non-positive ints raise)."""
     if not isinstance(limits, dict):
-        raise ValueError("Invalid meta.limits (must be an object)")
+        raise PayloadError("Invalid meta.limits (must be an object)", field="meta.limits")
     for key in limits:
         if key not in _LIMIT_KEYS:
-            raise ValueError("Unknown meta.limits key (expected max_rows|max_bytes)")
+            raise PayloadError("Unknown meta.limits key (expected max_rows|max_bytes)", field=f"meta.limits.{key}")
     out: dict[str, int] = {}
     for key in _LIMIT_KEYS:
         value = limits.get(key)
         if value is None:
             continue
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(f"Invalid meta.limits.{key} (must be a positive integer)")
+            raise PayloadError(f"Invalid meta.limits.{key} (must be a positive integer)", field=f"meta.limits.{key}")
         out[key] = value
     return out
 
@@ -124,7 +124,7 @@ def validate_payload(payload: Any) -> dict[str, Any]:
     try:
         normalized = _normalize_payload(payload)
     except (TypeError, ValueError) as error:
-        raise PayloadError(f"Invalid payload: {error}") from None
+        raise PayloadError(f"Invalid payload: {error}", field=getattr(error, "field", None)) from None
     prepare_report(normalized)
     return normalized
 
@@ -176,11 +176,17 @@ def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> No
         except RecursionError as e:
             raise ValueError("Payload is nested too deeply to measure its size") from e
         if size > max_bytes:
-            raise QuotaExceededError(f"Payload is {size} bytes, exceeding the max_bytes limit ({max_bytes})")
+            raise QuotaExceededError(
+                f"Payload is {size} bytes, exceeding the max_bytes limit ({max_bytes})",
+                field="meta.limits.max_bytes",
+            )
     if max_rows is not None:
         total = _count_payload_records(payload)
         if total > max_rows:
-            raise QuotaExceededError(f"Payload has {total} data records, exceeding the max_rows limit ({max_rows})")
+            raise QuotaExceededError(
+                f"Payload has {total} data records, exceeding the max_rows limit ({max_rows})",
+                field="meta.limits.max_rows",
+            )
 
 
 def _validate_payload_shape(payload: Any) -> None:
@@ -198,12 +204,15 @@ def _validate_payload_shape(payload: Any) -> None:
     try:
         ReportPayload.model_validate(payload)
     except ValidationError as e:
-        details = "; ".join(
-            f"{'.'.join(str(part) for part in err['loc']) or 'payload'}: {err['msg']}" for err in e.errors(include_url=False)[:3]
-        )
+        errors = e.errors(include_url=False)
+        details = "; ".join(f"{'.'.join(str(part) for part in err['loc']) or 'payload'}: {err['msg']}" for err in errors[:3])
         more = f" (+{e.error_count() - 3} more)" if e.error_count() > 3 else ""
         problems = "problem" if e.error_count() == 1 else "problems"
-        raise PayloadError(f"Invalid payload ({e.error_count()} {problems}): {log_value(details, max_length=800)}{more}") from None
+        first_field = ".".join(str(part) for part in errors[0]["loc"]) if errors else None
+        raise PayloadError(
+            f"Invalid payload ({e.error_count()} {problems}): {log_value(details, max_length=800)}{more}",
+            field=first_field or None,
+        ) from None
 
 
 def prepare_report(payload: dict[str, Any], limits: dict[str, int] | None = None) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
