@@ -34,7 +34,7 @@ in row order.
 The same sample report (`THEME_PREVIEW` in `examples/board_pack.py`) rendered
 with each built-in `meta.theme`. A theme sets `brand_color`, `strips`,
 `header_contrast` and `font`; `meta.accent_color` still wins over the brand
-color, and a custom theme object uses the same keys.
+color, and a custom theme object uses the same keys (omitted keys fall back to `default`).
 
 | Theme | Brand color | Strips | Header contrast | Font |
 | --- | --- | --- | --- | --- |
@@ -42,6 +42,9 @@ color, and a custom theme object uses the same keys.
 | `mono` | `#333333` | `#f5f5f5` | `#eeeeee` | `Georgia, 'Times New Roman', serif` |
 | `forest` | `#1b7a3d` | `#eef5ef` | `#e8f0e9` | `sans-serif, Arial, Helvetica` |
 | `sunset` | `#b8860b` | `#fdf3e3` | `#f7ead2` | `sans-serif, Arial, Helvetica` |
+| `ocean` | `#0b5c8a` | `#edf4f8` | `#e3eef5` | `sans-serif, Arial, Helvetica` |
+| `slate` | `#3f4a5c` | `#f1f3f6` | `#e8ecf1` | `sans-serif, Arial, Helvetica` |
+| `midnight` | `#1f2a44` | `#eef0f6` | `#e3e7f2` | `sans-serif, Arial, Helvetica` |
 
 ### Default
 
@@ -58,6 +61,18 @@ color, and a custom theme object uses the same keys.
 ### Sunset
 
 ![Sunset theme preview](assets/gallery/theme-sunset.png)
+
+### Ocean
+
+![Ocean theme preview](assets/gallery/theme-ocean.png)
+
+### Slate
+
+![Slate theme preview](assets/gallery/theme-slate.png)
+
+### Midnight
+
+![Midnight theme preview](assets/gallery/theme-midnight.png)
 
 ## Reproduce it
 

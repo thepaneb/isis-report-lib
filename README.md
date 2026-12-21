@@ -462,7 +462,7 @@ Set `meta.accent_color` to rebrand the report header without a custom template:
 payload = {"meta": {"title": "Sales Order", "accent_color": "#1B7A3D"}, ...}
 ```
 
-It overrides the `--brand-color` CSS variable. Built-in brand kits: `meta.theme` = `default`, `mono`, `forest` or `sunset` (or a `{brand_color, strips, header_contrast, font}` object); the docs site has a visual theme gallery. More masks: `str` · `int` · `float` (pt-BR) · `date` · `percent` · `currency` (R$) · `bool`.
+It overrides the `--brand-color` CSS variable. Built-in brand kits: `meta.theme` = `default`, `mono`, `forest`, `sunset`, `ocean`, `slate` or `midnight` (or a `{brand_color, strips, header_contrast, font}` object, merged over `default` tokens); the docs site has a visual theme gallery. More masks: `str` · `int` · `float` (pt-BR) · `date` · `percent` · `currency` (R$) · `bool`.
 
 ## Logo, watermark and image sections
 
@@ -489,7 +489,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `style` (`{header|title|subtitle|summary: {color, background, bold, italic}}` location-based styling in HTML and XLSX), `theme` (a built-in name such as `mono`/`forest`/`sunset` or a `{brand_color, strips, header_contrast, font}` object), `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
+| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `style` (`{header|title|subtitle|summary: {color, background, bold, italic}}` location-based styling in HTML and XLSX), `theme` (a built-in name such as `mono`/`forest`/`sunset`/`ocean`/`slate`/`midnight` or a `{brand_color, strips, header_contrast, font}` object merged over `default` tokens), `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 

@@ -38,11 +38,33 @@ THEMES: dict[str, dict[str, str]] = {
         "header_contrast": "#f7ead2",
         "font": "sans-serif, Arial, Helvetica",
     },
+    "ocean": {
+        "brand_color": "#0b5c8a",
+        "strips": "#edf4f8",
+        "header_contrast": "#e3eef5",
+        "font": "sans-serif, Arial, Helvetica",
+    },
+    "slate": {
+        "brand_color": "#3f4a5c",
+        "strips": "#f1f3f6",
+        "header_contrast": "#e8ecf1",
+        "font": "sans-serif, Arial, Helvetica",
+    },
+    "midnight": {
+        "brand_color": "#1f2a44",
+        "strips": "#eef0f6",
+        "header_contrast": "#e3e7f2",
+        "font": "sans-serif, Arial, Helvetica",
+    },
 }
 
 
 def normalize_theme(spec: Any) -> dict[str, str]:
-    """Resolve ``meta.theme`` (a built-in name or a token object) to tokens."""
+    """Resolve ``meta.theme`` (a built-in name or a token object) to tokens.
+
+    Token objects merge over the ``default`` tokens, so a partial custom theme
+    keeps the unspecified defaults.
+    """
     if spec is None:
         return {}
     if isinstance(spec, str):
@@ -57,7 +79,7 @@ def normalize_theme(spec: Any) -> dict[str, str]:
         raise PayloadError(
             f"Invalid theme keys {sorted(unknown)!r} (expected {list(THEME_KEYS)})", field=f"meta.theme.{sorted(unknown)[0]}"
         )
-    tokens: dict[str, str] = {}
+    tokens: dict[str, str] = dict(THEMES["default"])
     for key, value in spec.items():
         if not isinstance(value, str) or not value.strip():
             raise PayloadError(f"Invalid theme {key} (must be a non-empty string): {value!r}", field=f"meta.theme.{key}")

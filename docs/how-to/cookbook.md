@@ -231,7 +231,7 @@ generate_pdf(payload)
 The application reads the image bytes and encodes them with `Media.image`;
 the payload itself never contains file paths or URLs.
 `Watermark("DRAFT").with_opacity(0.08).to_dict()` builds the print mark and
-`meta.theme` selects a brand kit (`default`, `mono`, `forest`, `sunset`).
+`meta.theme` selects a brand kit (`default`, `mono`, `forest`, `sunset`, `ocean`, `slate`, `midnight`); a custom token object merges over `default`.
 
 ```python
 from pathlib import Path

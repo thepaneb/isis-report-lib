@@ -1620,7 +1620,7 @@ Functional shortcut: `ToonParser().parse(text)`.
 
 ### `THEMES`
 
-**Value:** `{'default': {'brand_color': '#0a2f46', 'strips': '#f2f2f2', 'header_contrast': '#f1f1f1', 'font': 'sans-serif, Arial, Helvetica'}, 'mono': {'brand_color': '#333333', 'strips': '#f5f5f5', 'header_contrast': '#eeeeee', 'font': "Georgia, 'Times New Roman', serif"}, 'forest': {'brand_color': '#1b7a3d', 'strips': '#eef5ef', 'header_contrast': '#e8f0e9', 'font': 'sans-serif, Arial, Helvetica'}, 'sunset': {'brand_color': '#b8860b', 'strips': '#fdf3e3', 'header_contrast': '#f7ead2', 'font': 'sans-serif, Arial, Helvetica'}}`
+**Value:** `{'default': {'brand_color': '#0a2f46', 'strips': '#f2f2f2', 'header_contrast': '#f1f1f1', 'font': 'sans-serif, Arial, Helvetica'}, 'mono': {'brand_color': '#333333', 'strips': '#f5f5f5', 'header_contrast': '#eeeeee', 'font': "Georgia, 'Times New Roman', serif"}, 'forest': {'brand_color': '#1b7a3d', 'strips': '#eef5ef', 'header_contrast': '#e8f0e9', 'font': 'sans-serif, Arial, Helvetica'}, 'sunset': {'brand_color': '#b8860b', 'strips': '#fdf3e3', 'header_contrast': '#f7ead2', 'font': 'sans-serif, Arial, Helvetica'}, 'ocean': {'brand_color': '#0b5c8a', 'strips': '#edf4f8', 'header_contrast': '#e3eef5', 'font': 'sans-serif, Arial, Helvetica'}, 'slate': {'brand_color': '#3f4a5c', 'strips': '#f1f3f6', 'header_contrast': '#e8ecf1', 'font': 'sans-serif, Arial, Helvetica'}, 'midnight': {'brand_color': '#1f2a44', 'strips': '#eef0f6', 'header_contrast': '#e3e7f2', 'font': 'sans-serif, Arial, Helvetica'}}`
 
 dict() -> new empty dictionary
 dict(mapping) -> new dictionary initialized from a mapping object's
@@ -1639,6 +1639,9 @@ def normalize_theme(spec: 'Any') -> 'dict[str, str]'
 ```
 
 Resolve `meta.theme` (a built-in name or a token object) to tokens.
+
+Token objects merge over the `default` tokens, so a partial custom theme
+keeps the unspecified defaults.
 
 ## Skills
 
