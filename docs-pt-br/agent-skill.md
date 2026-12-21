@@ -21,9 +21,21 @@ um pacote instalado sempre carrega a versão correspondente ao código.
 
 ## O que cobre
 
-- Quickstart e a façade `Report`.
+- Quickstart e a fachada `Report`.
 - `meta` / `layout` / `sections` / `data`.
 - Máscaras, agregados e parâmetros de relatório.
-- Opções de PDF (PDF/A, PDF/UA, anexos, criptografia, metadados, reproduzível).
-- Regras de segurança (dados não confiáveis, sem caminhos/URLs/senhas em payloads, quotas).
-- Armadilhas (dados crus sem layout, limites do WeasyPrint, assinar depois de criptografar).
+- Templates e as macros de `components.jinja` (`cover`, `kpi_grid`,
+  `signature_block`, `disclaimer`).
+- Opções de PDF (PDF/A, PDF/UA, anexos, criptografia, metadados,
+  reproduzível e notas híbridas Factur-X/ZUGFeRD).
+- Validação consolidada (`validate_payload`, `validate_project_summary`, CLI
+  `validate --json`), `lint_template`, `migrate jrxml`, `diff`/`diff_payloads`
+  e inspeção da árvore de estrutura do PDF.
+- Regras de segurança (dados não confiáveis, sem caminhos/URLs/senhas em
+  payloads, quotas).
+- Armadilhas (dados crus sem layout, limites do WeasyPrint, Factur-X PDF/A-3b,
+  assinar depois de criptografar).
+
+A skill embutida aponta para as receitas do livro de receitas de um
+[gate de validação em CI](how-to/cookbook.md#ci-validation-gate) e de uma
+[nota híbrida Factur-X](how-to/cookbook.md#factur-x-hybrid-invoice).

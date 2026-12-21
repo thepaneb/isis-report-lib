@@ -23,6 +23,17 @@ so an installed package always carries the version matching the code.
 - Quickstart and the `Report` facade.
 - `meta` / `layout` / `sections` / `data`.
 - Masks, aggregates and report parameters.
-- PDF options (PDF/A, PDF/UA, attachments, encryption, metadata, reproducible).
+- Templates and the `components.jinja` macros (`cover`, `kpi_grid`,
+  `signature_block`, `disclaimer`).
+- PDF options (PDF/A, PDF/UA, attachments, encryption, metadata, reproducible
+  and Factur-X/ZUGFeRD hybrid invoices).
+- Consolidated validation (`validate_payload`, `validate_project_summary`, CLI
+  `validate --json`), `lint_template`, `migrate jrxml`, `diff`/`diff_payloads`
+  and PDF structure inspection.
 - Security rules (untrusted data, no paths/URLs/passwords in payloads, quotas).
-- Pitfalls (raw data without a layout, WeasyPrint limits, sign after encrypt).
+- Pitfalls (raw data without a layout, WeasyPrint limits, Factur-X PDF/A-3b,
+  sign after encrypt).
+
+The bundled skill links the cookbook recipes for a
+[CI validation gate](how-to/cookbook.md#ci-validation-gate) and a
+[Factur-X hybrid invoice](how-to/cookbook.md#factur-x-hybrid-invoice).

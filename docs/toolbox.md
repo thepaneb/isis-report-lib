@@ -90,4 +90,6 @@ isis-report skill -o SKILL.md
 isis-report mcp          # stdio MCP server (also: isis-report-mcp)
 ```
 
-See [Agent skill](agent-skill.md) for what it covers.
+See [Agent skill](agent-skill.md) for what it covers, and the cookbook recipes
+for a [CI validation gate](how-to/cookbook.md#ci-validation-gate) and a
+[Factur-X hybrid invoice](how-to/cookbook.md#factur-x-hybrid-invoice).

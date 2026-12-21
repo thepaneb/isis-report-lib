@@ -24,7 +24,8 @@ antiga.
    ou CSV e mantenha um PDF legado por relatório para comparação.
 3. **Porte um payload**: use o scanner inicial para JRXML ou os mapas de
    conceitos do guia de migração Python. Valide com
-   `isis-report validate payload.json --json` ou `validate_payload_summary`.
+   `isis-report validate payload.json --json` ou `validate_payload_summary`
+   (veja a receita de [gate de validação em CI](how-to/cookbook.md#ci-validation-gate)).
 4. **Gere as saídas** a partir do mesmo payload: PDF, HTML, XLSX, CSV,
    Markdown, JSON/JSONL, Parquet, DOCX ou texto puro.
 5. **Compare PDFs**: use o helper de comparação de migração para qualquer PDF
@@ -44,7 +45,9 @@ antiga.
    `isis-report structure`, e teste criptografia ou assinatura. Para notas
    híbridas Factur-X/ZUGFeRD, embuta o XML CII carregado pela aplicação com
    `FacturX` ou `--factur-x` (PDF/A-3b, anexo `/Data` e schema de extensão XMP FX)
-   e valide o XML com ferramentas externas de Factur-X além do PDF com veraPDF.
+   e valide o XML com ferramentas externas de Factur-X além do PDF com veraPDF;
+   veja a receita de
+   [nota híbrida Factur-X](how-to/cookbook.md#factur-x-hybrid-invoice).
 7. **Automatize e desative**: migre a agenda para o CLI, GitHub Action ou imagem
    Docker, arquive o projeto antigo como somente leitura e remova seu runtime
    quando a nova saída for aceita.
@@ -56,6 +59,7 @@ antiga.
 - [Toolbox](toolbox.md) - todas as superfícies executáveis, incluindo `migrate`
   e o helper de comparação.
 - [Livro de receitas](how-to/cookbook.md) - payloads para copiar e colar,
-  incluindo uma nota híbrida Factur-X.
+  incluindo um [gate de validação em CI](how-to/cookbook.md#ci-validation-gate)
+  e uma [nota híbrida Factur-X](how-to/cookbook.md#factur-x-hybrid-invoice).
 - [Solução de problemas](how-to/troubleshooting.md) - erros comuns e correções.
 - [Galeria](gallery.md) - saídas reais dos payloads de exemplo.
