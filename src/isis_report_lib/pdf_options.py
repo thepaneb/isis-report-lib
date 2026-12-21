@@ -13,9 +13,123 @@ They are optional sugar over the plain dicts accepted by ``generate_pdf``::
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from isis_report_lib.errors import PdfOptionError
+
+_MAX_FACTUR_X_BYTES = 8 * 1024 * 1024
+_FACTUR_X_FORBIDDEN_DECLARATION = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_FACTUR_X_LEVELS = {
+    "minimum": "MINIMUM",
+    "basic-wl": "BASIC WL",
+    "basic wl": "BASIC WL",
+    "basic": "BASIC",
+    "en16931": "EN16931",
+    "en 16931": "EN16931",
+    "en-16931": "EN16931",
+    "extended": "EXTENDED",
+}
+_FACTUR_X_KEYS = {"xml", "level", "file_name", "version"}
+
+
+def _normalize_factur_x_level(level: Any, field: str = "factur_x.level") -> str:
+    if not isinstance(level, str):
+        raise PdfOptionError("Factur-X level must be a string", field=field)
+    key = " ".join(level.strip().lower().replace("_", "-").split())
+    display = _FACTUR_X_LEVELS.get(key)
+    if display is None:
+        raise PdfOptionError(
+            f"Unsupported Factur-X level: {level!r} (expected minimum, basic-wl, basic, en16931 or extended)",
+            field=field,
+        )
+    return display
+
+
+def _normalize_factur_x(value: Any) -> dict[str, str] | None:
+    """Validate a Factur-X builder/mapping/XML string and return normalized values."""
+    if value is None:
+        return None
+    return _normalize_factur_x_spec(value)
+
+
+def _normalize_factur_x_spec(value: Any) -> dict[str, str]:
+    if isinstance(value, FacturX):
+        source: dict[str, Any] = value.to_dict()
+    elif isinstance(value, str):
+        source = {"xml": value}
+    elif isinstance(value, dict):
+        source = value
+    else:
+        raise PdfOptionError("Factur-X option must be a FacturX builder, a mapping or an XML string", field="factur_x")
+    unknown = set(source) - _FACTUR_X_KEYS
+    if unknown:
+        names = sorted(str(key) for key in unknown)
+        raise PdfOptionError(f"Unsupported Factur-X keys: {', '.join(names)}", field=f"factur_x.{names[0]}")
+    xml = source.get("xml")
+    if xml is None:
+        raise PdfOptionError("Factur-X xml is required", field="factur_x.xml")
+    if not isinstance(xml, str):
+        raise PdfOptionError("Factur-X xml must be a string", field="factur_x.xml")
+    if not xml.strip():
+        raise PdfOptionError("Factur-X XML must not be empty", field="factur_x.xml")
+    if "\x00" in xml:
+        raise PdfOptionError("Factur-X XML must not contain NUL", field="factur_x.xml")
+    if len(xml.encode("utf-8")) > _MAX_FACTUR_X_BYTES:
+        raise PdfOptionError(f"Factur-X XML exceeds {_MAX_FACTUR_X_BYTES} bytes", field="factur_x.xml")
+    if _FACTUR_X_FORBIDDEN_DECLARATION.search(xml):
+        raise PdfOptionError("Factur-X XML must not contain DOCTYPE or ENTITY declarations", field="factur_x.xml")
+    level = _normalize_factur_x_level(source.get("level", "en16931"))
+    file_name = source.get("file_name", "factur-x.xml")
+    if not isinstance(file_name, str) or not file_name.strip() or "\x00" in file_name:
+        raise PdfOptionError("Factur-X file_name must be a non-empty string without NUL", field="factur_x.file_name")
+    version = source.get("version", "1.0")
+    if not isinstance(version, str) or not version.strip() or "\x00" in version:
+        raise PdfOptionError("Factur-X version must be a non-empty string without NUL", field="factur_x.version")
+    return {"xml": xml, "level": level, "file_name": file_name, "version": version}
+
+
+class FacturX:
+    """Fluent Factur-X/ZUGFeRD hybrid invoice spec (CII XML in a PDF/A-3b).
+
+    ``xml`` is supplied by the application and is embedded as ``factur-x.xml``
+    with the PDF ``/Data`` relationship; the XMP metadata declares the
+    conformance level (``MINIMUM``, ``BASIC WL``, ``BASIC``, ``EN16931`` or
+    ``EXTENDED``). The library does not validate the XML against the Factur-X
+    schema; validate it with external Factur-X tooling.
+    """
+
+    def __init__(
+        self,
+        xml: str,
+        level: str = "en16931",
+        file_name: str = "factur-x.xml",
+        version: str = "1.0",
+    ) -> None:
+        self._spec: dict[str, str] = {"xml": xml, "level": level, "file_name": file_name, "version": version}
+        _normalize_factur_x_spec(self._spec)
+
+    def _with(self, **changes: str) -> FacturX:
+        spec = {**self._spec, **changes}
+        _normalize_factur_x_spec(spec)
+        self._spec = spec
+        return self
+
+    def with_level(self, level: str) -> FacturX:
+        """Set the Factur-X conformance level declared in the metadata."""
+        return self._with(level=level)
+
+    def with_file_name(self, file_name: str) -> FacturX:
+        """Set the embedded file name."""
+        return self._with(file_name=file_name)
+
+    def with_version(self, version: str) -> FacturX:
+        """Set the Factur-X version declared in the metadata."""
+        return self._with(version=version)
+
+    def to_dict(self) -> dict[str, str]:
+        """Plain ``factur_x`` mapping (level normalized to its XMP label)."""
+        return dict(_normalize_factur_x_spec(self._spec))
 
 
 class PdfPermissions:
@@ -117,6 +231,11 @@ class PdfProfile:
         """PDF/A conformance (1a, 1b, 2a, 2b, 2u, 3a, 3b, 3u, 4, 4e or 4f)."""
         return self._set("pdf_a", profile)
 
+    def with_factur_x(self, factur_x: FacturX | dict[str, Any] | str) -> PdfProfile:
+        """Attach a Factur-X/ZUGFeRD invoice and select PDF/A-3b."""
+        self._set("factur_x", factur_x)
+        return self._set("pdf_a", "3b")
+
     def with_pdf_ua(self, version: int = 1) -> PdfProfile:
         """PDF/UA version (1 or 2); PDF/UA-2 needs PDF 2.0 (PDF/A-4 or none)."""
         if version == 1:
@@ -158,4 +277,6 @@ class PdfProfile:
             options["encryption"] = options["encryption"].to_dict()
         if isinstance(options.get("metadata"), PdfMetadata):
             options["metadata"] = options["metadata"].to_dict()
+        if isinstance(options.get("factur_x"), FacturX):
+            options["factur_x"] = options["factur_x"].to_dict()
         return options

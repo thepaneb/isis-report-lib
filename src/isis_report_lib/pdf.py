@@ -23,6 +23,7 @@ from isis_report_lib.errors import PdfOptionError
 from isis_report_lib.logging_utils import get_logger, log_value
 from isis_report_lib.pdf_backends import render_weasyprint, resolve_backend
 from isis_report_lib.pdf_metadata import apply_pdf_metadata
+from isis_report_lib.pdf_options import _normalize_factur_x
 
 if TYPE_CHECKING:
     from playwright.async_api import Browser, BrowserContext, Playwright, Route
@@ -158,6 +159,7 @@ class PdfOptions(TypedDict, total=False):
     attachments: list[dict[str, Any]]
     encryption: dict[str, Any]
     metadata: dict[str, str]
+    factur_x: Any
 
 
 def validate_allowed_hosts(allowed_hosts: list[str] | tuple[str, ...] | None) -> list[str] | None:
@@ -538,7 +540,9 @@ async def get_pdf_from_html(
     files; PDF/A-2b rejects them), ``encryption`` (AES-256 with user/owner
     passwords and permissions; conflicts with PDF/A/UA), ``metadata`` (PDF Info
     overrides: ``title``, ``author``, ``subject``, ``keywords``, ``language``,
-    ``creator``), ``prefer_css_page_size`` (let CSS ``@page`` win over
+    ``creator``), ``factur_x`` (``FacturX`` builder or mapping for a
+    Factur-X/ZUGFeRD invoice XML; selects PDF/A-3b and conflicts with other
+    PDF/A profiles/encryption), ``prefer_css_page_size`` (let CSS ``@page`` win over
     ``format``) and ``backend`` (``chromium`` or ``weasyprint``; default from
     ``ISIS_REPORT_PDF_BACKEND``, else Chromium).
 
@@ -575,7 +579,14 @@ async def get_pdf_from_html(
             "Unsupported PDF/A conformance (expected '1a', '1b', '2a', '2b', '2u', '3a', '3b', '3u', '4', '4e' or '4f')",
             field="pdf_a",
         )
+    factur_spec = _normalize_factur_x(options.pop("factur_x", None))
+    if factur_spec is not None:
+        if pdf_a not in (None, "3b"):
+            raise PdfOptionError("Factur-X requires PDF/A-3b; omit pdf_a or use pdf_a='3b'", field="pdf_a")
+        pdf_a = "3b"
     pdf_kwargs, timeout = _normalize_pdf_options(options)
+    if factur_spec is not None and encryption:
+        raise PdfOptionError("Factur-X requires PDF/A-3b, which does not allow encryption", field="encryption")
     if pdf_a in ("4", "4e", "4f") and pdf_ua:
         raise PdfOptionError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2", field="pdf_a")
     if pdf_a in ("1a", "1b") and pdf_ua:
@@ -603,7 +614,7 @@ async def get_pdf_from_html(
             pdf_bytes = await _render_pdf(page, pdf_kwargs, timeout)
         finally:
             await page.close()
-    if pdf_ua or pdf_ua2 or metadata is not None or pdf_a or attachments or encryption or reproducible:
+    if pdf_ua or pdf_ua2 or metadata is not None or pdf_a or attachments or encryption or reproducible or factur_spec is not None:
         return apply_pdf_metadata(
             pdf_bytes,
             metadata,
@@ -613,6 +624,7 @@ async def get_pdf_from_html(
             encryption=encryption,
             pdf_ua2=bool(pdf_ua2),
             reproducible=reproducible,
+            factur_x=factur_spec,
         )
     return pdf_bytes
 

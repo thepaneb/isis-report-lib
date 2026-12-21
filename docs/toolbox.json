@@ -11,7 +11,7 @@
       "id": "generate",
       "kind": "cli",
       "command": "isis-report generate payload.json -o report.pdf",
-      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines."
+      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF Factur-X flags: --factur-x, --factur-x-level."
     },
     {
       "id": "render",

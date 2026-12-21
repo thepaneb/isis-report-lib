@@ -10,7 +10,7 @@ import time
 import webbrowser
 from html import escape
 from pathlib import Path
-from typing import Any, overload
+from typing import Any, cast, overload
 
 from isis_report_lib import __version__
 from isis_report_lib.api import (
@@ -27,6 +27,7 @@ from isis_report_lib.api import (
 )
 from isis_report_lib.completions import SHELLS
 from isis_report_lib.inputs import from_csv, from_jsonl, from_markdown
+from isis_report_lib.pdf_options import FacturX
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
 
@@ -134,6 +135,19 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="Write the rendered HTML, a PNG screenshot and a Playwright trace to this directory (PDF only).",
+    )
+    gen.add_argument(
+        "--factur-x",
+        type=Path,
+        default=None,
+        metavar="XML",
+        help="Embed a Factur-X/ZUGFeRD invoice XML and select PDF/A-3b (PDF only).",
+    )
+    gen.add_argument(
+        "--factur-x-level",
+        choices=["minimum", "basic-wl", "basic", "en16931", "extended"],
+        default=None,
+        help="Factur-X conformance level declared in the metadata (default: en16931; requires --factur-x).",
     )
     gen.set_defaults(func=_cmd_generate)
 
@@ -421,6 +435,14 @@ def _xlsx_options_from_args(args: argparse.Namespace) -> dict[str, Any]:
     return options
 
 
+def _factur_x_from_args(args: argparse.Namespace) -> FacturX | None:
+    """Load the Factur-X invoice XML from ``--factur-x`` when given."""
+    if args.factur_x is None:
+        return None
+    xml = cast(str, _read_text_file(args.factur_x, "Factur-X XML"))
+    return FacturX(xml, level=args.factur_x_level or "en16931")
+
+
 def _write_report(
     args: argparse.Namespace,
     payload: dict[str, Any],
@@ -544,6 +566,15 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     try:
         limits = _limits_from_args(args)
         output_format = _detect_output_format(args)
+        if args.factur_x_level is not None and args.factur_x is None:
+            print("isis-report: error: --factur-x-level requires --factur-x", file=sys.stderr)
+            return 2
+        if (args.factur_x is not None or args.factur_x_level is not None) and output_format != "pdf":
+            print(
+                "isis-report: error: Factur-X options (--factur-x/--factur-x-level) only apply to PDF output",
+                file=sys.stderr,
+            )
+            return 2
         if output_format != "xlsx" and _xlsx_options_from_args(args):
             print(
                 "isis-report: error: XLSX options (--excel-table/--totals-formula/--merge-title/--native-sparklines) only apply to XLSX output",
@@ -559,6 +590,9 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
         pdf_options: dict[str, Any] = {"format": args.page_format}
+        factur_x = _factur_x_from_args(args)
+        if factur_x is not None:
+            pdf_options["factur_x"] = factur_x
         header = _read_text_file(args.header_template, "Header template")
         if header is not None:
             pdf_options["header_template"] = header

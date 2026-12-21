@@ -58,6 +58,8 @@ def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
         raise PdfOptionError("WeasyPrint backend does not support PDF/A", field="pdf_a")
     if options.get("attachments"):
         raise PdfOptionError("WeasyPrint backend does not support PDF attachments", field="attachments")
+    if options.get("factur_x") is not None:
+        raise PdfOptionError("WeasyPrint backend does not support Factur-X", field="factur_x")
     if options.get("encryption"):
         raise PdfOptionError("WeasyPrint backend does not support PDF encryption", field="encryption")
     if options.get("reproducible"):

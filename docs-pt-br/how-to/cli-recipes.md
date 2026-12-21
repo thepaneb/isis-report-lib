@@ -2,6 +2,7 @@
 
 ```bash
 isis-report generate order.toon -o report.pdf --page-format Letter
+isis-report generate invoice.json -o invoice.pdf --factur-x factur-x.xml --factur-x-level en16931
 isis-report generate table.md -o report.pdf
 isis-report generate data.csv --delimiter ";" -o report.xlsx
 isis-report generate payload.json --format csv --bom -o report.csv

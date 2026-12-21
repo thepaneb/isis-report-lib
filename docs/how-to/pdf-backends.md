@@ -13,5 +13,5 @@ supports `format`, `landscape`, `margin`, `width`/`height`, `tagged` (WeasyPrint
 66+) and `outline` (bookmarks from the headings), renders the page footer
 (printed-at/page/powered-by logo) via CSS margin boxes, blocks external URLs
 (data URIs only), and raises `ValueError` for `page_ranges`, `scale`, `timeout`,
-header/footer templates, `debug_dir`, `allowed_hosts` and right-to-left
+header/footer templates, `debug_dir`, `allowed_hosts`, Factur-X and right-to-left
 documents instead of ignoring them.

@@ -5,6 +5,7 @@ veraPDF on each with the matching flavour:
 
 - PDF/A-2b, PDF/A-3b, PDF/A-4, PDF/A-4e, PDF/A-4f (with an attachment)
 - PDF/UA-1
+- Factur-X/ZUGFeRD hybrid invoice (PDF/A-3b with `factur-x.xml`)
 
 This is a conformance *check* for the markers, not a certification claim in the
 library: it fails the command when veraPDF reports a non-compliant file.
@@ -60,6 +61,19 @@ CASES = (
         "pdfa-4f-ua2.pdf",
         {"pdf_a": "4f", "pdf_ua2": True, "attachments": [ATTACHMENT]},
         ("4f", "ua2"),
+    ),
+    (
+        "factur-x.pdf",
+        {
+            "factur_x": {
+                "xml": (
+                    '<?xml version="1.0" encoding="UTF-8"?>'
+                    '<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">'
+                    "<rsm:ExchangedDocument/></rsm:CrossIndustryInvoice>"
+                )
+            }
+        },
+        ("3b",),
     ),
 )
 

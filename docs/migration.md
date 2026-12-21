@@ -38,7 +38,11 @@ payload and compare the output before retiring the old tool.
    `isis-report diff` for comparisons between two isis-report payload outputs.
 6. **Validate conformance** when needed: run veraPDF on the PDF/A or PDF/UA
    profiles you claim, inspect PDFs with `isis-report inspect` and
-   `isis-report structure`, and test encryption or signing.
+   `isis-report structure`, and test encryption or signing. For Factur-X/ZUGFeRD
+   hybrid invoices, embed the application-loaded CII XML with `FacturX` or
+   `--factur-x` (PDF/A-3b, `/Data` attachment and FX XMP extension schema) and
+   validate the XML with external Factur-X tooling as well as the PDF with
+   veraPDF.
 7. **Automate and decommission**: switch the schedule to the CLI, GitHub Action
    or Docker image, archive the old project read-only and remove its runtime
    once the new output is accepted.
@@ -49,6 +53,7 @@ payload and compare the output before retiring the old tool.
   ReportLab and fpdf2.
 - [Toolbox](toolbox.md) - every executable surface, including `migrate` and
   the comparison helper.
-- [Cookbook](how-to/cookbook.md) - copy-paste payload recipes.
+- [Cookbook](how-to/cookbook.md) - copy-paste payload recipes, including a
+  Factur-X hybrid invoice.
 - [Troubleshooting](how-to/troubleshooting.md) - common errors and fixes.
 - [Gallery](gallery.md) - real outputs from the example payloads.

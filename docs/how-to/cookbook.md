@@ -417,6 +417,35 @@ options = (
 generate_pdf(payload, pdf_options=options)
 ```
 
+## Factur-X hybrid invoice
+
+Factur-X/ZUGFeRD embeds the application-supplied CII XML in a PDF/A-3b PDF.
+The library attaches it as `factur-x.xml` with the `/Data` relationship and the
+FX XMP extension schema, but does not generate or schema-validate the XML:
+validate it with external Factur-X tooling and validate the PDF with veraPDF.
+
+```python
+from pathlib import Path
+
+from isis_report_lib import FacturX, generate_pdf
+
+payload = {
+    "meta": {"title": "Invoice 2026-001", "company": "ACME", "locale": "en-US"},
+    "layout": {
+        "item": {"label": "Item"},
+        "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+    },
+    "data": [{"item": "Pen", "total": 5.5}],
+}
+xml = Path("factur-x.xml").read_text(encoding="utf-8")
+pdf = generate_pdf(payload, pdf_options={"factur_x": FacturX(xml, level="en16931")})
+Path("invoice.pdf").write_bytes(pdf)
+```
+
+```bash
+isis-report generate invoice.json -o invoice.pdf --factur-x factur-x.xml --factur-x-level en16931
+```
+
 ## Batch generation and live preview
 
 The CLI renders a whole directory in one command; `--json` streams one event

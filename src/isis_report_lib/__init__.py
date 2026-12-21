@@ -125,6 +125,7 @@ if TYPE_CHECKING:
         structure_text,
     )
     from isis_report_lib.pdf_options import (
+        FacturX,
         PdfEncryption,
         PdfMetadata,
         PdfPermissions,
@@ -290,6 +291,7 @@ _MODULE_EXPORTS: dict[str, tuple[str, ...]] = {
         "structure_text",
     ),
     "isis_report_lib.pdf_options": (
+        "FacturX",
         "PdfEncryption",
         "PdfMetadata",
         "PdfPermissions",
@@ -347,6 +349,7 @@ __all__ = [
     "Watermark",
     "ReportPayload",
     "PdfOptions",
+    "FacturX",
     "PdfProfile",
     "PdfPermissions",
     "PdfEncryption",

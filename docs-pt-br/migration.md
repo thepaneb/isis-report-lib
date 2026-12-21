@@ -41,7 +41,10 @@ antiga.
    saídas de payload do isis-report.
 6. **Valide a conformidade** quando necessário: rode veraPDF nos perfis PDF/A ou
    PDF/UA que você alega, inspecione PDFs com `isis-report inspect` e
-   `isis-report structure`, e teste criptografia ou assinatura.
+   `isis-report structure`, e teste criptografia ou assinatura. Para notas
+   híbridas Factur-X/ZUGFeRD, embuta o XML CII carregado pela aplicação com
+   `FacturX` ou `--factur-x` (PDF/A-3b, anexo `/Data` e schema de extensão XMP FX)
+   e valide o XML com ferramentas externas de Factur-X além do PDF com veraPDF.
 7. **Automatize e desative**: migre a agenda para o CLI, GitHub Action ou imagem
    Docker, arquive o projeto antigo como somente leitura e remova seu runtime
    quando a nova saída for aceita.
@@ -52,6 +55,7 @@ antiga.
   fpdf2.
 - [Toolbox](toolbox.md) - todas as superfícies executáveis, incluindo `migrate`
   e o helper de comparação.
-- [Livro de receitas](how-to/cookbook.md) - payloads para copiar e colar.
+- [Livro de receitas](how-to/cookbook.md) - payloads para copiar e colar,
+  incluindo uma nota híbrida Factur-X.
 - [Solução de problemas](how-to/troubleshooting.md) - erros comuns e correções.
 - [Galeria](gallery.md) - saídas reais dos payloads de exemplo.
