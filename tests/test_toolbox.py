@@ -39,3 +39,12 @@ def test_toolbox_docs_pages_exist():
         marker = MARKERS.get(entry["id"], f"isis-report {entry['id']}")
         assert marker in english, entry["id"]
         assert marker in portuguese, entry["id"]
+
+
+def test_llms_txt_lists_navigation_and_toolbox():
+    llms = (TOOLBOX.parent / "llms.txt").read_text(encoding="utf-8")
+    assert llms.startswith("# isis-report-lib\n")
+    assert "## Documentation" in llms and "## Toolbox" in llms
+    assert "how-to/mcp/" in llms
+    for entry in json.loads(TOOLBOX.read_text(encoding="utf-8"))["tools"]:
+        assert f"**{entry['id']}**" in llms, entry["id"]

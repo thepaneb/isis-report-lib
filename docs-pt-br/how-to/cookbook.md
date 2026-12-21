@@ -428,3 +428,74 @@ isis-report generate reports/ -o out/ --format pdf --json
 isis-report generate reports/ -o out/ --format csv --quiet
 isis-report serve report.toon --open --watch
 ```
+
+
+## Configuração do cliente MCP e ferramentas de inspeção
+
+Aponte um cliente MCP para o servidor stdio; as ferramentas reutilizam a
+validação, quotas e sanitização da biblioteca (`render_html`,
+`render_text`, `generate_csv`, `generate_markdown`, `generate_json`,
+`generate_jsonl`, `render_chart`, `payload_schema`, `lint_template`,
+`inspect_pdf_structure`, `diff`).
+
+```json
+{
+  "mcpServers": {
+    "isis-report": {
+      "command": "isis-report-mcp"
+    }
+  }
+}
+```
+
+`diff` compara duas strings JSON de payload (`format` padrão `html`);
+`inspect_pdf_structure` aceita bytes `pdf_base64` em memória e `format`
+`json`/`text`; ambos reportam falhas de validação com `isError: true` e
+`structuredContent.field`.
+
+## Spec de gráfico para SVG
+
+`isis-report chart` renderiza qualquer tipo de gráfico a partir de um arquivo
+JSON ou stdin, com o mesmo escape e validação das seções chart e da
+ferramenta MCP.
+
+```bash
+isis-report chart chart.json -o chart.svg
+printf '{"kind":"bar","labels":["A","B"],"values":[3,5]}' | isis-report chart - > chart.svg
+```
+
+## Comparar dois relatórios no CI
+
+`isis-report diff` renderiza ambos os payloads no formato escolhido e imprime um
+diff unificado; código de saída `0` igual, `1` diferente e `2` entrada
+inválida. Use `--context N` para ajustar o contexto do diff.
+
+```bash
+isis-report diff before.json after.json --format csv --context 3
+isis-report diff before.json after.json --format text --locale en-US
+```
+
+## Inspecionar a árvore de estrutura de um PDF
+
+`isis-report structure` imprime papéis, texto alternativo/real e MCIDs como
+texto indentado ou JSON; arquivos criptografados leem a senha de uma variável
+de ambiente para nunca expô-la em argv.
+
+```bash
+isis-report structure report.pdf --json
+PDF_PASSWORD=secret isis-report structure locked.pdf --password-env PDF_PASSWORD
+```
+
+## Lint de template antes de publicar
+
+`isis-report lint` segue dependências de extends/include/import e reporta as
+variáveis lidas pelo template e nomes desconhecidos. Código `1` indica
+variáveis desconhecidas; `--json` imprime `{template, variables, unknown_variables}`.
+
+```bash
+isis-report lint templates/report.jinja --input payload.json
+isis-report lint templates/report.jinja --input payload.json --json
+```
+
+As mesmas verificações estão disponíveis em Python com `lint_template` e
+`render_chart`.

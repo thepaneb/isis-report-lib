@@ -427,3 +427,72 @@ isis-report generate reports/ -o out/ --format pdf --json
 isis-report generate reports/ -o out/ --format csv --quiet
 isis-report serve report.toon --open --watch
 ```
+
+
+## MCP client configuration and inspection tools
+
+Point an MCP client at the stdio server; the tools reuse library validation,
+quotas and sanitization (`render_html`, `render_text`, `generate_csv`,
+`generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
+`payload_schema`, `lint_template`, `inspect_pdf_structure`, `diff`).
+
+```json
+{
+  "mcpServers": {
+    "isis-report": {
+      "command": "isis-report-mcp"
+    }
+  }
+}
+```
+
+`diff` compares two payload JSON strings (`format` defaults to `html`);
+`inspect_pdf_structure` accepts in-memory `pdf_base64` bytes and `format`
+`json`/`text`; both report validation failures with `isError: true` and
+`structuredContent.field`.
+
+## Chart spec to SVG
+
+`isis-report chart` renders any chart kind from a JSON file or stdin, with the
+same escaping and validation as chart sections and the MCP tool.
+
+```bash
+isis-report chart chart.json -o chart.svg
+printf '{"kind":"bar","labels":["A","B"],"values":[3,5]}' | isis-report chart - > chart.svg
+```
+
+## Compare two reports in CI
+
+`isis-report diff` renders both payloads in the chosen output format and prints
+a unified diff; exit code `0` means identical, `1` different and `2` invalid
+input. Use `--context N` to tune diff context.
+
+```bash
+isis-report diff before.json after.json --format csv --context 3
+isis-report diff before.json after.json --format text --locale en-US
+```
+
+## Inspect a PDF structure tree
+
+`isis-report structure` prints the tagged structure roles, alt/actual text and
+MCIDs as indented text or JSON; encrypted files take their password from an
+environment variable so it never appears in argv.
+
+```bash
+isis-report structure report.pdf --json
+PDF_PASSWORD=secret isis-report structure locked.pdf --password-env PDF_PASSWORD
+```
+
+## Lint a template before shipping
+
+`isis-report lint` follows extends/include/import dependencies and reports the
+variables a template reads plus unknown names. Exit code `1` signals unknown
+variables; `--json` prints `{template, variables, unknown_variables}`.
+
+```bash
+isis-report lint templates/report.jinja --input payload.json
+isis-report lint templates/report.jinja --input payload.json --json
+```
+
+The same checks are available from Python with `lint_template` and
+`render_chart`.
