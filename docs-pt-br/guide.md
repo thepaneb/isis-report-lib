@@ -43,6 +43,7 @@ ou pelo [guia rápido](quickstart.md).
 - [Receitas de CLI](how-to/cli-recipes.md) - invocações comuns do `isis-report`.
 - [CI e Docker](how-to/ci-docker.md) - a GitHub Action e a imagem Docker.
 - [Solução de problemas](how-to/troubleshooting.md) - erros comuns e correções.
+- [Hub de migração](migration.md) - visão geral de cada caminho, guia e helper de migração.
 - [Migração do JasperReports](jasper-migration.md) - portando um relatório Jasper.
 - [Migração de bibliotecas Python](python-migration.md) - saindo de ReportLab, WeasyPrint ou fpdf2, com o helper de comparação de PDFs.
 - [Skill de agente](agent-skill.md) - o `SKILL.md` incluído para agentes de código.

@@ -430,6 +430,133 @@ isis-report serve report.toon --open --watch
 ```
 
 
+## Migrando de pandas Styler e Great Tables
+
+`Styler` e `Great Tables` (`GT`) encadeiam métodos de apresentação em um
+dataframe. O `isis-report-lib` separa dados e apresentação em um payload, então
+a mesma tabela é renderizada como PDF, HTML, XLSX, CSV, Markdown, JSON/JSONL,
+DOCX ou Parquet.
+
+Antes (`pandas` Styler):
+
+```python
+(
+    df.style.format({"qty": "{:,.0f}", "total": "${:,.2f}", "margin": "{:.1%}"})
+    .bar(subset=["qty"], color="#1B7A3D")
+    .background_gradient(subset=["margin"], cmap="RdYlGn")
+    .apply(lambda row: "background-color: #FFEEEE" if row["total"] < 0 else "", axis=1)
+    .set_tooltips({"product": "Product name"})
+)
+```
+
+Depois (um payload; chame `generate_pdf`, `generate_xlsx` ou outro gerador):
+
+```python
+from isis_report_lib import generate_xlsx
+
+payload = {
+    "meta": {"title": "Orders", "locale": "en-US"},
+    "layout": {
+        "items": {
+            "$row_rules": [{"field": "total", "lt": 0, "background": "#FFEEEE"}],
+            "product": {"label": "Product", "tooltip": "Product name"},
+            "qty": {"label": "Qty", "format_mask": "int", "data_bar": True, "aggregate": "sum"},
+            "total": {
+                "label": "Total",
+                "format_mask": "currency",
+                "aggregate": "sum",
+                "decimal": True,
+                "cell_rules": [{"lt": 0, "color": "#C00000", "bold": True}],
+            },
+            "margin": {
+                "label": "Margin",
+                "format_mask": "percent",
+                "rounding": "half_even",
+                "color_scale": {"min": "#f8696b", "max": "#63be7b"},
+            },
+            "internal_id": {"label": "ID", "visible": False},
+        }
+    },
+    "data": [
+        {
+            "items": [
+                {"product": "Pen", "qty": 2, "total": 20.0, "margin": 0.25, "internal_id": "A1"},
+                {"product": "Book", "qty": 1, "total": -5.0, "margin": -0.05, "internal_id": "A2"},
+            ]
+        }
+    ],
+}
+generate_xlsx(payload)
+```
+
+Antes (`Great Tables`):
+
+```python
+from great_tables import GT, loc
+
+(
+    GT(df)
+    .tab_header(title="Orders", subtitle="Q4")
+    .tab_spanner(label="Amounts", columns=["qty", "total"])
+    .fmt_number(columns="qty", decimals=0)
+    .fmt_currency(columns="total", currency="USD")
+    .data_color(columns="margin", palette=["#f8696b", "#63be7b"])
+    .tab_footnote("Audited figures.", locations=loc.body(columns="total"))
+    .cols_hide(columns="internal_id")
+)
+```
+
+Depois, reutilize o payload acima e acrescente cabeçalho, spanner, nota de
+rodapé e opções de valores ausentes:
+
+```python
+payload["meta"].update({"sub_title": "Q4"})
+payload["layout"]["items"].update(
+    {
+        "qty": {"label": "Qty", "format_mask": "int", "spanner": "Amounts", "aggregate": "sum"},
+        "total": {
+            "label": "Total",
+            "format_mask": "currency",
+            "spanner": "Amounts",
+            "aggregate": "sum",
+            "decimal": True,
+            "footnote": "Audited figures.",
+        },
+        "note": {"label": "Note", "markdown": True},
+        "city": {"label": "City", "hide_if_missing": True},
+    }
+)
+```
+
+| Styler / Great Tables | Opção do payload |
+| --- | --- |
+| `.format(...)`, `.fmt_number`, `.fmt_currency`, `.fmt_percent` | `format_mask` do campo (`int`/`float`/`currency`/`percent`/padrão literal), `meta.locale`, `meta.currency`, `rounding` e `decimal: true` para agregados exatos |
+| `.bar(...)`, `data_color(method="bar")` | campo `data_bar: true` (barras na célula em HTML/PDF e nativas no Excel em XLSX) |
+| `.background_gradient(...)`, `data_color(...)` | campo `color_scale: {"min": ..., "max": ...}` |
+| `.apply(..., axis=1)`, `tab_style(loc.body(...))` | `$row_rules` do nível para a linha inteira ou `cell_rules` do campo para uma célula; `meta.style` para cabeçalho/título |
+| `.set_tooltips(...)` | `tooltip` (texto estático) ou `tooltip_field` (valor de outro campo); apenas HTML/PDF |
+| `tab_footnote`, `tab_source_note` | `footnote` do campo, `source` da seção ou `meta.source_note` |
+| `cols_hide`, `hide` | omitir o campo de `layout` ou usar `visible: false` (todas as saídas) |
+| `sub_missing`, `missing_text` | `missing_text`, `substitutions` e `hide_if_missing` do campo |
+| `md(...)` / células Markdown | campo `markdown: true` (subconjunto seguro negrito/itálico/código em HTML/PDF; CSV/XLSX mantêm texto puro) |
+| `tab_spanner`, `cols_width` | `spanner` e `width` do campo (`"12ch"` ou percentual) |
+| `groupby` / `pivot_table` | grupos aninhados em `layout`, `aggregate` do campo e uma seção `crosstab` |
+| `tab_header`, `set_caption` | `meta.title`/`meta.sub_title` ou `title` da seção |
+
+O que não mapeia diretamente:
+
+- Cadeias de CSS/HTML cru (`.set_table_styles`, blocos `<style>`, seletores CSS,
+  callbacks JavaScript) não têm equivalente no payload. Use `meta.theme`,
+  `meta.style`, `cell_rules`/`color_scale` ou um template Jinja customizado; o
+  renderizador nunca injeta CSS ou HTML cru dos dados do payload.
+- Nomes de colormaps arbitrários do `matplotlib` viram cores explícitas em
+  `color_scale: {"min": ..., "max": ...}`; não há consulta de colormap.
+- Callbacks Python por célula além de regras declarativas podem ser
+  pré-calculados na aplicação ao montar as linhas; os dados do payload nunca
+  são executados.
+- `Styler` gera apenas HTML; use os geradores do payload quando também precisar
+  de PDF, XLSX, CSV, Markdown, DOCX ou Parquet a partir do mesmo relatório.
+
 ## Configuração do cliente MCP e ferramentas de inspeção
 
 Aponte um cliente MCP para o servidor stdio; as ferramentas reutilizam a

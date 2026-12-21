@@ -15,25 +15,29 @@ experimental WeasyPrint backend is available behind the `[weasyprint]` extra.
 | **Browser required** | Yes, for PDF (via the `[pdf]` extra) | No | No | No |
 | **CSS support** | Full Chromium | CSS Paged Media | Own styles | Limited |
 | **JavaScript** | Disabled at render | Not executed | N/A | N/A |
-| **Outputs** | PDF, HTML, XLSX, CSV, plain text | PDF, PNG | PDF (+ bitmap via `renderPM`) | PDF |
+| **Outputs** | PDF, HTML, XLSX, CSV, Markdown, JSON/JSONL, Parquet, DOCX, plain text | PDF, PNG | PDF (+ bitmap via `renderPM`) | PDF |
+| **Inputs** | dicts, JSON/JSONL, CSV, TOON, XML, Markdown, Parquet, Excel, dataframes/Polars/Arrow/DuckDB/DB-API | HTML/CSS strings | Python API | Python API |
 | **Nested records** | Built in (groups → sections/tables) | Manual | Manual | Manual |
 | **Tables + totals** | Built in (`aggregate`, crosstab) | Manual HTML | Platypus tables | Manual |
-| **Charts** | Inline SVG (PDF/HTML); native Excel charts (XLSX) | External/HTML | External | External |
-| **PDF/A + PDF/UA** | Markers for 11 PDF/A profiles (1a-4f) and PDF/UA-1/2, verified with veraPDF | No built-in PDF/A | No built-in PDF/A | No built-in PDF/A |
+| **Charts** | 16 inline SVG kinds (PDF/HTML); native Excel charts for bar/line/area/radar/stacked/pie/donut/numeric scatter (XLSX) | External/HTML | External | External |
+| **PDF/A + PDF/UA** | Markers for 11 PDF/A profiles (1a-4f) and PDF/UA-1/2; validate with veraPDF (not certification) | No built-in PDF/A | No built-in PDF/A | No built-in PDF/A |
 | **PDF encryption** | AES-256 with permissions, opt-in | No | Standard password encryption | Owner-password encryption |
-| **Signing** | HMAC-SHA256 / Ed25519 seal | — | — | — |
+| **Signing** | HMAC-SHA256 / Ed25519 origin/integrity seal (not PAdES) | - | - | - |
 | **Runtime footprint** | Base install is browser-free; `[pdf]` adds Playwright + Chromium; `[core]` adds the optional native XLSX writer | Pango/fontconfig | Pure Python | Pure Python |
+| **Automation and agents** | CLI (single/batch/validate/diff/migrate), MCP server (tools/resources/prompts), GitHub Action, Docker, Python API | Python API / CLI | Python API | Python API |
 
 ## When to choose each
 
 **isis-report-lib** - data-heavy reports made of nested records, where the same
-payload must also produce XLSX/CSV/HTML/text, and where you want quotas, a
-tamper-evident seal or Jinja templates without writing a server. The PDF cost is
+payload must also produce PDF, HTML, XLSX, CSV, Markdown, JSON/JSONL, Parquet,
+DOCX or plain text, and where you want quotas, a tamper-evident seal, native
+Excel charts or Jinja templates without writing a server. The PDF cost is
 Chromium via the optional `[pdf]` extra; HTML, XLSX, CSV and text run without a
 browser. PDF post-processing adds PDF/A, PDF/UA and AES-256 encryption markers,
 and the optional `[core]` extra accelerates the XLSX writer. The sync API starts
-a browser per PDF call; the async API reuses a pool. If you only need simple
-PDFs or cannot ship a browser, one of the alternatives is a better fit.
+a browser per PDF call; the async API reuses a pool. The CLI, MCP server,
+GitHub Action and Docker image cover automation. If you only need simple PDFs
+or cannot ship a browser, one of the alternatives is a better fit.
 
 **WeasyPrint** - HTML/CSS designs that must become PDFs without a browser.
 Excellent CSS Paged Media support (running headers, page counters, named
@@ -51,10 +55,12 @@ Chromium or WeasyPrint. You build the document cell by cell.
 
 ## Migrating
 
-Moving an existing report? The [Python report-library migration
-guide](python-migration.md) maps ReportLab, WeasyPrint and fpdf2 concepts,
-shows before/after examples and documents the PDF comparison helper; the
-[JasperReports migration guide](jasper-migration.md) covers JRXML.
+Moving an existing report? Start at the [migration hub](migration.md): it
+links the [JasperReports guide](jasper-migration.md) (with the JRXML starter
+scanner), the [Python report-library guide](python-migration.md) for ReportLab,
+WeasyPrint and fpdf2 (with the PDF comparison helper), the
+[Styler/Great Tables recipes](how-to/cookbook.md) and the Rust port's
+[migration guide](https://github.com/thepaneb/rust-isis-report-lib/blob/main/docs/migration-python.md).
 
 ## Notes on the comparison
 

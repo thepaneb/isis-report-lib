@@ -33,6 +33,7 @@ nav = [
     { "Troubleshooting" = "how-to/troubleshooting.md" },
     { "JasperReports migration" = "jasper-migration.md" },
     { "Python report-library migration" = "python-migration.md" },
+    { "Migration hub" = "migration.md" },
     { "Agent skill" = "agent-skill.md" },
     { "MCP server" = "how-to/mcp.md" },
     { "Contributing" = "contributing.md" },
