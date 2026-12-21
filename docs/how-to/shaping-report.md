@@ -29,7 +29,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - `missing_text` names `None` explicitly; `substitutions` map raw values before formatting.
 - `footnote` (`"text"` or `{"mark", "text"}`) annotates a column label; notes render per report/section, in the XLSX `Notes` sheet and as CSV `# [mark]` lines.
 - `color_scale: {min, max}` gradients and `data_bar: true` in-cell bars (HTML/PDF) and native Excel bars (XLSX) visualize magnitude; `meta.summary_side` moves the grand summary.
-- `meta.style` sets color, background, bold and italic per document location: `header`, `title`, `subtitle` and `summary` (HTML and XLSX).
+- `meta.style` sets color, background, bold and italic per document location: `header`, `title`, `subtitle` and `summary` (HTML, XLSX and DOCX); DOCX also applies the `meta.theme`/`meta.accent_color` brand color to headings and table headers, repeats table header rows and maps field `width` to Word columns (`%` of usable width, `ch` as 0.1 in per character).
 - Field `markdown: true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF; the text is escaped first and CSV/XLSX keep the plain text.
 - `xlsx_options={"totals_formula": True}` writes live `SUBTOTAL` formulas in the total rows, and field `validation: {type: "list"|"number", ...}` adds Excel data validation to the column. `xlsx_options={"reproducible": True}` fixes the zip timestamps and document dates for byte-stable output; `{"merge_title": True}` merges the title/subtitle across the columns (it uses the random-access writer); `{"native_sparklines": True}` writes real Excel sparklines for `sparkline` columns (the numbers go to hidden helper columns).
 - `pdf_options={"reproducible": True}` normalizes the PDF/XMP timestamps and derives a stable trailer `/ID` (set a fixed `meta.printed_at`; incompatible with encryption).
@@ -42,7 +42,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - Cell tooltips: field `tooltip: "text"` (static) or `tooltip_field: "<other field>"` adds a `title` attribute in HTML.
 - Image cells: field `image: true` renders a data-URI image value as an `<img>` in HTML/PDF (the media gate validates it); CSV/XLSX keep the column label.
 - Field `spanner: "Group"` puts consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX.
-- Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`.
+- Field `width: "12ch"` (or a percentage number) sets the column width: HTML uses a `colgroup`, XLSX maps `ch` exactly and scales `%`, DOCX maps `%` to the usable page width and `ch` to 0.1 in per character (physical units directly).
 - Group header/footer fields render by name (a missing key no longer drops another field); `hide_if_missing: true` omits that field when the record has no such key.
 - `format_mask` also accepts literal Babel patterns (`#,##0.00`, `MM/yy`, time-only `HH:mm`/`HH:mm:ss` or combined date/time patterns) and `rounding` overrides the Decimal rounding (`half_even` by default, `half_up`, ...). The built-in `time` and `datetime` masks format `time`/`datetime` objects with Babel/CLDR; field `timezone` (IANA name via stdlib `zoneinfo`) converts datetime values (aware datetimes keep their offset unless overridden; naive datetimes are treated as UTC when converting). `decimal: true` makes `sum`/`avg` and `running_balance` accumulate with `Decimal`.
 

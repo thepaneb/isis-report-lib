@@ -75,7 +75,227 @@ def _require_docx():
     return docx
 
 
-def _write_table(document: Any, table: Table, fmt: Any, *, include_source: bool = True) -> None:
+def _hex_value(color: Any) -> str | None:
+    if not isinstance(color, str):
+        return None
+    value = color.strip().lstrip("#")
+    if len(value) == 3:
+        value = "".join(char * 2 for char in value)
+    if len(value) != 6:
+        return None
+    try:
+        int(value, 16)
+    except ValueError:
+        return None
+    return value.upper()
+
+
+def _apply_run_style(run: Any, spec: dict[str, Any]) -> None:
+    if not spec:
+        return
+    from docx.shared import RGBColor
+
+    color = _hex_value(spec.get("color"))
+    if color:
+        run.font.color.rgb = RGBColor.from_string(color)
+    if "bold" in spec:
+        run.bold = bool(spec["bold"])
+    if "italic" in spec:
+        run.italic = bool(spec["italic"])
+
+
+def _shade_paragraph(paragraph: Any, fill: str) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    value = _hex_value(fill)
+    if value is None:
+        return
+    pPr = paragraph._p.get_or_add_pPr()
+    shd = pPr.find(qn("w:shd"))
+    if shd is None:
+        shd = OxmlElement("w:shd")
+        pPr.append(shd)
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), value)
+
+
+def _apply_paragraph_style(paragraph: Any, spec: dict[str, Any] | None) -> None:
+    if not spec:
+        return
+    for run in paragraph.runs:
+        _apply_run_style(run, spec)
+    if spec.get("background"):
+        _shade_paragraph(paragraph, spec["background"])
+
+
+def _shade_cell(cell: Any, fill: Any) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    value = _hex_value(fill)
+    if value is None:
+        return
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = tcPr.find(qn("w:shd"))
+    if shd is None:
+        shd = OxmlElement("w:shd")
+        tcPr.append(shd)
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), value)
+
+
+def _style_cell(cell: Any, spec: dict[str, Any]) -> None:
+    if not spec:
+        return
+    for paragraph in cell.paragraphs:
+        for run in paragraph.runs:
+            _apply_run_style(run, spec)
+    if spec.get("background"):
+        _shade_cell(cell, spec["background"])
+
+
+def _mark_header_row(row: Any) -> None:
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    trPr = row._tr.get_or_add_trPr()
+    if trPr.find(qn("w:tblHeader")) is None:
+        marker = OxmlElement("w:tblHeader")
+        marker.set(qn("w:val"), "true")
+        trPr.append(marker)
+
+
+def _style_header_row(row: Any, palette: dict[str, Any]) -> None:
+    _mark_header_row(row)
+    header = palette.get("header") or {}
+    for cell in row.cells:
+        _shade_cell(cell, header.get("background"))
+        _style_cell(cell, header)
+
+
+def _usable_width(document: Any) -> int:
+    from docx.shared import Inches
+
+    section = document.sections[-1]
+    page_width = getattr(section, "page_width", None)
+    left = getattr(section, "left_margin", None)
+    right = getattr(section, "right_margin", None)
+    if page_width is not None and left is not None and right is not None:
+        usable = int(page_width - left - right)
+        if usable > 0:
+            return usable
+    return int(Inches(6.5))
+
+
+def _parse_docx_width(spec: Any, usable: int) -> int | None:
+    if not isinstance(spec, str):
+        return None
+    text = spec.strip()
+    try:
+        if text.endswith("%"):
+            return int(usable * float(text[:-1]) / 100)
+        if text.endswith("ch"):
+            from docx.shared import Inches
+
+            return int(Inches(float(text[:-2]) / 10.0))
+        if text.endswith("px"):
+            from docx.shared import Inches
+
+            return int(Inches(float(text[:-2]) / 96.0))
+        if text.endswith("pt"):
+            from docx.shared import Pt
+
+            return int(Pt(float(text[:-2])))
+        if text.endswith("in"):
+            from docx.shared import Inches
+
+            return int(Inches(float(text[:-2])))
+        if text.endswith("cm"):
+            from docx.shared import Cm
+
+            return int(Cm(float(text[:-2])))
+        if text.endswith("mm"):
+            from docx.shared import Mm
+
+            return int(Mm(float(text[:-2])))
+    except ValueError:
+        return None
+    return None
+
+
+def _apply_column_widths(document: Any, table: Any, columns: list[Any]) -> None:
+    if not columns or len(table.columns) != len(columns):
+        return
+    from docx.shared import Emu, Inches
+
+    specs = [((column.field or {}).get("width") if isinstance(column.field, dict) else None) for column in columns]
+    if not any(specs):
+        return
+    usable = _usable_width(document)
+    widths = [_parse_docx_width(spec, usable) for spec in specs]
+    if not any(width is not None for width in widths):
+        return
+    explicit_total = sum(width for width in widths if width is not None)
+    missing = [index for index, width in enumerate(widths) if width is None]
+    if missing:
+        remaining = max(usable - explicit_total, 0)
+        share = remaining // len(missing) if remaining > 0 else int(Inches(0.5))
+        for index in missing:
+            widths[index] = share
+    elif explicit_total > usable:
+        scale = usable / explicit_total
+        widths = [int(width * scale) if width is not None else 0 for width in widths]
+    table.autofit = False
+    for column, width in zip(table.columns, widths, strict=True):
+        column.width = Emu(int(width or int(Inches(0.5))))
+    for row in table.rows:
+        for index, width in enumerate(widths):
+            if index < len(row.cells):
+                row.cells[index].width = Emu(int(width or int(Inches(0.5))))
+
+
+def _docx_palette(meta: dict[str, Any]) -> dict[str, Any]:
+    styles = meta.get("style") or {}
+    if not isinstance(styles, dict):
+        styles = {}
+    theme_tokens = meta.get("theme_tokens") or {}
+    if not isinstance(theme_tokens, dict):
+        theme_tokens = {}
+    brand_color = meta.get("accent_color") or theme_tokens.get("brand_color")
+    header_spec = dict(styles.get("header") or {})
+    header = {
+        "color": header_spec.get("color", "#ffffff"),
+        "background": header_spec.get("background") or brand_color or "#0a2f46",
+        "bold": header_spec.get("bold", True),
+        "italic": header_spec.get("italic", False),
+    }
+    title = dict(styles.get("title") or {})
+    if "color" not in title and brand_color:
+        title["color"] = brand_color
+    subtitle = dict(styles.get("subtitle") or {})
+    if "color" not in subtitle and brand_color:
+        subtitle["color"] = brand_color
+    section_heading = {"color": title.get("color") or brand_color} if (title.get("color") or brand_color) else {}
+    return {
+        "header": header,
+        "title": title,
+        "subtitle": subtitle,
+        "summary": dict(styles.get("summary") or {}),
+        "section_heading": section_heading,
+    }
+
+
+def _write_table(
+    document: Any,
+    table: Table,
+    fmt: Any,
+    palette: dict[str, Any],
+    *,
+    include_source: bool = True,
+) -> None:
     """Append one :class:`Table` (columns, rows, notes) to the document."""
     from isis_report_lib.exporting.csv import _cell_text
 
@@ -84,6 +304,7 @@ def _write_table(document: Any, table: Table, fmt: Any, *, include_source: bool 
         sheet.style = "Light Grid Accent 1"
         for index, column in enumerate(table.columns):
             sheet.rows[0].cells[index].text = _column_label(column)
+        _style_header_row(sheet.rows[0], palette)
         for position, record in enumerate(table.rows):
             cells = sheet.add_row().cells
             is_total = position in table.total_rows
@@ -94,6 +315,7 @@ def _write_table(document: Any, table: Table, fmt: Any, *, include_source: bool 
                     for paragraph in cells[index].paragraphs:
                         for run in paragraph.runs:
                             run.bold = True
+        _apply_column_widths(document, sheet, table.columns)
     if not table.rows and table.note:
         document.add_paragraph(str(table.note))
     for ref, text in table.notes:
@@ -102,20 +324,33 @@ def _write_table(document: Any, table: Table, fmt: Any, *, include_source: bool 
         document.add_paragraph(f"[{ref}] {text}")
 
 
-def _write_summary(document: Any, summaries: list[tuple[str, Any, str]], fmt: Any, locale: Any, level: int = 2) -> None:
+def _write_summary(
+    document: Any,
+    summaries: list[tuple[str, Any, str]],
+    fmt: Any,
+    locale: Any,
+    palette: dict[str, Any],
+    level: int = 2,
+) -> None:
     from isis_report_lib.formatting import localized_label
 
     if not summaries:
         return
-    document.add_heading(localized_label(locale, "summary"), level=level)
+    heading = document.add_heading(localized_label(locale, "summary"), level=level)
+    summary_spec = palette.get("summary") or {}
+    _apply_paragraph_style(heading, summary_spec or palette.get("section_heading"))
     sheet = document.add_table(rows=1, cols=2)
     sheet.style = "Light Grid Accent 1"
     sheet.rows[0].cells[0].text = localized_label(locale, "item")
     sheet.rows[0].cells[1].text = localized_label(locale, "value")
+    _style_header_row(sheet.rows[0], palette)
     for label, value, mask in summaries:
         cells = sheet.add_row().cells
         cells[0].text = str(label)
         cells[1].text = str(fmt(value, mask))
+        if summary_spec:
+            for cell in cells:
+                _style_cell(cell, summary_spec)
 
 
 def _add_image(
@@ -185,11 +420,19 @@ def _chart_spec_rows(spec: dict[str, Any], locale: str | None = None) -> tuple[l
     return ["Label", "Value"], rows
 
 
-def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any], fmt: Any, locale: Any) -> None:
+def _write_section(
+    document: Any,
+    section: dict[str, Any],
+    meta: dict[str, Any],
+    fmt: Any,
+    locale: Any,
+    palette: dict[str, Any],
+) -> None:
     """Render one built composed-document section in order."""
+    heading_spec = palette.get("section_heading") or {}
     title = section.get("title")
     if title:
-        document.add_heading(str(title), level=2)
+        _apply_paragraph_style(document.add_heading(str(title), level=2), heading_spec)
     stype = section.get("type", "table")
     if stype == "table":
         from isis_report_lib.exporting.tables import collect_tables
@@ -197,9 +440,9 @@ def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any],
         tables, summaries = collect_tables(section.get("dataset", {}), section.get("layout", {}), meta)
         for table in tables:
             if table.key and str(table.key) != str(title or ""):
-                document.add_heading(str(table.key), level=3)
-            _write_table(document, table, fmt, include_source=False)
-        _write_summary(document, summaries, fmt, locale, level=3)
+                _apply_paragraph_style(document.add_heading(str(table.key), level=3), heading_spec)
+            _write_table(document, table, fmt, palette, include_source=False)
+        _write_summary(document, summaries, fmt, locale, palette, level=3)
     elif stype == "text":
         for paragraph in section.get("paragraphs", []) or []:
             if isinstance(paragraph, str):
@@ -213,6 +456,7 @@ def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any],
             sheet.style = "Light Grid Accent 1"
             sheet.rows[0].cells[0].text = localized_label(locale, "item")
             sheet.rows[0].cells[1].text = localized_label(locale, "value")
+            _style_header_row(sheet.rows[0], palette)
             for item in items:
                 cells = sheet.add_row().cells
                 cells[0].text = str(item.get("label", ""))
@@ -225,7 +469,7 @@ def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any],
         crosstab = section.get("crosstab")
         if crosstab is not None:
             table = crosstab_table(crosstab, meta)
-            _write_table(document, table, fmt, include_source=False)
+            _write_table(document, table, fmt, palette, include_source=False)
         for mark, text in section.get("footnotes", []) or []:
             document.add_paragraph(f"[{mark}] {text}")
     elif stype == "chart":
@@ -237,6 +481,7 @@ def _write_section(document: Any, section: dict[str, Any], meta: dict[str, Any],
             sheet.style = "Light Grid Accent 1"
             for index, header in enumerate(headers):
                 sheet.rows[0].cells[index].text = header
+            _style_header_row(sheet.rows[0], palette)
             for row in rows:
                 cells = sheet.add_row().cells
                 for index, value in enumerate(row):
@@ -291,6 +536,7 @@ def write_docx(
     locale = meta.get("locale")
     fmt = partial(format_value, locale=locale or "pt-BR", currency=meta.get("currency"))
     document = docx.Document()
+    palette = _docx_palette(meta)
     properties = _document_properties(meta)
     if properties:
         core = document.core_properties
@@ -305,9 +551,9 @@ def write_docx(
         if "language" in properties:
             core.language = properties["language"]
     if meta.get("title"):
-        document.add_heading(str(meta["title"]), level=0)
+        _apply_paragraph_style(document.add_heading(str(meta["title"]), level=0), palette["title"])
     if meta.get("sub_title"):
-        document.add_paragraph(str(meta["sub_title"]))
+        _apply_paragraph_style(document.add_paragraph(str(meta["sub_title"])), palette["subtitle"])
     if meta.get("logo"):
         _add_image(document, meta["logo"], width_inches=1.5, alt=str(meta.get("company") or "Logo"))
     if meta.get("source_note"):
@@ -315,12 +561,13 @@ def write_docx(
     if sections:
         for section in sections:
             if isinstance(section, dict):
-                _write_section(document, section, meta, fmt, locale)
+                _write_section(document, section, meta, fmt, locale, palette)
     else:
+        heading_spec = palette.get("section_heading") or {}
         for table in tables:
-            document.add_heading(str(table.key), level=2)
-            _write_table(document, table, fmt)
-        _write_summary(document, summaries, fmt, locale)
+            _apply_paragraph_style(document.add_heading(str(table.key), level=2), heading_spec)
+            _write_table(document, table, fmt, palette)
+        _write_summary(document, summaries, fmt, locale, palette)
     if options.get("reproducible"):
         buffer = io.BytesIO()
         document.save(buffer)
