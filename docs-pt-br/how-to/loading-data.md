@@ -23,11 +23,16 @@ generate_pdf(from_duckdb(conn, "SELECT * FROM sales"))     # precisa do extra du
 generate_pdf(from_dbapi(db_conn, "SELECT * FROM sales"))   # qualquer driver DB-API
 ```
 
-O CLI aceita as mesmas entradas de payload: `.json`, `.jsonl`, `.toon`, `.csv` e
-tabelas Markdown (`.md`/`.markdown` ou `--input-format markdown`, primeira
-tabela GFM). O `generate` em lote e o `validate` de diretório descobrem arquivos
-Markdown (o `validate` ignora documentos Markdown sem tabela); o `validate`
-também aceita `--input-format` e `--delimiter`.
+O CLI aceita as mesmas entradas de payload: `.json`, `.jsonl`, `.toon`, `.csv`,
+`.xlsx`/`.xlsm` (com `--sheet`), `.parquet`, `.xml` e tabelas Markdown
+(`.md`/`.markdown` ou `--input-format markdown`, primeira tabela GFM), com
+`--input-format` para sobrescrever a detecção por extensão em `generate`,
+`render`, `serve`, `diff` e `validate`. O `generate` em lote e o `validate` de
+diretório descobrem todos eles (o `validate` ignora documentos Markdown sem
+tabela); Excel precisa de `[xlsx]`, Parquet precisa de `[arrow]`, e XML mantém
+a rejeição de DOCTYPE/entidade e o limite de bytes. Extras opcionais ausentes
+saem com código 2 e a dica de instalação; o `validate` também aceita `--sheet`,
+`--input-format` e `--delimiter`.
 
 Para criar um projeto a partir de um arquivo de dados real em vez do payload de
 exemplo, `isis-report init sales --from data.csv` (ou `.parquet`/`.xlsx`/`.xlsm`,

@@ -1803,3 +1803,192 @@ def test_completions_and_man_include_pdf_flags():
     man = render_man_page(parser, format="text")
     for flag in ("--pdf-a", "--attach", "--user-password-env", "--permissions", "--reproducible"):
         assert flag in man, flag
+
+
+XML_ORDERS = """<orders>
+  <order id="1"><product>Pen</product><qty>2</qty></order>
+  <order id="2"><product>Pencil</product><qty>4</qty></order>
+</orders>
+"""
+
+
+def _write_excel_orders(tmp_path: Path) -> Path:
+    openpyxl = pytest.importorskip("openpyxl")
+    workbook = openpyxl.Workbook()
+    ignored = workbook.active
+    ignored.title = "Notes"
+    ignored.append(["Ignored"])
+    sheet = workbook.create_sheet("Orders")
+    sheet.append(["product", "qty"])
+    sheet.append(["Pen", 2])
+    sheet.append(["Pencil", 4])
+    path = tmp_path / "orders.xlsx"
+    workbook.save(path)
+    return path
+
+
+def _write_parquet_orders(tmp_path: Path) -> Path:
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    path = tmp_path / "orders.parquet"
+    rows = [{"product": "Pen", "qty": 2}, {"product": "Pencil", "qty": 4}]
+    pq.write_table(pa.Table.from_pylist(rows), path)
+    return path
+
+
+def test_cli_excel_input_with_sheet(tmp_path, capsys):
+    source = _write_excel_orders(tmp_path)
+    for command in ("generate", "render"):
+        out = tmp_path / f"{command}.html"
+        assert main([command, str(source), "-o", str(out), "--sheet", "Orders"]) == 0
+        html = out.read_text(encoding="utf-8")
+        assert "Pen" in html and "Pencil" in html
+        assert "Ignored" not in html
+    capsys.readouterr()
+    assert main(["render", str(source), "--sheet", "Missing"]) == 2
+    assert "Sheet not found" in capsys.readouterr().err
+    renamed = tmp_path / "ledger.dat"
+    renamed.write_bytes(source.read_bytes())
+    assert main(["render", str(renamed), "--input-format", "xlsx", "--sheet", "Orders"]) == 0
+    assert "Pencil" in capsys.readouterr().out
+
+
+def test_cli_parquet_input(tmp_path, capsys):
+    source = _write_parquet_orders(tmp_path)
+    for command in ("generate", "render"):
+        out = tmp_path / f"{command}.html"
+        assert main([command, str(source), "-o", str(out)]) == 0
+        html = out.read_text(encoding="utf-8")
+        assert "Pen" in html and "Pencil" in html
+    capsys.readouterr()
+    renamed = tmp_path / "orders.dat"
+    renamed.write_bytes(source.read_bytes())
+    assert main(["render", str(renamed), "--input-format", "parquet"]) == 0
+    assert "Pencil" in capsys.readouterr().out
+
+
+def test_cli_xml_input_render_generate_diff_and_doctype(tmp_path, capsys):
+    source = _write(tmp_path, "orders.xml", XML_ORDERS)
+    out = tmp_path / "out.html"
+    assert main(["render", str(source), "-o", str(out)]) == 0
+    html = out.read_text(encoding="utf-8")
+    assert "Pen" in html and "Pencil" in html
+    renamed = _write(tmp_path, "orders.dat", XML_ORDERS)
+    csv_out = tmp_path / "renamed.csv"
+    assert main(["generate", str(renamed), "--input-format", "xml", "-o", str(csv_out)]) == 0
+    assert "Pencil" in csv_out.read_text(encoding="utf-8")
+    capsys.readouterr()
+    assert main(["diff", str(source), str(source), "--format", "csv"]) == 0
+    assert capsys.readouterr().out.strip() == "identical"
+    other = _write(tmp_path, "other.xml", XML_ORDERS.replace("4", "9"))
+    assert main(["diff", str(source), str(other), "--format", "csv"]) == 1
+    assert "Pencil" in capsys.readouterr().out
+    bad = _write(tmp_path, "bad.xml", '<!DOCTYPE x [<!ENTITY a "b">]><x><y>&a;</y></x>')
+    assert main(["generate", str(bad), "-o", str(tmp_path / "bad.html")]) == 2
+    assert "DOCTYPE" in capsys.readouterr().err
+    assert main(["render", str(tmp_path / "missing.xml")]) == 2
+    assert "not found" in capsys.readouterr().err
+
+
+def test_cli_validate_excel_parquet_xml(tmp_path, capsys):
+    project = tmp_path / "project"
+    project.mkdir()
+    _write_excel_orders(project)
+    _write_parquet_orders(project)
+    (project / "orders.xml").write_text(XML_ORDERS, encoding="utf-8")
+    assert main(["validate", str(project), "--sheet", "Orders", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["checked"] == 3 and report["problems"] == []
+    rows = {Path(entry["path"]).suffix: entry["summary"]["tables"][0]["rows"] for entry in report["summaries"]}
+    assert rows == {".xlsx": 2, ".parquet": 2, ".xml": 2}
+    renamed = tmp_path / "ledger.dat"
+    renamed.write_bytes((project / "orders.xlsx").read_bytes())
+    assert main(["validate", str(renamed), "--input-format", "xlsx", "--sheet", "Orders", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["summaries"][0]["summary"]["tables"][0]["rows"] == 2
+
+
+def test_generate_batch_discovers_xml_and_new_input_formats(tmp_path, capsys):
+    source = tmp_path / "reports"
+    source.mkdir()
+    (source / "a.xml").write_text(XML_ORDERS, encoding="utf-8")
+    (source / "b.xml").write_text(XML_ORDERS, encoding="utf-8")
+    target = tmp_path / "out"
+    assert main(["generate", str(source), "-o", str(target), "--format", "csv"]) == 0
+    assert "Pencil" in (target / "a.csv").read_text(encoding="utf-8")
+    assert "Pencil" in (target / "b.csv").read_text(encoding="utf-8")
+    capsys.readouterr()
+
+    openpyxl = pytest.importorskip("openpyxl")
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    mixed = tmp_path / "mixed"
+    mixed.mkdir()
+    workbook = openpyxl.Workbook()
+    sheet = workbook.active
+    sheet.title = "Orders"
+    sheet.append(["product", "qty"])
+    sheet.append(["Pen", 2])
+    workbook.save(mixed / "sheet.xlsx")
+    pq.write_table(pa.Table.from_pylist([{"product": "Pencil", "qty": 4}]), mixed / "table.parquet")
+    mixed_out = tmp_path / "mixed-out"
+    assert main(["generate", str(mixed), "-o", str(mixed_out), "--format", "csv"]) == 0
+    assert sorted(path.name for path in mixed_out.iterdir()) == ["sheet.csv", "table.csv"]
+    assert "Pen" in (mixed_out / "sheet.csv").read_text(encoding="utf-8")
+    assert "Pencil" in (mixed_out / "table.csv").read_text(encoding="utf-8")
+
+
+def test_cmd_serve_accepts_excel_with_sheet(tmp_path, monkeypatch):
+    from isis_report_lib import cli
+
+    source = _write_excel_orders(tmp_path)
+    captured = {}
+
+    class Server:
+        server_address = ("127.0.0.1", 9999)
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            pass
+
+    def factory(host, port, render, version=None):
+        captured["render"] = render
+        return Server()
+
+    monkeypatch.setattr(cli, "_make_preview_server", factory)
+    args = cli.build_parser().parse_args(["serve", str(source), "--sheet", "Orders"])
+    assert cli._cmd_serve(args) == 0
+    body = captured["render"]()
+    assert b"Pencil" in body and b"Ignored" not in body
+
+
+def test_cli_missing_optional_input_extras(tmp_path, monkeypatch, capsys):
+    import sys
+
+    xlsx = tmp_path / "data.xlsx"
+    xlsx.write_bytes(b"not xlsx")
+    parquet = tmp_path / "data.parquet"
+    parquet.write_bytes(b"not parquet")
+    monkeypatch.setitem(sys.modules, "openpyxl", None)
+    for argv in (
+        ["generate", str(xlsx), "-o", str(tmp_path / "out.html")],
+        ["render", str(xlsx)],
+        ["diff", str(xlsx), str(xlsx)],
+        ["validate", str(xlsx)],
+    ):
+        assert main(argv) == 2
+        assert "[xlsx]" in capsys.readouterr().err
+    monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
+    for argv in (
+        ["generate", str(parquet), "-o", str(tmp_path / "out.html")],
+        ["render", str(parquet)],
+        ["diff", str(parquet), str(parquet)],
+        ["validate", str(parquet)],
+    ):
+        assert main(argv) == 2
+        assert "[arrow]" in capsys.readouterr().err

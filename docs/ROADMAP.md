@@ -952,13 +952,14 @@ contracts, optional extras and fail-closed security boundaries unchanged.
   forwards to PDF/XLSX and rewrites DOCX zip timestamps/core dates, and options
   forward through batch generation. Completions/man, README, EN/PT-BR guides,
   toolbox/llms, agent skill, threat model and tests are updated.
-- **CLI Excel, Parquet and XML inputs** - `generate`, `render`, `serve`, `diff`
-  and `validate` accept `.xlsx`/`.xlsm` (via `from_excel`, with `--sheet`),
-  `.parquet` (via `from_parquet`) and `.xml` (via `from_xml`, keeping its
-  DOCTYPE/entity rejection and byte cap), plus the matching `--input-format`
-  choices and batch/directory discovery; optional `[xlsx]`/`[arrow]` extras
-  remain optional and a missing extra exits 2 with the install hint. README,
-  loading-data/CLI recipes, toolbox/llms, agent skill and tests are updated.
+- **CLI Excel, Parquet and XML inputs** - **done (2026-12-21)**:
+  `generate`, `render`, `serve`, `diff` and `validate` accept `.xlsx`/`.xlsm`
+  (via `from_excel`, with `--sheet`), `.parquet` (via `from_parquet`) and
+  `.xml` (via `from_xml`, keeping its DOCTYPE/entity rejection and byte cap),
+  plus `--input-format xlsx|parquet|xml` and batch/directory discovery;
+  optional `[xlsx]`/`[arrow]` extras remain optional and missing extras exit 2
+  with the install hint (including `validate`). README, EN/PT-BR loading-data
+  and CLI recipes, toolbox/llms, agent skill and tests are updated.
 
 **Documents and agents**
 
@@ -990,8 +991,7 @@ contracts, optional extras and fail-closed security boundaries unchanged.
 - No Rust-specific WASM/PyO3 bindings or differential parity harness; DOCX
   remains Python-only and Rust-specific micro-optimizations are not ported.
 
-**Suggested priority:** CLI Excel/Parquet/XML inputs, MCP `export_docx`, DOCX
-options and async parity.
+**Suggested priority:** MCP `export_docx`, DOCX options and async parity.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

@@ -42,6 +42,8 @@ def test_agent_skill_covers_components_validation_migration_facturx_and_diff():
         "--user-password-env",
         "--permissions",
         "--reproducible",
+        "--sheet",
+        "--input-format xlsx",
         "PDF/A-3b",
         "factur-x.xml",
         "/Data",

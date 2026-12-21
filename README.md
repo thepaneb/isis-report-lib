@@ -125,13 +125,16 @@ isis-report init my-report
 isis-report init sales --from sales.csv --sample-rows 10   # infer payload from CSV, Parquet or Excel
 isis-report init ledger --from ledger.xlsx --sheet Orders   # needs [xlsx] for Excel, [arrow] for Parquet
 
-# PDF from .toon, .json, .jsonl, .csv or Markdown tables (format guessed from extension)
+# PDF from .toon, .json, .jsonl, .csv, Markdown tables, Excel, Parquet or XML (format guessed from extension)
 isis-report generate examples/sales_order.toon -o report.pdf
 isis-report generate payload.json --page-format Letter
 isis-report generate data.csv --delimiter ";" -o report.pdf
 isis-report generate data.jsonl -o report.pdf
 isis-report generate table.md -o report.pdf
 isis-report generate table.txt --input-format markdown -o report.pdf
+isis-report generate ledger.xlsx --sheet Orders -o report.pdf   # needs [xlsx]
+isis-report generate orders.parquet -o report.pdf               # needs [arrow]
+isis-report generate orders.xml -o report.pdf
 
 # Installed version
 isis-report --version
@@ -177,7 +180,7 @@ isis-report migrate jrxml legacy.jrxml -o payload.json
 isis-report validate payload.json --json
 isis-report validate payload.json --template-dir templates --template-name report.jinja --max-rows 10000 --json
 
-# Batch: every .json/.jsonl/.toon/.csv/.md/.markdown in a directory into one output directory
+# Batch: every supported payload file in a directory into one output directory
 isis-report generate reports/ -o out/ --format pdf
 isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr
 isis-report generate reports/ -o out/ --format csv --json      # one JSON event per file
@@ -203,7 +206,7 @@ isis-report mcp
 
 JSONL accepts one JSON object per line and skips blank lines.
 
-`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path). `validate --json` keeps `checked` and `problems` and adds `summaries` (`path` plus each payload's consolidated validation report with effective limits, template variables/unknown variables and errors). `init --from data.csv` (or `.parquet`/`.xlsx`/`.xlsm`, with `--sheet`, `--delimiter` and `--sample-rows`, default 5) infers `payload.json` from a real data file: title from the filename, a flat layout with labels, inferred masks (`str`/`int`/`float`/`bool`/`date`) and alignment, sample rows and a README note; Excel and Parquet need the optional `[xlsx]`/`[arrow]` extras.
+`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path). `validate --json` keeps `checked` and `problems` and adds `summaries` (`path` plus each payload's consolidated validation report with effective limits, template variables/unknown variables and errors). `generate`, `render`, `serve`, `diff` and `validate` accept `.xlsx`/`.xlsm` (`--sheet`), `.parquet` and `.xml` in addition to `.json`/`.jsonl`/`.toon`/`.csv`/Markdown, with `--input-format xlsx|parquet|xml` to override detection; batch `generate` and directory `validate` discover all supported extensions, and Excel/Parquet need the optional `[xlsx]`/`[arrow]` extras (missing extras exit 2 with the install hint). `init --from data.csv` (or `.parquet`/`.xlsx`/`.xlsm`, with `--sheet`, `--delimiter` and `--sample-rows`, default 5) infers `payload.json` from a real data file: title from the filename, a flat layout with labels, inferred masks (`str`/`int`/`float`/`bool`/`date`) and alignment, sample rows and a README note; Excel and Parquet need the optional `[xlsx]`/`[arrow]` extras.
 
 ## Plain text for AI/RAG
 

@@ -8,6 +8,12 @@ isis-report generate payload.json -o report.pdf --attach data.csv --pdf-a 3b --k
 PDF_PASSWORD=... isis-report generate payload.json -o locked.pdf --user-password-env PDF_PASSWORD --permissions print,copy
 isis-report generate payload.json -o report.docx --reproducible
 isis-report generate table.md -o report.pdf
+isis-report generate ledger.xlsx --sheet Orders -o report.pdf   # needs the xlsx extra
+isis-report generate orders.parquet -o report.pdf               # needs the arrow extra
+isis-report generate orders.xml -o report.pdf
+isis-report generate ledger.dat --input-format xlsx --sheet Orders -o report.pdf
+isis-report validate ledger.xlsx --sheet Orders --json
+isis-report diff orders.xml other.xml --format csv
 isis-report generate data.csv --delimiter ";" -o report.xlsx
 isis-report generate payload.json --format csv --bom -o report.csv
 isis-report generate payload.json -o report.xlsx --excel-table --totals-formula --merge-title --native-sparklines
