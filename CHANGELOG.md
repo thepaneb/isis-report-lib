@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+
+## [1.8.0] - 2026-12-21
 ### Added
 - Per-page PDF footer content (`#429`): `meta.footer` (or `layout.$footer` for tabular payloads) accepts a static string (newlines become separate lines) or `{"text": ..., "field": ...}` where the optional field is read from the first record and formatted with the layout field's usual `format_mask`/`timezone`/`rounding`/`substitutions`/`missing_text` (`{value}`/`{field_name}` placeholders or append; field-object overrides supported). Footer text is HTML-escaped, Chromium and WeasyPrint keep timestamp/page/brand plus custom lines, the default bottom margin grows when not explicitly set, explicit `pdf_options.footer_template` wins and PDF/UA stays unchanged; schema, README, EN/PT guides, agent skill and tests cover static/formatted/escaped/error cases.
 - MCP custom template rendering: `render_html` now accepts optional `template_dir`, `template_name`, `inline_css` and `interactive` and maps them to `render_html(payload, ...)`, with `template_dir` remaining trusted local configuration and field-aware errors for invalid option types, missing directories/templates and syntax errors; the `render_report` prompt, agent skill, MCP/custom-template/cookbook/toolbox/llms docs and tests cover custom templates.
