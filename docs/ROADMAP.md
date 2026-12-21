@@ -737,12 +737,13 @@ ideas below keep the Python contracts unchanged.
   Excel chart style, width/height map to openpyxl chart dimensions without
   changing SVG sizing). Document the mapping in the EN/PT-BR composed-documents
   guides and tests.
-- **Theme parity: ocean, slate and midnight with partial merging** - add the
-  three built-in themes with the Rust tokens (`ocean` `#0b5c8a`, `slate`
-  `#3f4a5c`, `midnight` `#1f2a44` and their strip/contrast colors), and merge
-  token objects over the `default` tokens so a partial `meta.theme` object
-  keeps the unspecified defaults (fixing empty CSS variables); update `THEMES`,
-  `payload_schema`, tests, theme gallery/docs and the public snapshot.
+- **Theme parity: ocean, slate and midnight with partial merging** - **done
+  (2026-12-21)**: `THEMES` gains `ocean` (`#0b5c8a`), `slate` (`#3f4a5c`) and
+  `midnight` (`#1f2a44`) with the Rust strip/contrast tokens; token objects
+  now merge over the `default` tokens so partial `meta.theme` objects keep the
+  unspecified defaults (fixing empty CSS variables); `payload_schema`
+  examples, `THEMES` in the public snapshot/docs, tests, gallery PNGs, README
+  and EN/PT-BR guides are updated.
 - **MCP `diff_payloads` alias and inspection docs** - **done (2026-12-21)**:
   `diff_payloads` is an alias of `diff` in `TOOLS` and the handler (same
   schema, one shared implementation), and `lint_template`,
@@ -794,9 +795,9 @@ ideas below keep the Python contracts unchanged.
   stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
   the differential parity harness stay outside the Python package.
 
-**Suggested priority:** theme parity, native chart size/style/legend, Python
-report-library guide + PDF comparison helper, JRXML scanner, then Styler/Great
-Tables recipes and the migration hub.
+**Suggested priority:** native chart size/style/legend, Python report-library
+guide + PDF comparison helper, JRXML scanner, then Styler/Great Tables recipes
+and the migration hub.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

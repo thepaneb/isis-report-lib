@@ -636,7 +636,7 @@ _SCHEMA_META_FIELD_EXAMPLES: dict[str, Any] = {
     "empty_text": ["No records."],
     "limits": [{"max_rows": 1000, "max_bytes": 1048576}],
     "style": [{"header": {"background": "#0A2F46", "color": "#ffffff"}}],
-    "theme": ["forest", {"brand_color": "#0A2F46", "font": "Georgia, serif"}],
+    "theme": ["forest", "ocean", {"brand_color": "#0A2F46", "font": "Georgia, serif"}],
 }
 
 

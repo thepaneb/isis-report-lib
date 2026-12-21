@@ -11,9 +11,41 @@ def test_normalize_theme_by_name():
     assert normalize_theme(None) == {}
 
 
-def test_normalize_theme_object():
+def test_normalize_theme_object_merges_over_defaults():
     tokens = normalize_theme({"brand_color": "#ABC", "font": "Inter, sans-serif"})
-    assert tokens == {"brand_color": "#aabbcc", "font": "Inter, sans-serif"}
+    assert tokens == {**THEMES["default"], "brand_color": "#aabbcc", "font": "Inter, sans-serif"}
+
+
+@pytest.mark.parametrize(
+    ("name", "brand", "strips", "contrast"),
+    [
+        ("ocean", "#0b5c8a", "#edf4f8", "#e3eef5"),
+        ("slate", "#3f4a5c", "#f1f3f6", "#e8ecf1"),
+        ("midnight", "#1f2a44", "#eef0f6", "#e3e7f2"),
+    ],
+)
+def test_rust_theme_parity(name, brand, strips, contrast):
+    assert THEMES[name] == {
+        "brand_color": brand,
+        "strips": strips,
+        "header_contrast": contrast,
+        "font": "sans-serif, Arial, Helvetica",
+    }
+    assert normalize_theme(name) == THEMES[name]
+
+
+def test_partial_theme_keeps_default_tokens_in_html():
+    html = render_html(
+        {
+            "meta": {"title": "T", "theme": {"brand_color": "#123456"}},
+            "layout": {"v": {"label": "V"}},
+            "data": [{"v": 1}],
+        }
+    )
+    assert "--brand-color: #123456" in html
+    assert "--light-strips: #f2f2f2" in html
+    assert "--header-contrast: #f1f1f1" in html
+    assert "--custom-font: sans-serif, Arial, Helvetica" in html
 
 
 @pytest.mark.parametrize(

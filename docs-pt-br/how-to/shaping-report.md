@@ -38,7 +38,7 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - Para pré-visualizar enquanto edita: `isis-report serve payload.toon --open` sobe um servidor local (127.0.0.1) que re-renderiza o HTML a cada reload; adicione `--watch` para a página recarregar sozinha quando o payload ou os templates mudarem.
 - Projeto novo? `isis-report init my-report` cria `payload.json`, `templates/report.jinja` e um `README.md` prontos para rodar.
 - Máscaras próprias: `register_mask("stars", lambda value, field: "★" * int(value))` (ou um entry point `isis_report_lib.masks`); `available_masks()` lista as disponíveis.
-- Tema (brand kit): `meta.theme: "forest"` (ou `mono`, `sunset`, `default`) ou um objeto `{brand_color, strips, header_contrast, font}`; `meta.accent_color` continua tendo prioridade sobre a cor da marca.
+- Tema (brand kit): `meta.theme: "forest"` (ou `mono`, `sunset`, `ocean`, `slate`, `midnight`, `default`) ou um objeto `{brand_color, strips, header_contrast, font}` combinado sobre os tokens `default`; `meta.accent_color` continua tendo prioridade sobre a cor da marca.
 - Marca d'água e mídia: `Watermark("DRAFT").with_opacity(0.1).to_dict()` e `Media.image(png_bytes)` (data URI; validado no uso).
 - Tooltips de célula: campo `tooltip: "texto"` (estático) ou `tooltip_field: "<outro campo>"` adiciona um atributo `title` no HTML.
 - Imagens em células: campo `image: true` renderiza um valor data-URI de imagem como `<img>` em HTML/PDF (o gate de mídia valida); CSV/XLSX mantêm o rótulo da coluna.

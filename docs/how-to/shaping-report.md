@@ -37,7 +37,7 @@ Behavior is declarative, not positional — the document adapts to the data:
 - To preview while editing: `isis-report serve payload.toon --open` starts a local server (127.0.0.1) that re-renders the HTML on every reload; add `--watch` to reload the page automatically when the payload or templates change.
 - New project? `isis-report init my-report` scaffolds `payload.json`, `templates/report.jinja` and a `README.md` ready to run.
 - Custom masks: `register_mask("stars", lambda value, field: "★" * int(value))` (or an `isis_report_lib.masks` entry point); `available_masks()` lists them.
-- Themes (brand kits): `meta.theme: "forest"` (or `mono`, `sunset`, `default`) or an object `{brand_color, strips, header_contrast, font}`; `meta.accent_color` still wins over the brand color.
+- Themes (brand kits): `meta.theme: "forest"` (or `mono`, `sunset`, `ocean`, `slate`, `midnight`, `default`) or an object `{brand_color, strips, header_contrast, font}` merged over the `default` tokens; `meta.accent_color` still wins over the brand color.
 - Watermark and media: `Watermark("DRAFT").with_opacity(0.1).to_dict()` and `Media.image(png_bytes)` (a data URI, validated on use).
 - Cell tooltips: field `tooltip: "text"` (static) or `tooltip_field: "<other field>"` adds a `title` attribute in HTML.
 - Image cells: field `image: true` renders a data-URI image value as an `<img>` in HTML/PDF (the media gate validates it); CSV/XLSX keep the column label.

@@ -231,7 +231,7 @@ generate_pdf(payload)
 A aplica\u00e7\u00e3o l\u00ea os bytes da imagem e codifica com `Media.image`; o payload em
 si nunca cont\u00e9m caminhos de arquivo ou URLs.
 `Watermark("DRAFT").with_opacity(0.08).to_dict()` monta a marca de impress\u00e3o e
-`meta.theme` escolhe um kit de marca (`default`, `mono`, `forest`, `sunset`).
+`meta.theme` escolhe um kit de marca (`default`, `mono`, `forest`, `sunset`, `ocean`, `slate`, `midnight`); um objeto de tokens personalizado é combinado sobre `default`.
 
 ```python
 from pathlib import Path
