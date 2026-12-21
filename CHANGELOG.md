@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Added
+- DOCX page footer parity: resolved `meta.footer` / `layout.$footer` lines (static text and formatted first-record fields) are written to Word section footers as plain-text lines, without PDF branding/page numbers, while the document body stays unchanged; tests cover formatted footer content and the default empty footer.
 
 ## [1.8.0] - 2026-12-21
 ### Added

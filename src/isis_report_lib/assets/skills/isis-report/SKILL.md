@@ -93,10 +93,11 @@ autoescaped; `fmt` is the report's locale-aware formatter.
 - `aggregate` (`sum`/`count`/`avg`/`min`/`max`/`median`/`distinct`, `decimal: true`
   for exact money), `running_balance`, `cell_rules`, `$print_when`, `$order_by`,
   `$page_break`, `$caption`, `$row_rules`.
-- `meta.footer` (or `layout.$footer` for tabular payloads) adds per-page PDF
-  lines: a string or `{"text": "...\n...", "field": "field_name"}`; the field is
-  read from the first record and formatted with its layout mask/options
-  (`{value}` or `{field_name}` in `text` is replaced, otherwise appended).
+- `meta.footer` (or `layout.$footer` for tabular payloads) adds footer lines:
+  a string or `{"text": "...\n...", "field": "field_name"}`; the field is read from
+  the first record and formatted with its layout mask/options (`{value}` or
+  `{field_name}` in `text` is replaced, otherwise appended). PDF renders it on
+  every page; DOCX writes the resolved lines to section footers.
 
 ## PDF options
 
