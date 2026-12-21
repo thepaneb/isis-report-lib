@@ -419,10 +419,14 @@ def test_collect_tables_with_sections():
         "orientation": None,
         "x_title": None,
         "y_title": None,
+        "width": None,
+        "height": None,
+        "style": None,
+        "legend": None,
     }
 
 
-def test_collect_tables_chart_axis_titles():
+def test_collect_tables_chart_native_options():
     from isis_report_lib.service import prepare_report
 
     payload = {
@@ -438,6 +442,10 @@ def test_collect_tables_chart_axis_titles():
                     "color": "#1B7A3D",
                     "x_title": "Month",
                     "y_title": "Sales",
+                    "width": 800,
+                    "height": 400,
+                    "style": 42,
+                    "legend": False,
                 },
             }
         ],
@@ -451,6 +459,10 @@ def test_collect_tables_chart_axis_titles():
         "orientation": None,
         "x_title": "Month",
         "y_title": "Sales",
+        "width": 800,
+        "height": 400,
+        "style": 42,
+        "legend": False,
     }
 
 
@@ -502,6 +514,10 @@ def test_add_native_chart_matches_kind(kind: str, chart_class: str) -> None:
     _add_native_chart(ws, 1, table)
     assert len(ws._charts) == 1
     assert isinstance(ws._charts[0], getattr(charts, chart_class))
+    assert ws._charts[0].width == pytest.approx(600 * 2.54 / 96)
+    assert ws._charts[0].height == pytest.approx(300 * 2.54 / 96)
+    assert ws._charts[0].style == 10
+    assert ws._charts[0].legend is not None
 
 
 def test_add_native_chart_horizontal_bar() -> None:
@@ -611,6 +627,37 @@ def test_add_native_chart_omits_empty_axis_titles() -> None:
     _add_native_chart(ws, 1, table)
     assert ws._charts[0].x_axis.title is None
     assert ws._charts[0].y_axis.title is None
+
+
+@pytest.mark.parametrize("kind", ["bar", "line", "area", "stacked", "radar", "pie", "donut", "scatter"])
+def test_add_native_chart_applies_size_style_and_hides_legend(kind: str) -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    if kind == "scatter":
+        ws.append(["X", "Value"])
+        ws.append([1, 10])
+        rows = [{"x": 1, "value": 10}]
+        columns = [Column("x", "X"), Column("value", "Value")]
+        chart_spec = {"kind": kind, "numeric_x": True, "title": "Trend"}
+    else:
+        ws.append(["Label", "Value"])
+        ws.append(["Jan", 10])
+        rows = [{"label": "Jan", "value": 10}]
+        columns = [Column("label", "Label"), Column("value", "Value")]
+        chart_spec = {"kind": kind, "title": "Trend"}
+    chart_spec |= {"width": 800, "height": 400, "style": 42, "legend": False}
+    table = Table(key="Trend", columns=columns, rows=rows, chart=chart_spec)
+    _add_native_chart(ws, 1, table)
+    chart = ws._charts[0]
+    assert chart.width == pytest.approx(800 * 2.54 / 96)
+    assert chart.height == pytest.approx(400 * 2.54 / 96)
+    assert chart.style == 42
+    assert chart.legend is None
 
 
 @pytest.mark.parametrize("kind", ["bar", "area", "stacked"])
@@ -1751,6 +1798,36 @@ def test_generate_xlsx_native_chart_axis_titles_and_hex_color():
     assert chart.x_axis.title.tx.rich.p[0].r[0].t == "Month"
     assert chart.y_axis.title.tx.rich.p[0].r[0].t == "Sales"
     assert chart.series[0].graphicalProperties.solidFill.srgbClr == "FFaabbcc"
+
+
+def test_generate_xlsx_native_chart_style_and_legend_options():
+    import zipfile
+
+    from isis_report_lib import generate_xlsx
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Trend",
+                "chart": {
+                    "kind": "bar",
+                    "labels": ["Jan", "Feb"],
+                    "values": [10, 20],
+                    "width": 400,
+                    "height": 200,
+                    "style": 42,
+                    "legend": False,
+                },
+            }
+        ],
+    }
+    raw = generate_xlsx(payload)
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        chart_xml = archive.read("xl/charts/chart1.xml").decode("utf-8")
+    assert '<style val="42"/>' in chart_xml
+    assert "<legend>" not in chart_xml
 
 
 def test_svg_only_chart_kinds_have_no_native_excel_chart() -> None:

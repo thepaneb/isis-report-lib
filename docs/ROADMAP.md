@@ -729,14 +729,13 @@ comparison helper for legacy PDFs. The remaining survey 11 item (MCP
 ideas below keep the Python contracts unchanged.
 
 **Rust parity**
-- **Native XLSX chart size, style and legend** - carry chart spec `width`,
-  `height`, `style` (1-48) and `legend: false` into `Table.chart`, validate
-  them with field-aware errors (`width`/`height` positive integers, `style` an
-  integer 1-48, `legend` a boolean) and apply them to native openpyxl charts
-  (`legend: false` hides the legend on every native kind, `style` sets the
-  Excel chart style, width/height map to openpyxl chart dimensions without
-  changing SVG sizing). Document the mapping in the EN/PT-BR composed-documents
-  guides and tests.
+- **Native XLSX chart size, style and legend** - **done (2026-12-21)**:
+  chart spec `width`/`height` (positive pixel integers, converted to
+  centimetres at 96 px/in for openpyxl, defaults 600x300), `style` (integer
+  1-48, default 10) and `legend: false` (hides the legend) are validated with
+  field-aware errors, carried into `Table.chart` and applied to every native
+  openpyxl chart kind; SVG sizing is unchanged and the EN/PT-BR
+  composed-documents guides document the mapping.
 - **Theme parity: ocean, slate and midnight with partial merging** - **done
   (2026-12-21)**: `THEMES` gains `ocean` (`#0b5c8a`), `slate` (`#3f4a5c`) and
   `midnight` (`#1f2a44`) with the Rust strip/contrast tokens; token objects
@@ -795,9 +794,8 @@ ideas below keep the Python contracts unchanged.
   stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
   the differential parity harness stay outside the Python package.
 
-**Suggested priority:** native chart size/style/legend, Python report-library
-guide + PDF comparison helper, JRXML scanner, then Styler/Great Tables recipes
-and the migration hub.
+**Suggested priority:** Python report-library guide + PDF comparison helper,
+JRXML scanner, then Styler/Great Tables recipes and the migration hub.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

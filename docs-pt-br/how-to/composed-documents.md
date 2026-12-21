@@ -94,14 +94,18 @@ O XLSX adiciona um gráfico nativo do Excel para `bar` (vertical ou horizontal),
 Nos tipos com eixos (`bar`/`line`/`area`/`stacked`/`radar`/`scatter`),
 `x_title` e `y_title` definem os títulos dos eixos (validados como strings);
 `color` pinta o traço de `line`/`radar`/`scatter` (e os marcadores do scatter) e
-o preenchimento sólido de `bar`/`area`/`stacked`. `gauge`, `heatmap`,
-`waterfall`, `treemap`, `funnel`, `bullet`, `boxplot`, `histogram` e `scatter`
-só com labels continuam apenas SVG (os dados ainda são achatados em CSV/XLSX).
+o preenchimento sólido de `bar`/`area`/`stacked`. `width` e `height` são
+inteiros positivos em pixels (o gráfico nativo converte para centímetros a
+96 px/pol, padrão 600x300), `style` escolhe um estilo de gráfico do Excel (1-48)
+e `legend: false` oculta a legenda. `gauge`, `heatmap`, `waterfall`, `treemap`,
+`funnel`, `bullet`, `boxplot`, `histogram` e `scatter` só com labels continuam
+apenas SVG (os dados ainda são achatados em CSV/XLSX).
 
 ```python
 {"type": "chart", "title": "Trend",
  "chart": {"kind": "bar", "labels": ["Jan", "Feb"], "values": [10, 20],
-           "color": "#1B7A3D", "x_title": "Month", "y_title": "Sales"}}
+           "color": "#1B7A3D", "x_title": "Month", "y_title": "Sales",
+           "width": 640, "height": 320, "style": 42, "legend": False}}
 ```
 
 ### Imagens, marca d'água e sumário

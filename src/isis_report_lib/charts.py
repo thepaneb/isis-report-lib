@@ -1088,19 +1088,27 @@ def render_chart(spec: Any) -> str:
     return str(build_chart(spec))
 
 
-def _int_option(spec: dict[str, Any], key: str) -> None:
-    """Validate an optional integer width/height in a chart spec."""
+def _int_option(spec: dict[str, Any], key: str, *, minimum: int = 1, maximum: int | None = None) -> None:
+    """Validate an optional integer chart spec option (width, height, style)."""
     if key not in spec or spec[key] is None:
         return
     value = spec[key]
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, int):
         raise PayloadError(f"Invalid chart {key} (expected an integer)", field=key)
-    try:
-        number = int(value)
-    except (TypeError, ValueError):
-        raise PayloadError(f"Invalid chart {key} (expected an integer)", field=key) from None
-    if number < 1:
-        raise PayloadError(f"Invalid chart {key} (expected a positive integer)", field=key)
+    if value < minimum:
+        if minimum == 1 and maximum is None:
+            raise PayloadError(f"Invalid chart {key} (expected a positive integer)", field=key)
+        raise PayloadError(f"Invalid chart {key} (expected an integer >= {minimum})", field=key)
+    if maximum is not None and value > maximum:
+        raise PayloadError(f"Invalid chart {key} (expected an integer between {minimum} and {maximum})", field=key)
+
+
+def _bool_option(spec: dict[str, Any], key: str) -> None:
+    """Validate an optional boolean chart spec option (legend)."""
+    if key not in spec or spec[key] is None:
+        return
+    if not isinstance(spec[key], bool):
+        raise PayloadError(f"Invalid chart {key} (expected a boolean)", field=key)
 
 
 def _text_option(spec: dict[str, Any], key: str) -> None:
@@ -1115,6 +1123,8 @@ def build_chart(spec: dict[str, Any]) -> str:
     """Build a chart SVG from a section spec: ``{kind, labels, values, ...}``."""
     _int_option(spec, "width")
     _int_option(spec, "height")
+    _int_option(spec, "style", minimum=1, maximum=48)
+    _bool_option(spec, "legend")
     _text_option(spec, "x_title")
     _text_option(spec, "y_title")
     kind = spec.get("kind", "bar")
