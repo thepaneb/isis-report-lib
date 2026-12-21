@@ -136,6 +136,7 @@ isis-report schema -o payload.schema.json
 
 # Same report as XLSX, CSV, HTML, Markdown or text (needs no browser)
 isis-report generate examples/sales_order.toon -o report.xlsx
+isis-report generate examples/sales_order.toon -o report.xlsx --excel-table --totals-formula --merge-title --native-sparklines
 isis-report generate examples/sales_order.toon -o report.csv
 isis-report generate examples/sales_order.toon -o report.html
 isis-report generate examples/sales_order.toon -o report.md

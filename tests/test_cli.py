@@ -1066,3 +1066,46 @@ def test_generate_batch_json_error_includes_field(tmp_path, capsys):
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     event = next(item for item in events if item["input"].endswith("bad.json"))
     assert event["status"] == "error" and event["field"] == "meta.summary_side"
+
+
+def test_generate_xlsx_flags_are_forwarded(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+    from isis_report_lib.cli import main
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    seen = []
+
+    def fake_generate_xlsx(payload, limits=None, xlsx_options=None):
+        seen.append(xlsx_options)
+        return b"xlsx-bytes"
+
+    monkeypatch.setattr(cli, "generate_xlsx", fake_generate_xlsx)
+    dst = tmp_path / "out.xlsx"
+    assert (
+        main(
+            [
+                "generate",
+                str(src),
+                "-o",
+                str(dst),
+                "--excel-table",
+                "--totals-formula",
+                "--merge-title",
+                "--native-sparklines",
+            ]
+        )
+        == 0
+    )
+    assert seen == [{"excel_table": True, "totals_formula": True, "merge_title": True, "native_sparklines": True}]
+    assert dst.read_bytes() == b"xlsx-bytes"
+
+    source = tmp_path / "batch"
+    source.mkdir()
+    (source / "a.json").write_text(json.dumps(PAYLOAD), encoding="utf-8")
+    assert main(["generate", str(source), "-o", str(tmp_path / "out"), "--format", "xlsx", "--excel-table"]) == 0
+    assert seen[-1] == {"excel_table": True}
+    assert (tmp_path / "out" / "a.xlsx").read_bytes() == b"xlsx-bytes"
+
+    capsys.readouterr()
+    assert main(["generate", str(src), "-o", str(tmp_path / "out.csv"), "--format", "csv", "--excel-table"]) == 2
+    assert "--excel-table" in capsys.readouterr().err

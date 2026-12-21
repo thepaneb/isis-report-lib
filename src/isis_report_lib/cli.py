@@ -110,6 +110,10 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument("--page-format", default="A4", help="PDF page format (default: A4).")
     gen.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
     gen.add_argument("--bom", action="store_true", help="Prepend a UTF-8 BOM to CSV output (for Excel).")
+    gen.add_argument("--excel-table", action="store_true", help="XLSX: wrap each data table in an Excel table (ListObject).")
+    gen.add_argument("--totals-formula", action="store_true", help="XLSX: write live SUBTOTAL formulas in total rows.")
+    gen.add_argument("--merge-title", action="store_true", help="XLSX: merge the title and subtitle across table columns.")
+    gen.add_argument("--native-sparklines", action="store_true", help="XLSX: write sparkline columns as native Excel sparklines.")
     gen.add_argument("--json", action="store_true", help="Print the result (or error) as JSON.")
     gen.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes (email-friendly HTML).")
     gen.add_argument("--delimiter", default=",", help="CSV delimiter for input and output (default: ',').")
@@ -378,6 +382,15 @@ def _load_payload(path: Path, fmt: str, delimiter: str = ",") -> tuple[dict[str,
     return parse_toon(text), True
 
 
+def _xlsx_options_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    """Build XLSX writer options from the CLI flags (only truthy flags)."""
+    options: dict[str, Any] = {}
+    for name in ("excel_table", "totals_formula", "merge_title", "native_sparklines"):
+        if getattr(args, name, False):
+            options[name] = True
+    return options
+
+
 def _write_report(
     args: argparse.Namespace,
     payload: dict[str, Any],
@@ -400,7 +413,7 @@ def _write_report(
         )
         output.write_bytes(result)
     elif output_format == "xlsx":
-        output.write_bytes(generate_xlsx(payload, limits=limits))
+        output.write_bytes(generate_xlsx(payload, limits=limits, xlsx_options=_xlsx_options_from_args(args)))
     elif output_format == "csv":
         output.write_text(generate_csv(payload, delimiter=args.delimiter, bom=args.bom, limits=limits), encoding="utf-8")
     elif output_format == "text":
@@ -499,6 +512,12 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     try:
         limits = _limits_from_args(args)
         output_format = _detect_output_format(args)
+        if output_format != "xlsx" and _xlsx_options_from_args(args):
+            print(
+                "isis-report: error: XLSX options (--excel-table/--totals-formula/--merge-title/--native-sparklines) only apply to XLSX output",
+                file=sys.stderr,
+            )
+            return 2
         if args.debug_dir is not None and output_format != "pdf":
             print("isis-report: error: --debug-dir only applies to PDF output", file=sys.stderr)
             return 2
