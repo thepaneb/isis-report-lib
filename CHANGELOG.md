@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+
+## [1.7.0] - 2026-12-21
 ### Added
 - Box plot charts: `kind: "boxplot"` (alias `box`) draws medians, Q1/Q3 boxes, 1.5 IQR whiskers and outliers for a flat numeric series or per-group lists (`labels`, `color`, `outlier_color`), with accessible SVG headers/titles; available through chart sections, `render_chart`, the `chart` CLI and MCP; CSV/XLSX/DOCX flatten one row per box (Label/Low/Q1/Median/Q3/High/Outliers) and no native Excel chart is added.
 - DOCX composed sections and images: `generate_docx` keeps composed `sections` in order (text paragraphs, table sections with summaries, KPI tables with localized headers, crosstab tables, chart data tables including bullet targets, TOC bullets, sanitized HTML as text, section notes) and embeds `meta.logo`/`image` section data URIs (PNG/JPEG/GIF via the media gate) with captions and alt text; tabular payloads keep the existing headings/tables/summary flow.

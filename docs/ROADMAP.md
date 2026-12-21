@@ -50,6 +50,12 @@ the JasperReports guide) plus the PDF/UA-2 corpus repairs.
 **Update (2026-12-18):** 1.6.0 is released with native Excel sparklines, the
 `Watermark`/`Media` builders, `ReadOptions` and cell tooltips.
 
+**Update (2026-12-21):** 1.7.0 is released with the survey 6-14 work: the MCP
+server and validation/inspection CLI (`validate`, `lint`, `structure`, `diff`,
+`chart`, `qr`, completions/man), Factur-X/ZUGFeRD hybrid invoices, DOCX output,
+new chart kinds/themes, Markdown CLI input, `init --from`, migration guides and
+scanner, agent skill/cookbook/`llms.txt` and expanded performance gates.
+
 ### Evolution survey (2026-12-15)
 
 Cross-check of the Rust port (1.1.0), the report-tool ecosystem (WeasyPrint,
