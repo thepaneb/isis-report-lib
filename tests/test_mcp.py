@@ -94,6 +94,7 @@ def test_tools_list_and_jsonrpc_errors():
         "generate_json",
         "generate_jsonl",
         "render_chart",
+        "validate_payload",
         "payload_schema",
         "lint_template",
         "inspect_pdf_structure",
@@ -104,6 +105,7 @@ def test_tools_list_and_jsonrpc_errors():
     by_name = {tool["name"]: tool for tool in tools}
     assert by_name["render_html"]["inputSchema"]["required"] == ["payload"]
     assert by_name["render_chart"]["inputSchema"]["required"] == ["spec"]
+    assert by_name["validate_payload"]["inputSchema"]["required"] == ["payload"]
     assert by_name["payload_schema"]["inputSchema"]["required"] == []
     assert by_name["lint_template"]["inputSchema"]["required"] == ["template"]
     assert by_name["inspect_pdf_structure"]["inputSchema"]["required"] == ["pdf_base64"]
@@ -164,6 +166,35 @@ def test_tool_errors_are_reported_without_crashing():
     result = _call("render_html", {"payload": json.dumps(limited)})
     assert result["isError"] is True
     assert "max_rows" in result["content"][0]["text"]
+
+
+def test_validate_payload_tool_summarizes_and_reports_fields():
+    from isis_report_lib import validate_payload_summary
+
+    result = _call("validate_payload", {"payload": PAYLOAD_TEXT})
+    assert result["isError"] is False
+    assert json.loads(result["content"][0]["text"]) == validate_payload_summary(PAYLOAD)
+    summary = json.loads(result["content"][0]["text"])
+    assert summary == {
+        "valid": True,
+        "title": "Hi",
+        "locale": "pt-BR",
+        "tables": [{"key": "data", "rows": 1, "columns": ["a"]}],
+        "summary": 0,
+        "sections": 0,
+    }
+    invalid = _call("validate_payload", {"payload": '{"data":"nope"}'})
+    assert invalid["isError"] is True
+    assert invalid["structuredContent"]["field"] == "data"
+    limited = _call(
+        "validate_payload",
+        {"payload": json.dumps({"meta": {"title": "T", "limits": {"max_rows": 1}}, "data": [{"a": 1}, {"a": 2}]})},
+    )
+    assert limited["isError"] is True
+    assert limited["structuredContent"]["field"] == "meta.limits.max_rows"
+    missing = _call("validate_payload", {})
+    assert missing["isError"] is True
+    assert missing["structuredContent"]["field"] == "payload"
 
 
 def test_serve_reads_ndjson_and_skips_notifications():

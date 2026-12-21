@@ -35,6 +35,7 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `lint_template` | `template` (name or file), optional `template_dir`, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, optional `password`, `format` (`json` or `text`) | JSON structure tree or indented text |
 | `diff` | `left`, `right` (payload JSON strings), optional `format`, `context` | unified diff or `identical` |
+| `validate_payload` | `payload` | JSON summary (`valid`, `title`, `locale`, per-table `key`/`rows`/`columns`, `summary` and `sections` counts) |
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` of the `.xlsx` workbook (needs `[xlsx]` extra) |
 | `write_parquet` | `payload`, optional `table` | JSON `{mime_type, size, base64}` of one Parquet table (needs `[arrow]` extra) |
 

@@ -63,9 +63,10 @@ Validate conformance with veraPDF - markers are not certification.
 
 `isis-report mcp` (or `isis-report-mcp`) serves the same contract over stdio
 JSON-RPC for MCP clients: `render_html`, `render_text`, `generate_csv`,
-`generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart` and
-`payload_schema`. Payloads keep the same validation, quotas and sanitization;
-no network or PDF tool is exposed.
+`generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
+`validate_payload`, `payload_schema`, `lint_template`, `inspect_pdf_structure`,
+`diff`, `export_xlsx` and `write_parquet`. Payloads keep the same validation,
+quotas and sanitization; no network or PDF tool is exposed.
 
 ## Security rules
 

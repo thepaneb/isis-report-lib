@@ -1258,6 +1258,63 @@ def test_validate_payload_helper():
         validate_payload(42)
 
 
+def test_validate_payload_summary_helper():
+    from isis_report_lib import PayloadError, QuotaExceededError, ReportPayload, validate_payload_summary
+
+    table_payload = {
+        "meta": {"title": "Hi"},
+        "layout": {"a": {"label": "A", "format_mask": "int", "aggregate": "sum"}},
+        "data": [{"a": 1}, {"a": 2}],
+    }
+    assert validate_payload_summary(table_payload) == {
+        "valid": True,
+        "title": "Hi",
+        "locale": "pt-BR",
+        "tables": [{"key": "data", "rows": 2, "columns": ["a"]}],
+        "summary": 1,
+        "sections": 0,
+    }
+    assert validate_payload_summary(ReportPayload(meta={"title": "Model"}, data=[{"a": 1}])) == {
+        "valid": True,
+        "title": "Model",
+        "locale": "pt-BR",
+        "tables": [{"key": "data", "rows": 1, "columns": ["a"]}],
+        "summary": 0,
+        "sections": 0,
+    }
+    composed = {
+        "meta": {"title": "Composed", "locale": "en-US"},
+        "sections": [
+            {
+                "type": "table",
+                "title": "Items",
+                "data": [{"name": "Pen", "qty": 1}],
+                "layout": {"name": {"label": "Name"}, "qty": {"label": "Qty", "format_mask": "int"}},
+            },
+            {"type": "text", "title": "Notes", "paragraphs": ["Hello"]},
+            {"type": "kpi", "title": "KPI", "items": [{"label": "Total", "value": 1}]},
+        ],
+    }
+    assert validate_payload_summary(composed) == {
+        "valid": True,
+        "title": "Composed",
+        "locale": "en-US",
+        "tables": [
+            {"key": "Items", "rows": 1, "columns": ["name", "qty"]},
+            {"key": "Notes", "rows": 1, "columns": ["text"]},
+            {"key": "KPI", "rows": 1, "columns": ["label", "value"]},
+        ],
+        "summary": 0,
+        "sections": 3,
+    }
+    with pytest.raises(PayloadError, match="summary_side") as exc:
+        validate_payload_summary({"meta": {"title": "T", "summary_side": "middle"}, "data": []})
+    assert exc.value.field == "meta.summary_side"
+    with pytest.raises(QuotaExceededError) as quota:
+        validate_payload_summary(table_payload, limits={"max_rows": 1})
+    assert quota.value.field == "meta.limits.max_rows"
+
+
 def test_image_cells():
     import io
 

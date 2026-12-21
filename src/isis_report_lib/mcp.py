@@ -73,6 +73,12 @@ TOOLS: tuple[dict[str, Any], ...] = (
         ["spec"],
     ),
     _tool(
+        "validate_payload",
+        "Validate a JSON payload and summarize its tables, columns, summary and sections.",
+        _PAYLOAD_PROPERTIES,
+        ["payload"],
+    ),
+    _tool(
         "write_parquet",
         "Generate a base64-encoded Parquet file for one table of a JSON payload.",
         {
@@ -319,6 +325,10 @@ def _call_tool(params: Any) -> dict[str, Any]:
             return _tool_result(render_chart(spec))
         raw_payload = arguments.get("payload")
         payload = _parse_payload(raw_payload if isinstance(raw_payload, str) else "")
+        if name == "validate_payload":
+            from isis_report_lib.service import validate_payload_summary
+
+            return _tool_result(json.dumps(validate_payload_summary(payload), ensure_ascii=False, indent=2))
         from isis_report_lib.api import (
             generate_csv,
             generate_json,

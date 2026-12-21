@@ -1461,6 +1461,21 @@ field rules, no rendering or browser) and raises `PayloadError` (a
 `ValueError`) when it is invalid. Quotas are a separate check
 (`check_quotas`).
 
+### `validate_payload_summary`
+
+```python
+def validate_payload_summary(payload: Any, limits: dict[str, int] | None = None) -> dict[str, typing.Any]
+```
+
+Validate a payload and return a JSON-safe summary of its prepared shape.
+
+Runs the same preparation and quotas as the generators (no rendering,
+network or browser) and raises `PayloadError` (or another `ReportError`)
+when it is invalid. The summary carries `valid`, `title`, the effective
+`locale`, each table's `key`/`rows`/`columns` and the `summary`
+and `sections` counts. `limits` is the operator quota cap (`None` =
+defaults, `{}` = off); payload `meta.limits` may only tighten it.
+
 ## Report facade
 
 ### `Report`

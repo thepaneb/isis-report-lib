@@ -694,14 +694,13 @@ validation surfaces. The ideas below keep the Python contracts unchanged.
   document which kinds remain SVG-only.
 
 **Validation for agents**
-- **`validate_payload_summary` and MCP `validate_payload`** - Rust exposes a
-  payload validation command and MCP tool returning a structured summary. Add
-  a public `validate_payload_summary(payload, limits=None)` helper (validity,
-  title/locale, per-table row/column counts, summary entries and section
-  types), use it from a new MCP `validate_payload` tool (reusing quotas,
-  `PayloadError.field` and no network/PDF backend) and include the summary in
-  `isis-report validate --json` while keeping the existing `checked`/`problems`
-  keys compatible.
+- **`validate_payload_summary` and MCP `validate_payload`** - **done
+  (2026-12-21)**: public `validate_payload_summary(payload, limits=None)`
+  returns `{valid, title, locale, tables: [{key, rows, columns}], summary,
+  sections}` using the same preparation, quotas and field-aware errors (no
+  rendering, network or browser); the new MCP `validate_payload` tool returns
+  that JSON summary and `isis-report validate --json` keeps `checked`/`problems`
+  while adding per-payload `summaries` (`[{path, summary}]`).
 - **MCP diff tool aliases and docs** - expose `diff_payloads` as an alias of the
   existing MCP `diff` tool (or document the naming parity) and cross-link the
   inspection tools in the agent skill and MCP guide so agents discover
