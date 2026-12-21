@@ -65,8 +65,25 @@ Validate conformance with veraPDF - markers are not certification.
 JSON-RPC for MCP clients: `render_html`, `render_text`, `generate_csv`,
 `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
 `validate_payload`, `payload_schema`, `lint_template`, `inspect_pdf_structure`,
-`diff`, `export_xlsx` and `write_parquet`. Payloads keep the same validation,
-quotas and sanitization; no network or PDF tool is exposed.
+`diff` (alias `diff_payloads`), `export_xlsx` and `write_parquet`. Payloads keep
+the same validation, quotas and sanitization; no network or PDF tool is exposed.
+
+## Inspecting and validating
+
+- Call `validate_payload` before rendering to get a JSON summary (`valid`,
+  title/locale, per-table row/column counts, `summary` and `sections` counts)
+  without touching a browser or the network.
+- `payload_schema` returns the JSON Schema; the `isis-report://skill` and
+  `isis-report://payload-schema` MCP resources expose the same contract.
+- `lint_template` checks custom Jinja templates for unknown variables against
+  the rendering context; pass `template_dir` and optional `payload` metadata.
+- `inspect_pdf_structure` takes in-memory `pdf_base64` bytes (optional
+  `password`, `format` `json`/`text`) and returns the tagged PDF structure tree;
+  never pass file paths or URLs.
+- `diff` (alias `diff_payloads`) compares two payload JSON strings in `html`,
+  `csv`, `text`, `markdown`, `json` or `jsonl` and returns a unified diff or
+  `identical`; both report failures with `isError: true` and
+  `structuredContent.field`.
 
 ## Security rules
 

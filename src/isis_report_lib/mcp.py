@@ -31,6 +31,16 @@ _PAYLOAD_PROPERTIES = {
         "description": "Report payload as a JSON string (object with meta/layout/data or sections).",
     }
 }
+_DIFF_PROPERTIES = {
+    "left": {"type": "string", "description": "First report payload as a JSON string."},
+    "right": {"type": "string", "description": "Second report payload as a JSON string."},
+    "format": {
+        "type": "string",
+        "enum": ["html", "csv", "text", "markdown", "json", "jsonl"],
+        "description": "Output format to compare (default: html).",
+    },
+    "context": {"type": "integer", "description": "Context lines around each change (default: 3)."},
+}
 
 
 def _schema(properties: dict[str, Any] | None = None, required: list[str] | None = None) -> dict[str, Any]:
@@ -116,16 +126,13 @@ TOOLS: tuple[dict[str, Any], ...] = (
     _tool(
         "diff",
         "Compare the rendered outputs of two report payloads as a unified diff.",
-        {
-            "left": {"type": "string", "description": "First report payload as a JSON string."},
-            "right": {"type": "string", "description": "Second report payload as a JSON string."},
-            "format": {
-                "type": "string",
-                "enum": ["html", "csv", "text", "markdown", "json", "jsonl"],
-                "description": "Output format to compare (default: html).",
-            },
-            "context": {"type": "integer", "description": "Context lines around each change (default: 3)."},
-        },
+        _DIFF_PROPERTIES,
+        ["left", "right"],
+    ),
+    _tool(
+        "diff_payloads",
+        "Alias of diff: compare the rendered outputs of two report payloads as a unified diff.",
+        _DIFF_PROPERTIES,
         ["left", "right"],
     ),
 )
@@ -309,7 +316,7 @@ def _call_tool(params: Any) -> dict[str, Any]:
             if output_format == "text":
                 return _tool_result(structure_text(tree))
             return _tool_result(json.dumps(tree, ensure_ascii=False, indent=2))
-        if name == "diff":
+        if name in ("diff", "diff_payloads"):
             return _tool_result(_diff_tool(arguments))
         if name == "render_chart":
             spec = arguments.get("spec")

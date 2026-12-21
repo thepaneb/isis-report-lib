@@ -703,10 +703,11 @@ validation surfaces. The ideas below keep the Python contracts unchanged.
   rendering, network or browser); the new MCP `validate_payload` tool returns
   that JSON summary and `isis-report validate --json` keeps `checked`/`problems`
   while adding per-payload `summaries` (`[{path, summary}]`).
-- **MCP diff tool aliases and docs** - expose `diff_payloads` as an alias of the
-  existing MCP `diff` tool (or document the naming parity) and cross-link the
-  inspection tools in the agent skill and MCP guide so agents discover
-  `lint_template`, `inspect_pdf_structure`, `validate_payload` and `diff`.
+- **MCP diff tool aliases and docs** - **done (2026-12-21)**: `diff_payloads`
+  is exposed alongside `diff` with the same schema and shared implementation;
+  the agent skill, EN/PT-BR MCP guide, cookbook, toolbox and generated
+  `llms.txt` cross-link `validate_payload`, `lint_template`,
+  `inspect_pdf_structure` and `diff`/`diff_payloads`.
 
 **Deliberately not proposed**
 - PAdES remains a non-goal; HTML streaming stays deferred after its measured
@@ -724,8 +725,8 @@ summary and native chart axis titles/colors. The Rust port then added XLSX chart
 sizing/style/legend controls and three themes with partial merging; the Python
 docs still have one migration guide (JasperReports) and no migration scanner or
 comparison helper for legacy PDFs. The remaining survey 11 item (MCP
-`diff_payloads` alias and inspection-tool docs) stays open and should land
-alongside this survey. The ideas below keep the Python contracts unchanged.
+`diff_payloads` alias and inspection-tool docs) landed with this survey. The
+ideas below keep the Python contracts unchanged.
 
 **Rust parity**
 - **Native XLSX chart size, style and legend** - carry chart spec `width`,
@@ -742,11 +743,11 @@ alongside this survey. The ideas below keep the Python contracts unchanged.
   token objects over the `default` tokens so a partial `meta.theme` object
   keeps the unspecified defaults (fixing empty CSS variables); update `THEMES`,
   `payload_schema`, tests, theme gallery/docs and the public snapshot.
-- **MCP `diff_payloads` alias and inspection docs** - land the remaining
-  survey 11 item: expose `diff_payloads` as an alias of `diff` in `TOOLS` and
-  the handler (one shared implementation), and cross-link `lint_template`,
-  `inspect_pdf_structure`, `validate_payload` and `diff` in `SKILL.md`, the MCP
-  guide and toolbox/llms output.
+- **MCP `diff_payloads` alias and inspection docs** - **done (2026-12-21)**:
+  `diff_payloads` is an alias of `diff` in `TOOLS` and the handler (same
+  schema, one shared implementation), and `lint_template`,
+  `inspect_pdf_structure`, `validate_payload` and `diff` are cross-linked in
+  `SKILL.md`, the MCP guide, cookbook and toolbox/llms output.
 
 **Migration guides**
 - **Python report-library migration guide** - add EN/PT-BR guides for teams
@@ -793,10 +794,9 @@ alongside this survey. The ideas below keep the Python contracts unchanged.
   stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
   the differential parity harness stay outside the Python package.
 
-**Suggested priority:** finish the survey 11 `diff_payloads` alias/docs, theme
-parity, native chart size/style/legend, Python report-library guide + PDF
-comparison helper, JRXML scanner, then Styler/Great Tables recipes and the
-migration hub.
+**Suggested priority:** theme parity, native chart size/style/legend, Python
+report-library guide + PDF comparison helper, JRXML scanner, then Styler/Great
+Tables recipes and the migration hub.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

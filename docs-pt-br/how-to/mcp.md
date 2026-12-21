@@ -35,6 +35,7 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `lint_template` | `template` (nome ou arquivo), `template_dir` opcional, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, `password` opcional, `format` (`json` ou `text`) | árvore de estrutura JSON ou texto indentado |
 | `diff` | `left`, `right` (strings JSON de payload), `format` e `context` opcionais | diff unificado ou `identical` |
+| `diff_payloads` | igual a `diff` | alias de `diff` (mesmo diff unificado ou `identical`) |
 | `validate_payload` | `payload` | resumo JSON (`valid`, `title`, `locale`, `key`/`rows`/`columns` por tabela, contagens `summary` e `sections`) |
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` da pasta `.xlsx` (precisa do extra `[xlsx]`) |
 | `write_parquet` | `payload`, `table` opcional | JSON `{mime_type, size, base64}` de uma tabela Parquet (precisa do extra `[arrow]`) |
@@ -56,6 +57,23 @@ aceita um argumento opcional `format` (`html` por padrão) e devolve uma
 mensagem do usuário que aponta o agente para esses recursos, pede um payload
 válido com `meta`/`layout`/`data` coerentes e direciona para a ferramenta MCP
 do formato solicitado.
+
+## Ferramentas de inspeção e validação
+
+Chame `validate_payload` primeiro para conferir payloads não confiáveis e
+receber um resumo JSON (validade, título/locale, contagens de linhas/colunas
+por tabela e contagens `summary` e `sections`) antes de renderizar.
+`lint_template` confere templates Jinja personalizados e dependências contra o
+contexto de renderização (veja
+[Templates e componentes customizados](custom-templates.md));
+`inspect_pdf_structure` decodifica bytes PDF em base64 na memória e devolve a
+árvore de estrutura marcada (veja [Depurando um PDF](debugging-pdf.md)); `diff`
+e seu alias `diff_payloads` comparam as saídas HTML/CSV/texto/Markdown/JSON/JSONL
+de dois payloads para revisão ou CI. Todas mantêm o contrato de erro
+`structuredContent.field` e estão disponíveis em Python como
+`validate_payload_summary`, `lint_template`, `inspect_pdf_structure`,
+`structure_text` e no CLI `isis-report diff`; veja o
+[livro de receitas](cookbook.md) para receitas de cliente.
 
 ## Erros
 

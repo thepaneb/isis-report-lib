@@ -35,6 +35,7 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `lint_template` | `template` (name or file), optional `template_dir`, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, optional `password`, `format` (`json` or `text`) | JSON structure tree or indented text |
 | `diff` | `left`, `right` (payload JSON strings), optional `format`, `context` | unified diff or `identical` |
+| `diff_payloads` | same as `diff` | alias of `diff` (same unified diff or `identical`) |
 | `validate_payload` | `payload` | JSON summary (`valid`, `title`, `locale`, per-table `key`/`rows`/`columns`, `summary` and `sections` counts) |
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` of the `.xlsx` workbook (needs `[xlsx]` extra) |
 | `write_parquet` | `payload`, optional `table` | JSON `{mime_type, size, base64}` of one Parquet table (needs `[arrow]` extra) |
@@ -56,6 +57,21 @@ resources are available: `isis-report://skill` (`text/markdown`, the bundled
 and returns a user message that points the agent at those resources, asks for a
 valid payload with matching `meta`/`layout`/`data`, and directs it to the
 matching MCP tool for the requested format.
+
+## Inspection and validation tools
+
+Call `validate_payload` first to check untrusted payloads and get a JSON
+summary (validity, title/locale, per-table row/column counts, `summary` and
+`sections` counts) before rendering. `lint_template` checks custom Jinja
+templates and dependency targets against the rendering context (see
+[Custom templates](custom-templates.md)); `inspect_pdf_structure` decodes
+in-memory base64 PDF bytes and dumps the tagged structure tree (see
+[Debugging a PDF](debugging-pdf.md)); `diff` and its alias `diff_payloads`
+compare the rendered HTML/CSV/text/Markdown/JSON/JSONL outputs of two payloads
+for review or CI. All of them keep the `structuredContent.field` error contract
+and are available from Python as `validate_payload_summary`, `lint_template`,
+`inspect_pdf_structure`, `structure_text` and the `isis-report diff` CLI; see
+the [cookbook](cookbook.md) for client recipes.
 
 ## Errors
 
