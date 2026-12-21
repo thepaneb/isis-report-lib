@@ -125,6 +125,7 @@ TOOLS: tuple[dict[str, Any], ...] = (
         ["payload"],
     ),
     _tool("export_xlsx", "Generate a base64-encoded .xlsx workbook for a JSON payload.", _PAYLOAD_PROPERTIES, ["payload"]),
+    _tool("export_docx", "Generate a base64-encoded Word .docx document for a JSON payload.", _PAYLOAD_PROPERTIES, ["payload"]),
     _tool("payload_schema", "Return the JSON Schema of the report payload."),
     _tool(
         "lint_template",
@@ -187,7 +188,7 @@ PROMPTS: tuple[dict[str, Any], ...] = (
         "arguments": [
             {
                 "name": "format",
-                "description": "Requested output format (html, text, csv, markdown, json, jsonl, xlsx or parquet).",
+                "description": "Requested output format (html, text, csv, markdown, json, jsonl, xlsx, parquet or docx).",
                 "required": False,
             }
         ],
@@ -410,6 +411,7 @@ def _call_tool(params: Any) -> dict[str, Any]:
             return _tool_result(json.dumps(report, ensure_ascii=False, indent=2))
         from isis_report_lib.api import (
             generate_csv,
+            generate_docx,
             generate_json,
             generate_jsonl,
             generate_markdown,
@@ -435,6 +437,11 @@ def _call_tool(params: Any) -> dict[str, Any]:
             return _binary_tool_result(
                 generate_xlsx(payload),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+        if name == "export_docx":
+            return _binary_tool_result(
+                generate_docx(payload),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             )
         if name == "write_parquet":
             table = arguments.get("table")

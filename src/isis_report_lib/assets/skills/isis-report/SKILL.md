@@ -117,9 +117,10 @@ Factur-X tooling; validate the PDF/A-3b output with veraPDF.
 JSON-RPC for MCP clients: `render_html`, `render_text`, `generate_csv`,
 `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
 `qr_code`, `validate_payload`, `payload_schema`, `lint_template`,
-`inspect_pdf_structure`, `diff` (alias `diff_payloads`), `export_xlsx` and
-`write_parquet`. Payloads keep the same validation, quotas and sanitization; no
-network or PDF tool is exposed.
+`inspect_pdf_structure`, `diff` (alias `diff_payloads`), `export_xlsx`,
+`export_docx` (base64 `.docx`, needs `[docx]`) and `write_parquet`. Payloads
+keep the same validation, quotas and sanitization; no network or PDF tool is
+exposed.
 
 ## QR codes
 

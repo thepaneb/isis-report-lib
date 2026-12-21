@@ -603,7 +603,7 @@ validação, quotas e sanitização da biblioteca (`render_html`,
 `render_text`, `generate_csv`, `generate_markdown`, `generate_json`,
 `generate_jsonl`, `render_chart`, `qr_code`, `validate_payload`,
 `payload_schema`, `lint_template`, `inspect_pdf_structure`, `diff` (alias
-`diff_payloads`)).
+`diff_payloads`), `export_xlsx`, `export_docx`, `write_parquet`).
 
 ```json
 {
@@ -695,8 +695,10 @@ consolidado (`valid`, resumo do payload, `limits` efetivos, `template`
 variáveis/desconhecidas e `errors`). Passe `--template-dir` e
 `--template-name` para validar um template customizado confiável,
 `--max-rows`/`--max-bytes` para quotas do operador, ou `--unlimited` para
-desligar os limites padrão; `validate` descobre JSON, JSONL, TOON, CSV e
-Markdown com tabela recursivamente.
+desligar os limites padrão; `validate` descobre JSON, JSONL, TOON, CSV,
+Markdown com tabela, Excel (`.xlsx`/`.xlsm`, com `--sheet`), Parquet e XML
+recursivamente (Excel/Parquet precisam de `[xlsx]`/`[arrow]`; XML mantém a
+rejeição de DOCTYPE/entidade).
 
 ```bash
 isis-report validate my-report --template-dir my-report/templates --template-name report.jinja --max-rows 100000 --max-bytes 33554432 --json > validation.json

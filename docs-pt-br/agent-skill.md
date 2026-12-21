@@ -39,6 +39,8 @@ um pacote instalado sempre carrega a versão correspondente ao código.
   JSON, JSONL, TOON, CSV, Markdown, Excel (`.xlsx`/`.xlsm` + `--sheet`),
   Parquet e XML, com sobrescrita por `--input-format` e descoberta em
   lote/diretório.
+- Exportações binárias MCP (`export_xlsx`, `export_docx` com o extra `[docx]`
+  opcional, `write_parquet`) retornam JSON em base64 com dica de instalação.
 - Regras de segurança (dados não confiáveis, sem caminhos/URLs/senhas em
   payloads, quotas).
 - Armadilhas (dados crus sem layout, limites do WeasyPrint, Factur-X PDF/A-3b,

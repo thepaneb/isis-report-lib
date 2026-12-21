@@ -600,7 +600,8 @@ Point an MCP client at the stdio server; the tools reuse library validation,
 quotas and sanitization (`render_html`, `render_text`, `generate_csv`,
 `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
 `qr_code`, `validate_payload`, `payload_schema`, `lint_template`,
-`inspect_pdf_structure`, `diff` (alias `diff_payloads`)).
+`inspect_pdf_structure`, `diff` (alias `diff_payloads`), `export_xlsx`,
+`export_docx`, `write_parquet`).
 
 ```json
 {
@@ -690,8 +691,9 @@ entry per payload with the consolidated report (`valid`, payload summary,
 effective `limits`, `template` variables/unknown variables and `errors`). Pass
 `--template-dir` and `--template-name` to validate a trusted custom template,
 `--max-rows`/`--max-bytes` for operator quotas, or `--unlimited` to disable the
-default caps; `validate` discovers JSON, JSONL, TOON, CSV and Markdown-table
-files recursively.
+default caps; `validate` discovers JSON, JSONL, TOON, CSV, Markdown-table,
+Excel (`.xlsx`/`.xlsm`, with `--sheet`), Parquet and XML files recursively
+(Excel/Parquet need `[xlsx]`/`[arrow]`; XML keeps DOCTYPE/entity rejection).
 
 ```bash
 isis-report validate my-report --template-dir my-report/templates --template-name report.jinja --max-rows 100000 --max-bytes 33554432 --json > validation.json
