@@ -150,6 +150,10 @@ isis-report generate input.toon --format text   # or markdown | json | jsonl | x
 isis-report generate input.toon --format parquet -o report.parquet   # needs [arrow]
 isis-report generate input.toon -o report.pdf --json   # machine-readable result/error
 isis-report generate invoice.json -o invoice.pdf --factur-x factur-x.xml --factur-x-level en16931
+isis-report generate payload.json -o archive.pdf --pdf-a 2b --author ACME --reproducible
+isis-report generate payload.json -o report.pdf --attach data.csv --pdf-a 3b --keywords "sales,2026"
+PDF_PASSWORD=... isis-report generate payload.json -o locked.pdf --user-password-env PDF_PASSWORD --permissions print,copy
+isis-report generate payload.json -o report.docx --reproducible
 
 # Chart spec (JSON) to standalone SVG (file, or - for stdin)
 isis-report chart chart.json -o chart.svg
@@ -358,7 +362,7 @@ generate_pdf(
 | `reproducible` | `false` | Normalize PDF/XMP timestamps and derive a stable trailer `/ID` (use a fixed `meta.printed_at`; incompatible with encryption) |
 | `metadata` | from `meta` | PDF Info overrides: `title`, `author`, `subject`, `keywords`, `language`, `creator` |
 
-Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`, `--factur-x FILE` and `--factur-x-level LEVEL` (Factur-X, PDF only). The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` for pt, en, es, fr, de, it and nl (English otherwise).
+Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`, `--pdf-a LEVEL`, `--pdf-ua`, `--pdf-ua-2`, `--author`, `--subject`, `--keywords`, repeatable `--attach PATH`, `--factur-x FILE` and `--factur-x-level LEVEL` (Factur-X, PDF only), `--user-password-env VAR`, `--owner-password-env VAR`, `--permissions LIST` (`all`, `none` or comma-separated `print`, `print_high_quality`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble`; encrypted PDFs only) and `--reproducible` (PDF, XLSX and DOCX). Passwords are read only from environment variables, never argv, and are never logged. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` for pt, en, es, fr, de, it and nl (English otherwise).
 
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.
 
@@ -368,7 +372,7 @@ PDF bookmarks are generated from the document headings by default (`outline=True
 
 `factur_x=FacturX(xml, level="en16931")` (also accepted as a mapping `{"xml": ...}` or an XML string; fluent `with_level`/`with_file_name`/`with_version`; `PdfProfile().with_factur_x(...)`) produces a Factur-X/ZUGFeRD hybrid invoice. It selects PDF/A-3b, embeds the application-supplied CII XML as `factur-x.xml` with the `/Data` relationship and declares `fx:DocumentType=INVOICE`, `DocumentFileName`, `Version` and `ConformanceLevel` (levels `minimum`, `basic-wl`, `basic`, `en16931` default and `extended`) in the XMP extension schema. Other PDF/A profiles and encryption are rejected, as are empty, oversized (> 8 MiB) or `DOCTYPE`/`ENTITY` XML inputs before rendering. The library does **not** generate or schema-validate the CII XML: the application owns it and must validate it with external Factur-X tooling; validate the resulting PDF/A-3b with veraPDF. Empty or conflicting inputs raise `PdfOptionError` with a `field` path.
 
-`encryption={"user_password": "...", "owner_password": "...", "permissions": {"copy": False}}` encrypts the PDF with AES-256; permission names are `print`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble` and `print_high_quality`. Passwords come only from `pdf_options` (never the payload) and are never logged. Use a distinct `owner_password` when permissions matter; without one it defaults to the user password. Encryption cannot be combined with PDF/A or PDF/UA; sign after generating the encrypted bytes.
+`encryption={"user_password": "...", "owner_password": "...", "permissions": {"copy": False}}` encrypts the PDF with AES-256; permission names are `print`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble` and `print_high_quality`. Passwords come only from `pdf_options` (never the payload) and are never logged; in the CLI they come only from the environment variables named by `--user-password-env`/`--owner-password-env`. Use a distinct `owner_password` when permissions matter; without one it defaults to the user password. Encryption cannot be combined with PDF/A or PDF/UA; sign after generating the encrypted bytes.
 
 ### PDF backends
 

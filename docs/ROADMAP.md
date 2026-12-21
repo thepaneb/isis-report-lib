@@ -940,22 +940,18 @@ contracts, optional extras and fail-closed security boundaries unchanged.
 
 **CLI options**
 
-- **CLI PDF compliance, encryption and reproducibility flags** - `isis-report
-  generate` accepts `--pdf-a LEVEL` (1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f),
-  `--pdf-ua`, `--pdf-ua-2`, `--author`, `--subject`, `--keywords` and
-  repeatable `--attach PATH` wired to the existing `pdf_options` metadata and
-  attachment validation (file name from the path, MIME type inferred, existing
-  attachment caps); `--user-password-env VAR`, `--owner-password-env VAR` and
-  `--permissions LIST` (`all`/`none` or comma-separated `print`,
-  `print_high_quality`, `modify`, `copy`, `annotate`, `fill_forms`,
-  `extract_text`, `assemble`) wired to the existing AES-256 encryption option;
-  and `--reproducible` forwarding the flag to PDF, XLSX and DOCX options.
-  PDF-only flags fail early with exit 2 for non-PDF output, conflicts such as
-  `--pdf-ua` with `--pdf-ua-2` or encryption with PDF/A re-use the library's
-  `PdfOptionError`, passwords are read only from environment variables (never
-  argv, logs or errors; missing or empty variables exit 2) and all options are
-  forwarded in batch generation. Completions/man, toolbox/llms, CLI recipes,
-  the agent skill, threat model and tests are updated.
+- **CLI PDF compliance, encryption and reproducibility flags** - **done
+  (2026-12-21)**: `isis-report generate` accepts `--pdf-a` (eleven profiles),
+  `--pdf-ua`, `--pdf-ua-2`, `--author`/`--subject`/`--keywords`, repeatable
+  `--attach PATH` (file name from the path, deterministic MIME map with
+  octet-stream fallback), `--user-password-env`/`--owner-password-env` with
+  `--permissions` (`all`/`none` or comma-separated operations, accepting
+  hyphenated aliases) and `--reproducible`; PDF-only flags exit 2 for other
+  formats, conflicts and missing/empty env variables fail early before batch
+  generation, passwords never appear in argv/logs/errors, `--reproducible`
+  forwards to PDF/XLSX and rewrites DOCX zip timestamps/core dates, and options
+  forward through batch generation. Completions/man, README, EN/PT-BR guides,
+  toolbox/llms, agent skill, threat model and tests are updated.
 - **CLI Excel, Parquet and XML inputs** - `generate`, `render`, `serve`, `diff`
   and `validate` accept `.xlsx`/`.xlsm` (via `from_excel`, with `--sheet`),
   `.parquet` (via `from_parquet`) and `.xml` (via `from_xml`, keeping its
@@ -994,8 +990,8 @@ contracts, optional extras and fail-closed security boundaries unchanged.
 - No Rust-specific WASM/PyO3 bindings or differential parity harness; DOCX
   remains Python-only and Rust-specific micro-optimizations are not ported.
 
-**Suggested priority:** CLI PDF compliance/encryption/reproducibility flags,
-CLI Excel/Parquet/XML inputs, MCP `export_docx`, DOCX options and async parity.
+**Suggested priority:** CLI Excel/Parquet/XML inputs, MCP `export_docx`, DOCX
+options and async parity.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

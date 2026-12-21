@@ -8,6 +8,8 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+### Added
+- CLI PDF options: `isis-report generate` accepts `--pdf-a LEVEL` (1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f), `--pdf-ua`, `--pdf-ua-2`, `--author`, `--subject`, `--keywords`, repeatable `--attach PATH` (file name and MIME type inferred), `--user-password-env VAR`/`--owner-password-env VAR` with `--permissions LIST` (`all`/`none` or comma-separated `print`, `print_high_quality`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble`) and `--reproducible` (PDF, XLSX or DOCX); PDF-only flags are rejected with exit 2 for other formats, option conflicts and env/password/permission errors fail early before batch generation, passwords are read only from environment variables and never logged, and reproducible DOCX rewrites zip timestamps and core dates like XLSX. Completions/man, README, EN/PT-BR guides, toolbox/llms, agent skill, threat model and tests are updated.
 
 ## [1.7.0] - 2026-12-21
 ### Added
