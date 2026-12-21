@@ -56,6 +56,13 @@ server and validation/inspection CLI (`validate`, `lint`, `structure`, `diff`,
 new chart kinds/themes, Markdown CLI input, `init --from`, migration guides and
 scanner, agent skill/cookbook/`llms.txt` and expanded performance gates.
 
+**Update (2026-12-21):** 1.8.0 is released with the survey 15-16 work and
+issue #429: CLI PDF/encryption/reproducible flags and Excel/Parquet/XML inputs,
+MCP `export_docx` and custom `render_html` templates, DOCX options/styling and
+Office properties, `time`/`datetime` masks with `timezone`, `init --from` for
+JSON/JSONL/Markdown/XML and per-page PDF footer content (`meta.footer` /
+`layout.$footer`).
+
 ### Evolution survey (2026-12-15)
 
 Cross-check of the Rust port (1.1.0), the report-tool ecosystem (WeasyPrint,
