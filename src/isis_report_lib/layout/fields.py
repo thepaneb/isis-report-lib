@@ -76,6 +76,24 @@ def format_field(name: str, field_def: dict[str, Any]) -> dict[str, Any]:
                 field=f"layout.{name}.hide_if_missing",
             )
         out["hide_if_missing"] = field_def["hide_if_missing"]
+    if "timezone" in field_def:
+        timezone = field_def["timezone"]
+        if not isinstance(timezone, str) or not timezone.strip():
+            raise LayoutError(
+                f"Invalid timezone for field {name!r} (must be a non-empty IANA name): {timezone!r}",
+                field=f"layout.{name}.timezone",
+            )
+        timezone = timezone.strip()
+        try:
+            from zoneinfo import ZoneInfo
+
+            ZoneInfo(timezone)
+        except Exception:  # noqa: BLE001 - ZoneInfoNotFoundError/ValueError and missing tzdata
+            raise LayoutError(
+                f"Unknown timezone for field {name!r}: {timezone!r}",
+                field=f"layout.{name}.timezone",
+            ) from None
+        out["timezone"] = timezone
     if "rounding" in field_def:
         from isis_report_lib.formatting import _ROUNDINGS
 

@@ -41,7 +41,7 @@ tem uma função:
 - **Quatro saídas de documento + texto** — PDF, XLSX (com gráficos nativos), CSV e HTML, a partir do mesmo payload; `render_text` acrescenta uma exportação de texto puro sanitizada para LLM/RAG.
 - **PDF via Playwright (extra `[pdf]`)** — o Chromium renderiza o documento final. A API síncrona abre/fecha o navegador por chamada; a assíncrona reutiliza um pool.
 - **Síncrono e assíncrono** — `generate_pdf`, `agenerate_pdf` e `render_html` para o HTML intermediário (sem navegador).
-- **Máscaras por locale** — `str`, `int`, `float`, `date`, `percent`, `currency` e `bool` via Babel/CLDR.
+- **Máscaras por locale** — `str`, `int`, `float`, `date`, `time`, `datetime`, `percent`, `currency` e `bool` via Babel/CLDR, com `timezone` opcional no campo.
 
 ## Instalação
 

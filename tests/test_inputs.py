@@ -359,6 +359,8 @@ def test_payload_schema_examples():
     assert props["meta"]["examples"][0]["title"] == "Sales Order"
     assert props["layout"]["examples"][0]["product"]["label"] == "Product"
     assert props["layout"]["anyOf"][0]["examples"][0]["total"]["aggregate"] == "sum"
+    assert props["layout"]["anyOf"][0]["examples"][0]["when"]["format_mask"] == "datetime"
+    assert props["layout"]["anyOf"][0]["examples"][0]["when"]["timezone"] == "UTC"
     assert props["data"]["examples"][0][0]["product"] == "Pen"
     assert props["sections"]["examples"][0][0]["type"] == "text"
     assert {item["type"] for item in props["sections"]["anyOf"][0]["items"]["examples"]} == {

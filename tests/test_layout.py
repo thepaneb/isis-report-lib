@@ -523,6 +523,25 @@ def test_rounding_option_is_normalized():
         build_report([{"v": 1}], {"v": {"label": "V", "rounding": "nearest"}})
 
 
+def test_timezone_option_is_normalized():
+    from isis_report_lib.errors import LayoutError
+    from isis_report_lib.layout import build_report
+
+    _dataset, layout = build_report(
+        [{"v": "2024-12-01T15:04:05"}],
+        {"v": {"label": "V", "format_mask": "datetime", "timezone": " UTC "}},
+    )
+    assert layout["groups"]["header"][0]["timezone"] == "UTC"
+    with pytest.raises(LayoutError) as excinfo:
+        build_report([{"v": "2024-12-01T15:04:05"}], {"v": {"label": "V", "timezone": "Nope/Zone"}})
+    assert excinfo.value.field == "layout.v.timezone"
+    assert "Unknown timezone" in str(excinfo.value)
+    with pytest.raises(LayoutError) as excinfo:
+        build_report([{"v": "2024-12-01T15:04:05"}], {"v": {"label": "V", "timezone": ""}})
+    assert excinfo.value.field == "layout.v.timezone"
+    assert "Invalid timezone" in str(excinfo.value)
+
+
 def test_decimal_aggregates_and_running_balance():
     from decimal import Decimal
 

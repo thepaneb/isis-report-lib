@@ -21,7 +21,7 @@ From nested records to a polished PDF. The document adapts to the data instead o
 - **Four document outputs + text** — PDF, XLSX (with native charts), CSV and HTML from the same payload; `render_text` adds a sanitized plain-text export for LLM/RAG.
 - **Optional Playwright PDF** — with the `[pdf]` extra, Chromium renders the final document. Sync API opens/closes the browser per call; async API reuses a shared pool.
 - **Sync and async** — `generate_pdf`, `agenerate_pdf` and `render_html` for the intermediate HTML (no browser needed).
-- **Locale-aware masks** — `str`, `int`, `float`, `date`, `percent`, `currency` and `bool` via Babel/CLDR.
+- **Locale-aware masks** — `str`, `int`, `float`, `date`, `time`, `datetime`, `percent`, `currency` and `bool` via Babel/CLDR, with optional field `timezone`.
 
 ## Quickstart
 

@@ -22,7 +22,7 @@ so an installed package always carries the version matching the code.
 
 - Quickstart and the `Report` facade.
 - `meta` / `layout` / `sections` / `data`.
-- Masks, aggregates and report parameters.
+- Masks (including `time`/`datetime` and field `timezone`), aggregates and report parameters.
 - Templates and the `components.jinja` macros (`cover`, `kpi_grid`,
   `signature_block`, `disclaimer`).
 - PDF options (PDF/A, PDF/UA, attachments, encryption, metadata, reproducible

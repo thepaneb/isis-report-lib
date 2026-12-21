@@ -592,6 +592,7 @@ _SCHEMA_META_EXAMPLE: dict[str, Any] = {
 _SCHEMA_LAYOUT_EXAMPLE: dict[str, Any] = {
     "product": {"label": "Product", "format_mask": "str", "alignment": "left"},
     "total": {"label": "Total", "format_mask": "float", "alignment": "right", "aggregate": "sum"},
+    "when": {"label": "When", "format_mask": "datetime", "timezone": "UTC", "alignment": "left"},
     "orders": {
         "order": {"label": "Code", "format_mask": "int", "alignment": "right"},
         "total": {"label": "Total", "format_mask": "float", "alignment": "right"},
@@ -599,8 +600,8 @@ _SCHEMA_LAYOUT_EXAMPLE: dict[str, Any] = {
 }
 
 _SCHEMA_DATA_EXAMPLE: list[dict[str, Any]] = [
-    {"product": "Pen", "total": 5.5, "orders": [{"order": 1, "total": 5.5}]},
-    {"product": "Ink", "total": 12.0, "orders": []},
+    {"product": "Pen", "total": 5.5, "when": "2024-12-01T15:04:05", "orders": [{"order": 1, "total": 5.5}]},
+    {"product": "Ink", "total": 12.0, "when": "2024-12-02T09:30:00", "orders": []},
 ]
 
 _SCHEMA_SECTION_EXAMPLES: list[dict[str, Any]] = [

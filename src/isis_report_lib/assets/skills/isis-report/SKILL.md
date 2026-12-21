@@ -81,8 +81,11 @@ autoescaped; `fmt` is the report's locale-aware formatter.
 
 ## Masks and parameters
 
-- `format_mask`: `str`, `int`, `float`, `percent`, `currency`, `date`, `bool`,
-  `sparkline`, or a literal Babel pattern (`#,##0.00`, `MM/yy`) with `rounding`.
+- `format_mask`: `str`, `int`, `float`, `percent`, `currency`, `date`, `time`,
+  `datetime`, `bool`, `sparkline`, or a literal Babel pattern (`#,##0.00`,
+  `MM/yy`, `HH:mm`, `HH:mm:ss` or combined date/time) with `rounding`.
+- Field `timezone` (IANA name via stdlib `zoneinfo`) converts datetime values for
+  temporal masks/patterns; naive datetimes are treated as UTC when converting.
 - `aggregate` (`sum`/`count`/`avg`/`min`/`max`/`median`/`distinct`, `decimal: true`
   for exact money), `running_balance`, `cell_rules`, `$print_when`, `$order_by`,
   `$page_break`, `$caption`, `$row_rules`.
