@@ -2340,3 +2340,24 @@ def test_generate_docx_without_footer_keeps_default_footer_empty() -> None:
     document = docx.Document(io.BytesIO(generate_docx(payload)))
     texts = [paragraph.text for section in document.sections for paragraph in section.footer.paragraphs]
     assert all(not text for text in texts)
+
+
+def test_xlsx_print_footer_from_meta() -> None:
+    from datetime import date
+
+    pytest.importorskip("openpyxl")
+    from openpyxl import load_workbook
+
+    payload = {
+        "meta": {
+            "title": "Delivery receipt",
+            "locale": "en-US",
+            "footer": {"text": "Delivery date: {value}\nSignature: ____", "field": "delivery_date"},
+        },
+        "layout": {"delivery_date": {"label": "Delivery date", "format_mask": "dd/MM/yyyy"}},
+        "data": [{"delivery_date": date(2026, 12, 21)}],
+    }
+    workbook = load_workbook(io.BytesIO(generate_xlsx(payload)))
+    ws = workbook.active
+    assert ws.oddFooter.center.text == "Delivery date: 21/12/2026 | Signature: ____"
+    assert ws.evenFooter.center.text == "Delivery date: 21/12/2026 | Signature: ____"

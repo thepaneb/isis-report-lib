@@ -28,7 +28,8 @@ so an installed package always carries the version matching the code.
 - PDF options (PDF/A, PDF/UA, attachments, encryption, metadata, reproducible
   and Factur-X/ZUGFeRD hybrid invoices), footer content (`meta.footer` or
   `layout.$footer` with static multiline text and an optional formatted
-  first-record field; PDF pages and DOCX section footers), and the
+  first-record field; PDF pages, DOCX section footers and XLSX print
+  footers), and the
   `isis-report generate` CLI flags (`--pdf-a`,
   `--pdf-ua-2`, `--attach`, env-only encryption and `--reproducible`).
 - Consolidated validation (`validate_payload`, `validate_project_summary`, CLI

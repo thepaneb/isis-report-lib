@@ -97,7 +97,8 @@ autoescaped; `fmt` is the report's locale-aware formatter.
   a string or `{"text": "...\n...", "field": "field_name"}`; the field is read from
   the first record and formatted with its layout mask/options (`{value}` or
   `{field_name}` in `text` is replaced, otherwise appended). PDF renders it on
-  every page; DOCX writes the resolved lines to section footers.
+  every page; DOCX writes the resolved lines to section footers; XLSX writes
+  them to the print footer.
 
 ## PDF options
 
