@@ -89,6 +89,26 @@ JRXML expressions are code and run inside the JVM. Here, payload data is
 untrusted and escaped, and templates are sandboxed Jinja - see
 [STANDARDS](STANDARDS.md) §3.2. Never load templates from an untrusted source.
 
+## Starter scanner
+
+`isis-report migrate jrxml report.jrxml -o payload.json` safely scans a JRXML
+file (DOCTYPE/entity declarations are rejected before parsing; Java expressions
+are never evaluated) and writes a starter payload derived from `<field>`,
+`<group>`, `<variable>` and text-field `pattern` hints. The CLI also prints
+inventory entries (or returns `{payload, inventory}` with `--json`) for
+constructs that need manual porting: scriptlets, subreports, charts, crosstabs,
+barcodes, images, parameters, SQL queries, complex expressions and absolute
+x/y/width/height layout.
+
+```bash
+isis-report migrate jrxml report.jrxml -o payload.json
+isis-report migrate jrxml report.jrxml --json > migration-report.json
+isis-report validate payload.json --json
+```
+
+The scanner is a starting point, not a renderer; validate and reshape the
+payload with the checklist below.
+
 ## Migration checklist
 
 A step-by-step playbook for moving one report at a time.

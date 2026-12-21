@@ -42,12 +42,14 @@ isis-report man -o isis-report.1                       # página de manual roff 
 ## Migrar
 
 ```bash
+isis-report migrate jrxml legacy.jrxml -o payload.json
 python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration
 ```
 
-Compare um PDF legado com a nova saída (páginas, similaridade de texto e
-similaridade de pixels/imagens opcional). Veja os guias de
-[migração do JasperReports](jasper-migration.md) e
+Leia um relatório JRXML para um payload inicial mais um inventário de trabalho
+manual (`--json` para `{payload, inventory}`), ou compare um PDF legado com a
+nova saída (páginas, similaridade de texto e similaridade de pixels/imagens
+opcional). Veja os guias de [migração do JasperReports](jasper-migration.md) e
 [migração de bibliotecas Python](python-migration.md).
 
 ## Assinar

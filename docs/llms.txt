@@ -88,6 +88,7 @@
 - **inspect**: isis-report inspect report.pdf --json - Inspect a PDF: pages, encryption details and embedded files (extract with --extract).
 - **validate**: isis-report validate my-report - Validate payloads against the schema and templates against Jinja (recursively; --json keeps checked/problems and adds per-payload summaries).
 - **python-migration**: python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration - Compare a legacy ReportLab/WeasyPrint/fpdf2 PDF with the new output (pages, text similarity, optional pixel similarity/images); see the Python and JasperReports migration guides.
+- **migrate**: isis-report migrate jrxml legacy.jrxml -o payload.json - Safely scan a JRXML report into a starter payload plus an inventory of constructs needing manual porting (scriptlets, subreports, charts, crosstabs, barcodes, expressions, queries, absolute layout); --json returns {payload, inventory}.
 - **skill**: isis-report skill -o SKILL.md - Export the bundled agent skill (SKILL.md).
 - **keygen**: isis-report keygen --kind ed25519 -o private.pem --public-out public.pem - Generate an HMAC secret or an Ed25519 keypair.
 - **sign**: isis-report sign report.pdf --key-file private.pem --alg ed25519 -o report.signed.pdf - Append a tamper-evident seal to a PDF.
