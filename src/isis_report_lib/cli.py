@@ -215,7 +215,19 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="Validate payload and template files of a project.")
     validate.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: the current directory).")
     validate.add_argument("--json", action="store_true", help="Print the report as JSON.")
+    validate.add_argument(
+        "--template-dir",
+        type=Path,
+        default=None,
+        help="Trusted local template directory layered over the bundled templates.",
+    )
+    validate.add_argument(
+        "--template-name",
+        default="tabular.jinja",
+        help="Template file to validate against payloads (default: tabular.jinja; sections payloads use sections.jinja).",
+    )
     _add_verbosity_args(validate)
+    _add_quota_args(validate)
     validate.set_defaults(func=_cmd_validate)
 
     mcp = sub.add_parser("mcp", help="Run a stdio Model Context Protocol server (JSON-RPC over stdin/stdout).")
@@ -1305,10 +1317,16 @@ def _load_any_payload(path: Path) -> dict[str, Any]:
     return from_csv(path)
 
 
-def _validate_file(path: Path) -> tuple[str | None, dict[str, Any] | None]:
-    """Validate one payload or template file; return (error message, payload summary)."""
+def _validate_file(
+    path: Path,
+    *,
+    template_name: str = "tabular.jinja",
+    template_dir: Path | None = None,
+    limits: dict[str, int] | None = None,
+) -> tuple[list[str], dict[str, Any] | None]:
+    """Validate one payload or template file; return (problem messages, payload report)."""
     from isis_report_lib.rendering import get_jinja_env
-    from isis_report_lib.service import validate_payload_summary
+    from isis_report_lib.service import validate_project_summary
 
     try:
         if path.suffix.lower() == ".jinja":
@@ -1316,10 +1334,14 @@ def _validate_file(path: Path) -> tuple[str | None, dict[str, Any] | None]:
             env.get_template(path.name)
             for dependency in _template_dependencies(env.parse(path.read_text(encoding="utf-8"))):
                 env.get_template(dependency)
-            return None, None
-        return None, validate_payload_summary(_load_any_payload(path))
+            return [], None
+        payload = _load_any_payload(path)
     except Exception as error:  # noqa: BLE001 - report every validation failure
-        return f"{path}: {error}", None
+        return [f"{path}: {error}"], None
+    report = validate_project_summary(payload, template_name=template_name, template_dir=template_dir, limits=limits)
+    if report["valid"]:
+        return [], report
+    return [f"{path}: {entry['message']}" for entry in report["errors"]], report
 
 
 def _template_dependencies(ast: Any) -> set[str]:
@@ -1335,6 +1357,15 @@ def _template_dependencies(ast: Any) -> set[str]:
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
+    from isis_report_lib.service import normalize_limits
+
+    try:
+        limits = _limits_from_args(args)
+        if limits:
+            limits = normalize_limits(limits)
+    except ValueError as error:
+        print(f"isis-report: error: {error}", file=sys.stderr)
+        return 2
     roots = args.paths or [Path(".")]
     files: list[Path] = []
     for root in roots:
@@ -1345,15 +1376,19 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         else:
             print(f"isis-report: error: not found: {root}", file=sys.stderr)
             return 2
-    problems = []
+    problems: list[str] = []
     summaries = []
     for path in files:
         _progress(args, f"checking {path}")
-        message, summary = _validate_file(path)
-        if message is not None:
-            problems.append(message)
-        elif summary is not None:
-            summaries.append({"path": str(path), "summary": summary})
+        file_problems, report = _validate_file(
+            path,
+            template_name=args.template_name,
+            template_dir=args.template_dir,
+            limits=limits,
+        )
+        problems.extend(file_problems)
+        if report is not None:
+            summaries.append({"path": str(path), "summary": report})
     if args.json:
         print(
             json.dumps(

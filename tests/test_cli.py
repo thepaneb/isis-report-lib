@@ -847,15 +847,91 @@ def test_validate_multiple_formats(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["checked"] == 3 and report["problems"] == []
     assert [entry["path"] for entry in report["summaries"]] == [str(toon), str(jsonl), str(csv)]
-    assert report["summaries"][0]["summary"] == {
-        "valid": True,
-        "title": "T",
-        "locale": "pt-BR",
-        "tables": [{"key": "data", "rows": 1, "columns": ["v"]}],
-        "summary": 0,
-        "sections": 0,
-    }
+    summary = report["summaries"][0]["summary"]
+    assert summary["valid"] is True
+    assert summary["title"] == "T" and summary["locale"] == "pt-BR"
+    assert summary["tables"] == [{"key": "data", "rows": 1, "columns": ["v"]}]
+    assert summary["summary"] == 0 and summary["sections"] == 0
+    assert summary["template"]["name"] == "tabular.jinja" and summary["template"]["valid"] is True
+    assert summary["errors"] == []
+    assert summary["limits"] == {"max_rows": 1_000_000, "max_bytes": 64 * 1024 * 1024}
     assert [entry["summary"]["tables"][0]["rows"] for entry in report["summaries"]] == [1, 2, 2]
+
+
+def test_validate_command_consolidated_templates_and_limits(tmp_path, capsys):
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "good.jinja").write_text("{{ dataset.groups | length }}", encoding="utf-8")
+    (templates / "bad.jinja").write_text("{{ mystery }}{{ dataset.groups }}", encoding="utf-8")
+    (templates / "broken.jinja").write_text("{% if %}", encoding="utf-8")
+    payload = tmp_path / "payload.json"
+    payload.write_text(
+        json.dumps({"meta": {"title": "Hi"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}, {"a": 2}]}),
+        encoding="utf-8",
+    )
+    assert (
+        main(
+            [
+                "validate",
+                str(payload),
+                "--template-dir",
+                str(templates),
+                "--template-name",
+                "good.jinja",
+                "--max-rows",
+                "10",
+                "--max-bytes",
+                "4096",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["checked"] == 1 and report["problems"] == []
+    summary = report["summaries"][0]["summary"]
+    assert summary["valid"] is True and summary["title"] == "Hi"
+    assert summary["template"]["name"] == "good.jinja" and summary["template"]["valid"] is True
+    assert summary["limits"] == {"max_rows": 10, "max_bytes": 4096}
+    assert summary["errors"] == []
+
+    assert main(["validate", str(payload), "--template-dir", str(templates), "--template-name", "bad.jinja", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    summary = report["summaries"][0]["summary"]
+    assert summary["valid"] is False and report["problems"]
+    assert "mystery" in report["problems"][0]
+    assert summary["template"]["unknown_variables"] == ["mystery"]
+    assert summary["errors"][0]["kind"] == "template"
+
+    assert main(["validate", str(payload), "--template-dir", str(templates), "--template-name", "broken.jinja"]) == 1
+    assert "broken.jinja" in capsys.readouterr().err
+    assert main(["validate", str(payload), "--template-dir", str(templates), "--template-name", "broken.jinja", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["summaries"][0]["summary"]["errors"][0]["field"] == "broken.jinja"
+
+    sections = tmp_path / "sections.json"
+    sections.write_text(
+        json.dumps({"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}),
+        encoding="utf-8",
+    )
+    assert main(["validate", str(sections), "--json"]) == 0
+    sections_report = json.loads(capsys.readouterr().out)
+    assert sections_report["summaries"][0]["summary"]["template"]["name"] == "sections.jinja"
+
+    assert main(["validate", str(payload), "--max-rows", "1", "--json"]) == 1
+    quota_report = json.loads(capsys.readouterr().out)
+    quota_summary = quota_report["summaries"][0]["summary"]
+    assert quota_summary["valid"] is False and quota_summary["limits"]["max_rows"] == 1
+    assert quota_summary["errors"][0]["kind"] == "quota"
+    assert quota_summary["errors"][0]["field"] == "meta.limits.max_rows"
+
+    assert main(["validate", str(payload), "--max-rows", "0"]) == 2
+    assert "max_rows" in capsys.readouterr().err
+    assert main(["validate", str(payload), "--unlimited", "--max-rows", "1"]) == 2
+    assert "--unlimited" in capsys.readouterr().err
+    assert main(["validate", str(payload), "--unlimited", "--json"]) == 0
+    unlimited = json.loads(capsys.readouterr().out)
+    assert unlimited["summaries"][0]["summary"]["limits"] == {}
 
 
 def test_generate_batch_directory(tmp_path, capsys):

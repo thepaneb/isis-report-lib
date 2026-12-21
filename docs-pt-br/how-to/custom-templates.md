@@ -79,3 +79,9 @@ from isis_report_lib import lint_template
 lint = lint_template("brand.jinja", "templates")
 assert lint.unknown_variables == []
 ```
+
+O `isis-report validate` combina o payload, as quotas efetivas e o template
+selecionado em um relatório (`--template-dir`, `--template-name`, `--max-rows`,
+`--max-bytes`, `--unlimited`, `--json`); em Python use
+`validate_project_summary(payload, template_name="brand.jinja",
+template_dir="templates", limits=...)`.

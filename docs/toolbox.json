@@ -41,7 +41,7 @@
       "id": "validate",
       "kind": "cli",
       "command": "isis-report validate my-report",
-      "summary": "Validate payloads against the schema and templates against Jinja (recursively; --json keeps checked/problems and adds per-payload summaries)."
+      "summary": "Validate payloads, templates and quotas (recursively; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors)."
     },
     {
       "id": "python-migration",

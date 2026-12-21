@@ -88,7 +88,7 @@
 - **schema**: isis-report schema -o payload.schema.json - Print the payload JSON Schema for editors and validation.
 - **serve**: isis-report serve payload.json --open --watch - Live HTML preview on localhost, reloading when the payload or templates change.
 - **inspect**: isis-report inspect report.pdf --json - Inspect a PDF: pages, encryption details and embedded files (extract with --extract).
-- **validate**: isis-report validate my-report - Validate payloads against the schema and templates against Jinja (recursively; --json keeps checked/problems and adds per-payload summaries).
+- **validate**: isis-report validate my-report - Validate payloads, templates and quotas (recursively; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors).
 - **python-migration**: python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration - Compare a legacy ReportLab/WeasyPrint/fpdf2 PDF with the new output (pages, text similarity, optional pixel similarity/images); see the Python and JasperReports migration guides.
 - **migrate**: isis-report migrate jrxml legacy.jrxml -o payload.json - Safely scan a JRXML report into a starter payload plus an inventory of constructs needing manual porting (scriptlets, subreports, charts, crosstabs, barcodes, expressions, queries, absolute layout); --json returns {payload, inventory}.
 - **skill**: isis-report skill -o SKILL.md - Export the bundled agent skill (SKILL.md).

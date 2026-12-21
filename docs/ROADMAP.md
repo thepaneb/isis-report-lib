@@ -814,22 +814,17 @@ and HTML accessibility checks. The gaps below keep the Python contracts
 unchanged.
 
 **Rust parity**
-- **Consolidated project validation** - add a public
+- **Consolidated project validation** - **done (2026-12-21)**: public
   `validate_project_summary(payload, template_name="tabular.jinja",
-  template_dir=None, limits=None)` returning `{valid, title, locale, tables,
-  summary, sections, limits: {max_rows, max_bytes}, template: {name, valid,
-  variables, unknown_variables}, errors: [{kind, field?, message}]}` using
-  `prepare_report` plus `lint_template`, auto-selecting `sections.jinja` for
-  composed payloads. Broken payloads still produce a report with template
-  findings collected from raw metadata. Extend MCP `validate_payload` with
-  optional `template_name`, `template_dir`, `max_rows` and `max_bytes`, and
-  expand CLI `isis-report validate` with `--template-dir`, `--template-name`,
-  `--max-rows`, `--max-bytes` and `--unlimited` (template dir from local
-  configuration only, never payload); keep existing `checked`/`problems`/
-  `summaries` JSON keys compatible while embedding the consolidated findings.
-  Update public API snapshot, docs, MCP/agent guides and tests (unknown
-  variables, template syntax, quotas, sections auto-template, field-aware
-  failure entries).
+  template_dir=None, limits=None)` returns one report (`valid`, payload
+  summary, effective `limits`, `template` variables/unknown variables and
+  `errors` with `kind`/optional `field`/`message`), auto-selects
+  `sections.jinja` for composed payloads and still reports template findings
+  from raw metadata for broken payloads; MCP `validate_payload` accepts optional
+  `template_name`/`template_dir`/`max_rows`/`max_bytes`; CLI `validate` accepts
+  `--template-dir`, `--template-name`, `--max-rows`, `--max-bytes` and
+  `--unlimited` while preserving `checked`/`problems`/`summaries`; public API
+  snapshot, docs, MCP/agent guides and tests are updated.
 - **Markdown input in the CLI** - wire `from_markdown` into CLI input
   detection: `.md`/`.markdown` plus `--input-format markdown` for `generate`,
   `render`, `serve`, `diff` and `validate`, including batch directory
@@ -870,8 +865,8 @@ unchanged.
   Rust-specific WASM/PyO3 bindings and the differential parity harness stay
   outside the Python package.
 
-**Suggested priority:** consolidated project validation, Markdown CLI input,
-Factur-X/ZUGFeRD hybrid invoices, then the agent skill and recipes refresh.
+**Suggested priority:** Markdown CLI input, Factur-X/ZUGFeRD hybrid invoices,
+then the agent skill and recipes refresh.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
