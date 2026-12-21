@@ -34,6 +34,10 @@ isis-report generate reports/ -o out/ --format csv --verbose   # progresso e tem
 isis-report generate reports/ -o out/ --format csv --json      # um evento JSON por arquivo (NDJSON)
 ```
 
+Pastas XLSX e documentos DOCX carregam `meta.title`, `sub_title` (subject),
+`company` (author), `source_note` (description) e `locale` (language) como
+propriedades do documento Office (valores vazios são omitidos).
+
 Códigos de saída: `0` ok, `1` falha de geração, `2` entrada/uso inválido.
 Arquivos de chave devem ser `0600` (o CLI avisa caso contrário no POSIX;
 `--require-key-permissions` faz falhar).

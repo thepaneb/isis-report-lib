@@ -9,6 +9,26 @@ from isis_report_lib.exporting.tables import _column_mark
 from isis_report_lib.models import Column
 
 
+def _document_properties(meta: dict[str, Any]) -> dict[str, str]:
+    """Office document properties derived from ``meta`` (empty values omitted).
+
+    ``title``, ``sub_title`` (subject), ``company`` (author/creator),
+    ``source_note`` (description/comments) and ``locale`` (language).
+    """
+    properties: dict[str, str] = {}
+    for key, source in (
+        ("title", "title"),
+        ("subject", "sub_title"),
+        ("author", "company"),
+        ("description", "source_note"),
+        ("language", "locale"),
+    ):
+        value = meta.get(source)
+        if isinstance(value, str) and value.strip():
+            properties[key] = value
+    return properties
+
+
 def _column_label(column: Column) -> str:
     """Header label with footnote mark suffix ("" when none)."""
     mark = _column_mark(column)

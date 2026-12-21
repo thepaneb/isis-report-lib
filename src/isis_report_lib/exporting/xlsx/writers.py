@@ -8,6 +8,7 @@ from typing import Any
 from isis_report_lib.exporting.values import (
     _column_label,
     _currency_symbol,
+    _document_properties,
     _guard_formula,
     _native_value,
     _number_format,
@@ -79,6 +80,24 @@ def _needs_random_access(tables: list[Table]) -> bool:
     return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
 
 
+def _apply_workbook_properties(wb: Any, meta: dict[str, Any]) -> None:
+    """Populate workbook core properties from ``meta`` (empty values omitted)."""
+    properties = _document_properties(meta)
+    if not properties:
+        return
+    workbook_properties = wb.properties
+    if "title" in properties:
+        workbook_properties.title = properties["title"]
+    if "subject" in properties:
+        workbook_properties.subject = properties["subject"]
+    if "author" in properties:
+        workbook_properties.creator = properties["author"]
+    if "description" in properties:
+        workbook_properties.description = properties["description"]
+    if "language" in properties:
+        workbook_properties.language = properties["language"]
+
+
 def _write_cell(
     ws: Any,
     value: Any,
@@ -141,6 +160,7 @@ def _write_only(
 
     currency_symbol = _currency_symbol(meta)
     wb = Workbook(write_only=True)
+    _apply_workbook_properties(wb, meta)
     used: set[str] = set()
     table_names: set[str] = set()
     sparkline_sheets: dict[int, list[dict[str, Any]]] = {}
@@ -348,6 +368,7 @@ def _write_random_access(
     currency_symbol = _currency_symbol(meta)
 
     wb = Workbook()
+    _apply_workbook_properties(wb, meta)
     used: set[str] = set()
     table_names: set[str] = set()
     first = True

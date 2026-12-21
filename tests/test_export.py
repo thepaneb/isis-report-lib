@@ -843,11 +843,15 @@ def test_native_xlsx_matches_openpyxl(monkeypatch):
 
 
 class _NativeStub:
+    supports_workbook_properties = True
+
     def __init__(self):
         self.calls = []
+        self.property_calls = []
 
-    def write_workbook(self, sheets):
+    def write_workbook(self, sheets, properties=None):
         self.calls.append(sheets)
+        self.property_calls.append(properties)
         return b"native"
 
 
@@ -857,12 +861,26 @@ def test_native_xlsx_used_for_simple_tables():
 
     stub = _NativeStub()
     table = Table(key="t", columns=[Column(key="v", label="Value", mask="int")], rows=[{"v": 1}, {"v": 2}])
-    assert export._native_workbook(stub, [table], [("Total", 3, "int")], {"title": "T"}) == b"native"
+    assert export._native_workbook(stub, [table], [("Total", 3, "int")], {"title": "T", "company": "ACME"}) == b"native"
+    assert stub.property_calls == [{"title": "T", "author": "ACME"}]
     assert len(stub.calls) == 1
     sheets = stub.calls[0]
     assert [sheet["name"] for sheet in sheets] == ["t", "Summary"]
     assert sheets[0]["rows"] == [[1], [2]]
     assert sheets[1]["cell_formats"] == [[0, 1, "#,##0"]]
+
+
+def test_native_xlsx_falls_back_for_legacy_core_with_document_properties():
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
+
+    class Legacy:
+        def write_workbook(self, sheets):
+            return b"legacy"
+
+    table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": 1}])
+    assert export._native_workbook(Legacy(), [table], [], {"title": "T"}) is None
+    assert export._native_workbook(Legacy(), [table], [], {}) == b"legacy"
 
 
 def test_native_xlsx_falls_back_for_unsupported_features():
@@ -1271,6 +1289,73 @@ def test_xlsx_reproducible_output():
         assert "1970-01-01T00:00:00Z" in core
 
 
+def test_xlsx_document_properties():
+    import zipfile
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib.exporting.values import _document_properties
+
+    payload = {
+        "meta": {
+            "title": "Board",
+            "sub_title": "Q1",
+            "company": "ACME",
+            "source_note": "ERP export",
+            "locale": "en-US",
+        },
+        "layout": {"v": {"label": "V", "format_mask": "int"}},
+        "data": [{"v": 1}],
+    }
+    assert _document_properties({"title": "T", "sub_title": "", "company": "ACME", "source_note": "  ", "locale": None}) == {
+        "title": "T",
+        "author": "ACME",
+    }
+    for options in ({}, {"merge_title": True}, {"reproducible": True}):
+        data = generate_xlsx(payload, xlsx_options=options)
+        properties = load_workbook(io.BytesIO(data)).properties
+        assert properties.title == "Board"
+        assert properties.subject == "Q1"
+        assert properties.creator == "ACME"
+        assert properties.description == "ERP export"
+        assert properties.language == "en-US"
+        if options.get("reproducible"):
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
+                core = archive.read("docProps/core.xml").decode("utf-8")
+                assert "1970-01-01T00:00:00Z" in core
+                assert ">Board</dc:title>" in core
+
+
+def test_docx_core_properties():
+    import zipfile
+
+    docx = pytest.importorskip("docx")
+    payload = {
+        "meta": {
+            "title": "Board",
+            "sub_title": "Q1",
+            "company": "ACME",
+            "source_note": "ERP export",
+            "locale": "en-US",
+        },
+        "layout": {"v": {"label": "V", "format_mask": "int"}},
+        "data": [{"v": 1}],
+    }
+    data = generate_docx(payload, docx_options={"reproducible": True})
+    properties = docx.Document(io.BytesIO(data)).core_properties
+    assert properties.title == "Board"
+    assert properties.subject == "Q1"
+    assert properties.author == "ACME"
+    assert properties.comments == "ERP export"
+    assert properties.language == "en-US"
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
+        core = archive.read("docProps/core.xml").decode("utf-8")
+        assert "1970-01-01T00:00:00Z" in core
+        assert "<dc:title>Board</dc:title>" in core
+
+
 def test_xlsx_explicit_column_width():
     from openpyxl import load_workbook
 
@@ -1574,13 +1659,16 @@ def test_native_workbook_localizes_sheet_headers():
         supports_data_bars = True
         supports_width_specs = True
         supports_spanners = True
+        supports_workbook_properties = True
 
-        def write_workbook(self, sheets):
+        def write_workbook(self, sheets, properties=None):
             seen["sheets"] = sheets
+            seen["properties"] = properties
             return b"native"
 
     table = Table(key="t", columns=[Column("v", "V")], rows=[{"v": 1}], notes=[("1", "note")])
     assert native_module._native_workbook(Stub(), [table], [("Total", 2, "int")], {"locale": "pt-BR"}) == b"native"
+    assert seen["properties"] == {"language": "pt-BR"}
     sheets = {sheet["name"]: sheet for sheet in seen["sheets"]}
     assert sheets["Summary"]["header"] == ["Item", "Valor"]
     assert sheets["Notes"]["header"] == ["Tabela", "Ref.", "Nota"]

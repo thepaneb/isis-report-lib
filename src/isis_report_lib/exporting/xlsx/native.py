@@ -8,6 +8,7 @@ from typing import Any
 from isis_report_lib.exporting.values import (
     _column_label,
     _currency_symbol,
+    _document_properties,
     _guard_formula,
     _native_value,
     _number_format,
@@ -87,6 +88,10 @@ def _native_workbook(
         return None
     if (meta.get("theme_tokens") or {}).get("brand_color"):
         # A theme's header color has no slot in the Rust spec yet.
+        return None
+    properties = _document_properties(meta)
+    if properties and not getattr(native, "supports_workbook_properties", False):
+        # Older cores cannot write core properties; keep the metadata exact.
         return None
     supports_styles = getattr(native, "supports_cell_styles", False)
     supports_dates = getattr(native, "supports_date_cells", False)
@@ -223,6 +228,8 @@ def _native_workbook(
             }
         )
     try:
+        if properties:
+            return native.write_workbook(sheets, properties)
         return native.write_workbook(sheets)
     except ValueError:
         # Unsupported value/format at the boundary: keep the openpyxl output.

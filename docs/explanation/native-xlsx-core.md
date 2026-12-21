@@ -14,3 +14,7 @@ Measured on the reference benchmark (Windows, Python 3.14):
 | 1M rows, peak RSS | 6.5 GiB | **0.59 GiB** (10.9x) |
 
 The openpyxl fallback itself writes in write-only mode, so it stays at ~0.9 MiB of Python heap for 1M rows.
+
+Workbook document properties (`meta.title`, `sub_title`, `company`, `source_note`
+and `locale`) are written by core 0.5.0+; older cores fall back to openpyxl when
+the payload carries them so the metadata stays exact.

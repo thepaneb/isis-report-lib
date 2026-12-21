@@ -12,7 +12,8 @@ When `isis_report_core` is importable, `generate_xlsx` uses it automatically and
 falls back to openpyxl for anything it does not cover (charts, empty-table
 notes, validations, Excel tables, total formulas, location-based `meta.style`
 or oversized integers). Cell rules and color scales (0.2.0), date cells and
-data bars (0.3.0), explicit widths and spanners (0.4.0) are written by the core.
+data bars (0.3.0), explicit widths and spanners (0.4.0) and workbook document
+properties (0.5.0) are written by the core.
 
 ## Measured result (100k detail rows, full `generate_xlsx` path)
 

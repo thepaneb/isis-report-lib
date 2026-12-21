@@ -9,7 +9,7 @@ import zipfile
 from functools import partial
 from typing import Any, TypedDict
 
-from isis_report_lib.exporting.values import _column_label, _guard_formula
+from isis_report_lib.exporting.values import _column_label, _document_properties, _guard_formula
 from isis_report_lib.models import Table
 
 
@@ -291,6 +291,19 @@ def write_docx(
     locale = meta.get("locale")
     fmt = partial(format_value, locale=locale or "pt-BR", currency=meta.get("currency"))
     document = docx.Document()
+    properties = _document_properties(meta)
+    if properties:
+        core = document.core_properties
+        if "title" in properties:
+            core.title = properties["title"]
+        if "subject" in properties:
+            core.subject = properties["subject"]
+        if "author" in properties:
+            core.author = properties["author"]
+        if "description" in properties:
+            core.comments = properties["description"]
+        if "language" in properties:
+            core.language = properties["language"]
     if meta.get("title"):
         document.add_heading(str(meta["title"]), level=0)
     if meta.get("sub_title"):
