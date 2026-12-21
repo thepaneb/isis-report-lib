@@ -28,3 +28,14 @@ Chaves HMAC precisam ter **pelo menos 32 bytes** (`generate_hmac_key`/`sign_pdf`
 um aviso em `info.details`. Arquivos de chave devem ser `0600`; adicione
 `--require-key-permissions` a `sign`/`verify` para falhar em vez de avisar no
 POSIX quando o arquivo for legível por grupo/outros.
+
+## Assinatura de notas Factur-X
+
+Gere primeiro a nota híbrida com o XML CII fornecido pela aplicação
+(`FacturX` / `pdf_options={"factur_x": ...}` ou `--factur-x`), que seleciona
+PDF/A-3b e embute `factur-x.xml`; depois sele o PDF resultante com `sign_pdf` ou
+`isis-report sign`. Inspecione o XML embutido com `list_pdf_attachments` /
+`extract_pdf_attachment` ou `isis-report inspect`. O selo não é PAdES e não
+valida a nota: valide o XML CII com ferramentas externas de Factur-X e a saída
+PDF/A-3b com veraPDF (incluindo os bytes finais assinados se a conformidade
+precisar sobreviver à assinatura).

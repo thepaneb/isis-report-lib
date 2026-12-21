@@ -832,19 +832,19 @@ unchanged.
   tables, accepts `--input-format`/`--delimiter`, and skips documentation
   Markdown files without tables; README, loading-data, CLI recipes, toolbox
   and CLI tests are updated.
-- **Factur-X/ZUGFeRD hybrid invoices** - port the Rust 2.0 e-invoice support
-  behind the existing `[pdf]` extra: optional `FacturX(xml, level="en16931",
-  file_name="factur-x.xml", version="1.0")` builder (`MINIMUM`, `BASIC WL`,
-  `BASIC`, `EN16931`, `EXTENDED`), `pdf_options={"factur_x": ...}` and CLI
-  `--factur-x FILE`/`--factur-x-level LEVEL`. Enforce/select PDF/A-3b, reject
-  conflicting PDF/A profiles and encryption, embed `factur-x.xml` with the
-  `/Data` relationship and Factur-X XMP extension schema
-  (`DocumentType`/`DocumentFileName`/`Version`/`ConformanceLevel`), and
-  reject empty/oversized/DOCTYPE/entity XML before embedding. Extend
-  `scripts/check_pdfa.py` with a Factur-X PDF/A-3b veraPDF case and document
-  that the CII XML is supplied by the application and must be validated with
-  Factur-X tooling (markers are not certification); update README, PDF/
-  signing guides, cookbook and migration hub.
+- **Factur-X/ZUGFeRD hybrid invoices** - **done (2026-12-21)**: public
+  `FacturX(xml, level="en16931", file_name="factur-x.xml", version="1.0")`
+  builder with fluent `with_level`/`with_file_name`/`with_version` and levels
+  `MINIMUM`, `BASIC WL`, `BASIC`, `EN16931`, `EXTENDED`; `pdf_options={"factur_x": ...}`
+  and `PdfProfile().with_factur_x(...)` select PDF/A-3b, reject other PDF/A
+  profiles and encryption, embed `factur-x.xml` with `/Data` and the Factur-X
+  XMP extension schema (`DocumentType`/`DocumentFileName`/`Version`/
+  `ConformanceLevel`), and reject empty/oversized/DOCTYPE/ENTITY XML; CLI
+  `--factur-x FILE`/`--factur-x-level LEVEL` (PDF only, forwarded in batch).
+  `scripts/check_pdfa.py` adds a Factur-X PDF/A-3b veraPDF case; README,
+  EN/PT-BR PDF/signing/backends/cookbook guides and the migration hub document
+  that the application supplies the CII XML and validates it with external
+  Factur-X tooling (markers are not certification).
 
 **Guides and agents**
 - **Agent skill and validation/e-invoicing recipes** - refresh the bundled
@@ -865,8 +865,8 @@ unchanged.
   Rust-specific WASM/PyO3 bindings and the differential parity harness stay
   outside the Python package.
 
-**Suggested priority:** Factur-X/ZUGFeRD hybrid invoices, then the agent skill
-and recipes refresh.
+**Suggested priority:** the agent skill and recipes refresh, then cut the
+1.7.0 release.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

@@ -8,8 +8,15 @@ import re
 from typing import Any
 
 from isis_report_lib.errors import PdfOptionError
+from isis_report_lib.pdf_options import _normalize_factur_x
 from isis_report_lib.pdf_processing.attachments import _normalize_attachments
-from isis_report_lib.pdf_processing.common import _PDF_A4_VALUES, _PDF_A_PROFILES, _PDF_A_VALUES, _pypdf
+from isis_report_lib.pdf_processing.common import (
+    _MAX_ATTACHMENT_BYTES,
+    _PDF_A4_VALUES,
+    _PDF_A_PROFILES,
+    _PDF_A_VALUES,
+    _pypdf,
+)
 from isis_report_lib.pdf_processing.compliance import _add_cid_sets, _check_pdfa1_restrictions, _prepare_pdf_ua2
 from isis_report_lib.pdf_processing.encryption import _normalize_encryption, _permission_flags
 from isis_report_lib.pdf_processing.metadata import _add_output_intent, _normalize_metadata, _xmp
@@ -35,6 +42,7 @@ def apply_pdf_metadata(
     encryption: dict[str, Any] | None = None,
     pdf_ua2: bool = False,
     reproducible: bool = False,
+    factur_x: Any | None = None,
 ) -> bytes:
     """Return ``pdf_bytes`` with Info metadata, PDF/UA, PDF/A and/or encryption.
 
@@ -57,6 +65,11 @@ def apply_pdf_metadata(
     ``reproducible=True`` normalizes the PDF and XMP timestamps and derives a
     stable trailer ``/ID`` from the normalized input, so the same input renders
     the same bytes. It cannot be combined with ``encryption`` (random keys).
+
+    ``factur_x`` accepts a ``FacturX`` builder, a mapping or an XML string and
+    embeds it as the Factur-X/ZUGFeRD invoice (``factur-x.xml`` with ``/Data``
+    and the FX XMP extension schema). It selects PDF/A-3b when no ``pdf_a`` is
+    given and rejects any other PDF/A profile or encryption.
     """
     if not isinstance(pdf_ua, bool):
         raise PdfOptionError("PDF/UA and reproducible flags must be booleans", field="pdf_ua")
@@ -71,6 +84,11 @@ def apply_pdf_metadata(
             "Unsupported PDF/A conformance (expected " + ", ".join(f"'{value}'" for value in sorted(_PDF_A_VALUES)) + ")",
             field="pdf_a",
         )
+    factur_spec = _normalize_factur_x(factur_x)
+    if factur_spec is not None:
+        if pdf_a not in (None, "3b"):
+            raise PdfOptionError("Factur-X requires PDF/A-3b; omit pdf_a or use pdf_a='3b'", field="pdf_a")
+        pdf_a = "3b"
     part = _PDF_A_PROFILES[pdf_a][0] if pdf_a else None
     if pdf_a in _PDF_A4_VALUES and pdf_ua:
         raise PdfOptionError(f"PDF/A-{pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2", field="pdf_a")
@@ -81,6 +99,26 @@ def apply_pdf_metadata(
     values = _normalize_metadata(metadata)
     attachment_specs = _normalize_attachments(attachments)
     encryption_spec = _normalize_encryption(encryption)
+    if factur_spec is not None:
+        if encryption_spec:
+            raise PdfOptionError("Factur-X requires PDF/A-3b, which does not allow encryption", field="encryption")
+        if any(spec["name"] == factur_spec["file_name"] for spec in attachment_specs):
+            raise PdfOptionError(
+                f"Factur-X is already attached as {factur_spec['file_name']!r}",
+                field="attachments",
+            )
+        factur_data = factur_spec["xml"].encode("utf-8")
+        if sum(len(spec["data"]) for spec in attachment_specs) + len(factur_data) > _MAX_ATTACHMENT_BYTES:
+            raise PdfOptionError(f"PDF attachments exceed {_MAX_ATTACHMENT_BYTES} bytes", field="attachments")
+        attachment_specs.append(
+            {
+                "name": factur_spec["file_name"],
+                "data": factur_data,
+                "mime_type": "application/xml",
+                "description": "Factur-X invoice",
+                "relationship": "Data",
+            }
+        )
     if part in ("1", "2") and attachment_specs:
         raise PdfOptionError(f"PDF/A-{pdf_a} does not allow embedded files; use PDF/A-3", field="attachments")
     if pdf_a == "4" and attachment_specs:
@@ -141,7 +179,7 @@ def apply_pdf_metadata(
     if pdf_ua or pdf_ua2 or pdf_a:
         ua_metadata = dict(values)
         ua_metadata.setdefault("title", str(reader.metadata.title) if reader.metadata and reader.metadata.title else "Report")
-        writer.xmp_metadata = _xmp(ua_metadata, pdf_ua, pdf_a, pdf_ua2)
+        writer.xmp_metadata = _xmp(ua_metadata, pdf_ua, pdf_a, pdf_ua2, factur_spec)
         metadata_stream = root["/Metadata"].get_object()
         metadata_stream[NameObject("/Type")] = NameObject("/Metadata")
         metadata_stream[NameObject("/Subtype")] = NameObject("/XML")

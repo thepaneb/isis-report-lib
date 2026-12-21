@@ -752,6 +752,7 @@ class TabularReportService(BaseReportService):
                 or options.get("pdf_a")
                 or options.get("encryption")
                 or options.get("metadata") is not None
+                or options.get("factur_x") is not None
             ) and metadata:
                 existing = options.get("metadata")
                 if existing is not None and not isinstance(existing, dict):

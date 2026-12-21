@@ -418,7 +418,36 @@ options = (
 generate_pdf(payload, pdf_options=options)
 ```
 
-## Gera\u00e7\u00e3o em lote e preview ao vivo
+## Nota híbrida Factur-X
+
+Factur-X/ZUGFeRD embute o XML CII fornecido pela aplicação em um PDF PDF/A-3b.
+A biblioteca o anexa como `factur-x.xml` com o relacionamento `/Data` e o
+schema de extensão XMP FX, mas não gera nem valida o esquema do XML: valide-o
+com ferramentas externas de Factur-X e valide o PDF com veraPDF.
+
+```python
+from pathlib import Path
+
+from isis_report_lib import FacturX, generate_pdf
+
+payload = {
+    "meta": {"title": "Nota 2026-001", "company": "ACME", "locale": "pt-BR"},
+    "layout": {
+        "item": {"label": "Item"},
+        "total": {"label": "Total", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+    },
+    "data": [{"item": "Caneta", "total": 5.5}],
+}
+xml = Path("factur-x.xml").read_text(encoding="utf-8")
+pdf = generate_pdf(payload, pdf_options={"factur_x": FacturX(xml, level="en16931")})
+Path("invoice.pdf").write_bytes(pdf)
+```
+
+```bash
+isis-report generate invoice.json -o invoice.pdf --factur-x factur-x.xml --factur-x-level en16931
+```
+
+## Geração em lote e preview ao vivo
 
 O CLI renderiza um diret\u00f3rio inteiro num comando; `--json` emite um evento por
 arquivo para scripts, e `serve --watch` recarrega o preview enquanto voc\u00ea edita.

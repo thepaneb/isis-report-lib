@@ -28,6 +28,12 @@ class CsvOptions
 value DEFAULT_LIMITS = {'max_rows': 1000000, 'max_bytes': 67108864}
 class ExportError
   error
+class FacturX
+  class
+  to_dict: method(self)
+  with_file_name: method(self, file_name)
+  with_level: method(self, level)
+  with_version: method(self, version)
 class FontAudit
   dataclass
   field embedded
@@ -98,6 +104,7 @@ class PdfOptions
   key backend optional
   key display_header_footer optional
   key encryption optional
+  key factur_x optional
   key footer_template optional
   key format optional
   key header_template optional
@@ -127,6 +134,7 @@ class PdfProfile
   with_attachments: method(self, attachments)
   with_backend: method(self, backend)
   with_encryption: method(self, encryption)
+  with_factur_x: method(self, factur_x)
   with_metadata: method(self, metadata)
   with_option: method(self, key, value)
   with_page_size: method(self, size='A4', landscape=False, margin=None)

@@ -118,3 +118,8 @@ squarified
 MCIDs
 argparse
 roff
+Factur-X
+Factur
+ZUGFeRD
+CII
+EN16931

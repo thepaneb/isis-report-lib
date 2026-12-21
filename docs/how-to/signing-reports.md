@@ -28,3 +28,14 @@ HMAC keys must be **at least 32 bytes** (`generate_hmac_key`/`sign_pdf`);
 warning in `info.details`. Key files should be `0600`; add
 `--require-key-permissions` to `sign`/`verify` to fail instead of warn on POSIX
 when the file is group/other-readable.
+
+## Signing Factur-X invoices
+
+Generate the hybrid invoice first with the application-supplied CII XML
+(`FacturX` / `pdf_options={"factur_x": ...}` or `--factur-x`), which selects
+PDF/A-3b and embeds `factur-x.xml`; then seal the resulting PDF with `sign_pdf`
+or `isis-report sign`. Inspect the embedded XML with `list_pdf_attachments` /
+`extract_pdf_attachment` or `isis-report inspect`. The seal is not PAdES and
+does not validate the invoice: validate the CII XML with external Factur-X
+tooling and the PDF/A-3b output with veraPDF (including the final signed bytes
+if conformance must survive sealing).

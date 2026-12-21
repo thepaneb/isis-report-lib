@@ -83,7 +83,7 @@
 ## Toolbox
 
 - **init**: isis-report init my-report - Scaffold a starter project (payload.json, templates/report.jinja, README.md).
-- **generate**: isis-report generate payload.json -o report.pdf - Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines.
+- **generate**: isis-report generate payload.json -o report.pdf - Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF Factur-X flags: --factur-x, --factur-x-level.
 - **render**: isis-report render payload.json -o report.html --interactive - Render intermediate HTML (optionally interactive) or plain text without a browser.
 - **schema**: isis-report schema -o payload.schema.json - Print the payload JSON Schema for editors and validation.
 - **serve**: isis-report serve payload.json --open --watch - Live HTML preview on localhost, reloading when the payload or templates change.

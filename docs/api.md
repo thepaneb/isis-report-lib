@@ -991,6 +991,52 @@ Every key is optional; unsupported or conflicting combinations raise
 
 ## PDF option builders
 
+### `FacturX`
+
+```python
+class FacturX(xml: 'str', level: 'str' = 'en16931', file_name: 'str' = 'factur-x.xml', version: 'str' = '1.0') -> 'None'
+```
+
+Fluent Factur-X/ZUGFeRD hybrid invoice spec (CII XML in a PDF/A-3b).
+
+`xml` is supplied by the application and is embedded as `factur-x.xml`
+with the PDF `/Data` relationship; the XMP metadata declares the
+conformance level (`MINIMUM`, `BASIC WL`, `BASIC`, `EN16931` or
+`EXTENDED`). The library does not validate the XML against the Factur-X
+schema; validate it with external Factur-X tooling.
+
+#### `with_level`
+
+```python
+def with_level(self, level: 'str') -> 'FacturX'
+```
+
+Set the Factur-X conformance level declared in the metadata.
+
+#### `with_file_name`
+
+```python
+def with_file_name(self, file_name: 'str') -> 'FacturX'
+```
+
+Set the embedded file name.
+
+#### `with_version`
+
+```python
+def with_version(self, version: 'str') -> 'FacturX'
+```
+
+Set the Factur-X version declared in the metadata.
+
+#### `to_dict`
+
+```python
+def to_dict(self) -> 'dict[str, str]'
+```
+
+Plain `factur_x` mapping (level normalized to its XMP label).
+
 ### `PdfProfile`
 
 ```python
@@ -1006,6 +1052,14 @@ def with_pdf_a(self, profile: 'str') -> 'PdfProfile'
 ```
 
 PDF/A conformance (1a, 1b, 2a, 2b, 2u, 3a, 3b, 3u, 4, 4e or 4f).
+
+#### `with_factur_x`
+
+```python
+def with_factur_x(self, factur_x: 'FacturX | dict[str, Any] | str') -> 'PdfProfile'
+```
+
+Attach a Factur-X/ZUGFeRD invoice and select PDF/A-3b.
 
 #### `with_pdf_ua`
 
