@@ -83,12 +83,12 @@
 ## Toolbox
 
 - **init**: isis-report init my-report - Scaffold a starter project (payload.json, templates/report.jinja, README.md).
-- **generate**: isis-report generate payload.json -o report.pdf - Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF Factur-X flags: --factur-x, --factur-x-level.
+- **generate**: isis-report generate payload.json -o report.pdf - Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF Factur-X flags: --factur-x, --factur-x-level (recipe: how-to/cookbook.md#factur-x-hybrid-invoice).
 - **render**: isis-report render payload.json -o report.html --interactive - Render intermediate HTML (optionally interactive) or plain text without a browser.
 - **schema**: isis-report schema -o payload.schema.json - Print the payload JSON Schema for editors and validation.
 - **serve**: isis-report serve payload.json --open --watch - Live HTML preview on localhost, reloading when the payload or templates change.
 - **inspect**: isis-report inspect report.pdf --json - Inspect a PDF: pages, encryption details and embedded files (extract with --extract).
-- **validate**: isis-report validate my-report - Validate payloads, templates and quotas (recursively; JSON/JSONL/TOON/CSV/Markdown input with --input-format/--delimiter; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors).
+- **validate**: isis-report validate my-report - Validate payloads, templates and quotas (recursively; JSON/JSONL/TOON/CSV/Markdown input with --input-format/--delimiter; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors; CI gate recipe: how-to/cookbook.md#ci-validation-gate).
 - **python-migration**: python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration - Compare a legacy ReportLab/WeasyPrint/fpdf2 PDF with the new output (pages, text similarity, optional pixel similarity/images); see the Python and JasperReports migration guides.
 - **migrate**: isis-report migrate jrxml legacy.jrxml -o payload.json - Safely scan a JRXML report into a starter payload plus an inventory of constructs needing manual porting (scriptlets, subreports, charts, crosstabs, barcodes, expressions, queries, absolute layout); --json returns {payload, inventory}.
 - **skill**: isis-report skill -o SKILL.md - Export the bundled agent skill (SKILL.md).
@@ -101,7 +101,7 @@
 - **structure**: isis-report structure report.pdf --json - Dump a PDF structure tree (roles, alt text and MCIDs) as text or JSON; --password-env for encrypted files.
 - **completions**: isis-report completions bash -o isis-report.bash - Print shell completion code for bash, zsh, fish, PowerShell or elvish, generated from the argparse tree.
 - **man**: isis-report man -o isis-report.1 - Print the manual page in roff (default) or plain text, generated from the argparse tree.
-- **mcp**: isis-report mcp - Run the stdio Model Context Protocol server (tools, resources and prompts; render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, validate_payload, payload_schema, lint_template, inspect_pdf_structure, diff (alias diff_payloads), export_xlsx, write_parquet).
+- **mcp**: isis-report mcp - Run the stdio Model Context Protocol server (tools, resources and prompts; render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, validate_payload, payload_schema, lint_template, inspect_pdf_structure, diff (alias diff_payloads), export_xlsx, write_parquet; recipes: how-to/cookbook.md#ci-validation-gate and how-to/cookbook.md#factur-x-hybrid-invoice).
 - **action**: uses: thepaneb/isis-report-lib/.github/actions/render@v1.6.0 - Composite GitHub Action that installs the library and renders a report in a workflow.
 - **api**: from isis_report_lib import Report; Report(payload).export_xlsx() - Python API: prepared report with cached shaping and export methods.
 - **docker**: docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.6.0 generate payload.json -o report.pdf - Container image with Chromium and the CLI.

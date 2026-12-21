@@ -417,12 +417,15 @@ options = (
 generate_pdf(payload, pdf_options=options)
 ```
 
-## Factur-X hybrid invoice
+## Factur-X hybrid invoice {#factur-x-hybrid-invoice}
 
 Factur-X/ZUGFeRD embeds the application-supplied CII XML in a PDF/A-3b PDF.
 The library attaches it as `factur-x.xml` with the `/Data` relationship and the
-FX XMP extension schema, but does not generate or schema-validate the XML:
-validate it with external Factur-X tooling and validate the PDF with veraPDF.
+FX XMP extension schema, selects PDF/A-3b, rejects other PDF/A profiles and
+encryption, and rejects empty/oversized/`DOCTYPE`/`ENTITY` XML. Levels are
+`minimum`, `basic-wl`, `basic`, `en16931` (default) and `extended`. It does not
+generate or schema-validate the XML: validate it with external Factur-X tooling
+and validate the PDF with veraPDF.
 
 ```python
 from pathlib import Path
@@ -444,6 +447,7 @@ Path("invoice.pdf").write_bytes(pdf)
 
 ```bash
 isis-report generate invoice.json -o invoice.pdf --factur-x factur-x.xml --factur-x-level en16931
+isis-report inspect invoice.pdf --json   # lists factur-x.xml with /Data
 ```
 
 ## Batch generation and live preview
@@ -629,6 +633,77 @@ input. Use `--context N` to tune diff context.
 isis-report diff before.json after.json --format csv --context 3
 isis-report diff before.json after.json --format text --locale en-US
 ```
+
+## CI validation gate {#ci-validation-gate}
+
+Run `isis-report validate` over a project, payload directory or file in CI with
+`--json`: exit `0` means clean, `1` validation/template problems and `2` bad
+usage or input. The JSON keeps `checked` and `problems` and adds one `summaries`
+entry per payload with the consolidated report (`valid`, payload summary,
+effective `limits`, `template` variables/unknown variables and `errors`). Pass
+`--template-dir` and `--template-name` to validate a trusted custom template,
+`--max-rows`/`--max-bytes` for operator quotas, or `--unlimited` to disable the
+default caps; `validate` discovers JSON, JSONL, TOON, CSV and Markdown-table
+files recursively.
+
+```bash
+isis-report validate my-report --template-dir my-report/templates --template-name report.jinja --max-rows 100000 --max-bytes 33554432 --json > validation.json
+```
+
+```python
+import json
+import subprocess
+import sys
+
+result = subprocess.run(
+    ["isis-report", "validate", "my-report", "--template-dir", "my-report/templates", "--json"],
+    capture_output=True,
+    text=True,
+)
+if result.returncode == 2:
+    print(result.stderr, file=sys.stderr)
+    sys.exit(2)
+report = json.loads(result.stdout)
+if result.returncode != 0 or any(not entry["summary"]["valid"] for entry in report["summaries"]):
+    print(json.dumps(report, indent=2))
+    sys.exit(1)
+```
+
+The same consolidated report is available over MCP through `validate_payload`:
+payload/quota failures return `isError: true` with `structuredContent.field`,
+while template findings stay `isError: false` with `valid: false` and `errors`.
+
+```python
+import json
+
+from isis_report_lib.mcp import handle
+
+response = handle(
+    {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "validate_payload",
+            "arguments": {
+                "payload": json.dumps({"meta": {"title": "Orders"}, "data": [{"item": "Pen"}]}),
+                "template_name": "report.jinja",
+                "template_dir": "my-report/templates",
+                "max_rows": 100000,
+                "max_bytes": 33554432,
+            },
+        },
+    }
+)
+result = response["result"]
+if result["isError"]:
+    raise SystemExit(f"{result['structuredContent']['field']}: {result['content'][0]['text']}")
+report = json.loads(result["content"][0]["text"])
+assert report["valid"] is True
+```
+
+Use `isis-report diff` or MCP `diff_payloads` to compare rendered outputs in the
+same gate.
 
 ## Inspect a PDF structure tree
 

@@ -23,7 +23,9 @@ payload and compare the output before retiring the old tool.
    legacy PDF per report for comparison.
 3. **Port one payload**: use the starter scanner for JRXML or the concept maps
    in the Python migration guide. Validate it with
-   `isis-report validate payload.json --json` or `validate_payload_summary`.
+   `isis-report validate payload.json --json` or `validate_payload_summary`
+   (see the [CI validation gate](how-to/cookbook.md#ci-validation-gate)
+   recipe).
 4. **Generate the outputs** from the same payload: PDF, HTML, XLSX, CSV,
    Markdown, JSON/JSONL, Parquet, DOCX or plain text.
 5. **Compare PDFs**: use the migration comparison helper for any legacy PDF:
@@ -42,7 +44,9 @@ payload and compare the output before retiring the old tool.
    hybrid invoices, embed the application-loaded CII XML with `FacturX` or
    `--factur-x` (PDF/A-3b, `/Data` attachment and FX XMP extension schema) and
    validate the XML with external Factur-X tooling as well as the PDF with
-   veraPDF.
+   veraPDF; see the
+   [Factur-X hybrid invoice](how-to/cookbook.md#factur-x-hybrid-invoice)
+   recipe.
 7. **Automate and decommission**: switch the schedule to the CLI, GitHub Action
    or Docker image, archive the old project read-only and remove its runtime
    once the new output is accepted.
@@ -54,6 +58,7 @@ payload and compare the output before retiring the old tool.
 - [Toolbox](toolbox.md) - every executable surface, including `migrate` and
   the comparison helper.
 - [Cookbook](how-to/cookbook.md) - copy-paste payload recipes, including a
-  Factur-X hybrid invoice.
+  [CI validation gate](how-to/cookbook.md#ci-validation-gate) and a
+  [Factur-X hybrid invoice](how-to/cookbook.md#factur-x-hybrid-invoice).
 - [Troubleshooting](how-to/troubleshooting.md) - common errors and fixes.
 - [Gallery](gallery.md) - real outputs from the example payloads.

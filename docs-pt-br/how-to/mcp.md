@@ -77,7 +77,11 @@ de dois payloads para revisão ou CI. Todas mantêm o contrato de erro
 `structuredContent.field` e estão disponíveis em Python como
 `validate_project_summary`, `validate_payload_summary`, `lint_template`,
 `inspect_pdf_structure`, `structure_text` e no CLI `isis-report diff`; veja o
-[livro de receitas](cookbook.md) para receitas de cliente.
+livro de receitas para um
+[gate de validação em CI](cookbook.md#ci-validation-gate) (JSON do CLI mais
+`validate_payload` via MCP) e uma
+[nota híbrida Factur-X](cookbook.md#factur-x-hybrid-invoice) com XML CII
+carregado pela aplicação.
 
 ## Erros
 

@@ -847,14 +847,15 @@ unchanged.
   Factur-X tooling (markers are not certification).
 
 **Guides and agents**
-- **Agent skill and validation/e-invoicing recipes** - refresh the bundled
-  `SKILL.md` with the `components.jinja` macros (`cover`, `kpi_grid`,
-  `signature_block`, `disclaimer`), consolidated validation options, `migrate
-  jrxml`, Factur-X and `diff_payloads`; add EN/PT-BR cookbook recipes for a CI
-  validation gate (CLI JSON + MCP `validate_payload`) and a Factur-X invoice
-  (application-loaded CII XML, PDF/A-3b, CLI/API, external validation), and
-  cross-link them from the migration hub, MCP guide and toolbox/llms output
-  with skill/doc tests.
+- **Agent skill and validation/e-invoicing recipes** - **done (2026-12-21)**:
+  bundled `SKILL.md` documents the `components.jinja` macros (`cover`,
+  `kpi_grid`, `signature_block`, `disclaimer`), consolidated validation options
+  (`validate_payload`, `validate_project_summary`, CLI `validate --json`),
+  `migrate jrxml`, Factur-X/ZUGFeRD and `diff_payloads`; EN/PT-BR cookbook adds
+  a CI validation gate recipe (CLI JSON + MCP `validate_payload`) and expands
+  the Factur-X hybrid invoice recipe (application-loaded CII XML, PDF/A-3b,
+  CLI/API and external validation); migration hub, MCP guide, agent-skill pages
+  and toolbox/llms output cross-link the recipes, with skill/doc tests.
 
 **Deliberately not proposed**
 - No bundled CII XML schema/Schematron validator or invoice XML generation
@@ -865,8 +866,7 @@ unchanged.
   Rust-specific WASM/PyO3 bindings and the differential parity harness stay
   outside the Python package.
 
-**Suggested priority:** the agent skill and recipes refresh, then cut the
-1.7.0 release.
+**Suggested priority:** survey 13 items are complete; cut the 1.7.0 release.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

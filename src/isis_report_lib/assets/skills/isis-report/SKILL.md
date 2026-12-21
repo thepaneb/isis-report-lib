@@ -1,6 +1,6 @@
 ---
 name: isis-report
-description: Generate tabular reports (PDF, HTML, XLSX, CSV, Markdown, JSON, JSONL, Parquet, text) from Python payloads with isis-report-lib, including PDF/A, PDF/UA and AES-256 options.
+description: Generate tabular reports (PDF, HTML, XLSX, CSV, Markdown, JSON, JSONL, Parquet, text) from Python payloads with isis-report-lib, including PDF/A, PDF/UA, Factur-X/ZUGFeRD, components.jinja macros and AES-256 options.
 ---
 
 # isis-report-lib
@@ -44,6 +44,25 @@ report.export_xlsx({"excel_table": True})
 - A field dict with child dicts is a group; the child leaves render as detail
   tables. Raw records without a layout render nothing.
 
+## Templates and components
+
+Custom templates layer over the bundled ones with `template_dir` /
+`template_name` (CLI `--template-dir` / `--template-name`). The bundled
+`components.jinja` ships reusable macros - imported macros receive their data
+as arguments and do not see the caller context:
+
+```jinja
+{% from 'components.jinja' import cover, kpi_grid, signature_block, disclaimer %}
+{{ cover('Annual report', subtitle='2026', company='ACME', lines=[('Period', 'FY26')]) }}
+{{ kpi_grid([{'label': 'Revenue', 'value': 1234.5, 'format_mask': 'currency'}], fmt) }}
+{{ signature_block('Gil Barboza', role='CFO', date='2026-12-17') }}
+{{ disclaimer('Figures are unaudited.') }}
+```
+
+`cover(title, subtitle?, company?, logo?, lines?)`, `kpi_grid(items, fmt)`,
+`signature_block(signer, role?, date?, note?)` and `disclaimer(text)` are
+autoescaped; `fmt` is the report's locale-aware formatter.
+
 ## Masks and parameters
 
 - `format_mask`: `str`, `int`, `float`, `percent`, `currency`, `date`, `bool`,
@@ -58,6 +77,20 @@ report.export_xlsx({"excel_table": True})
 `{"attachments": [...]}`, `{"encryption": {...}}`, `{"metadata": {...}}`,
 `{"reproducible": True}`. Builders: `PdfProfile().with_pdf_a("2b").to_dict()`.
 Validate conformance with veraPDF - markers are not certification.
+
+Factur-X/ZUGFeRD hybrid invoices: `FacturX(xml, level="en16931",
+file_name="factur-x.xml", version="1.0")` (levels `minimum`, `basic-wl`,
+`basic`, `en16931` default and `extended`; fluent `with_level`/
+`with_file_name`/`with_version`) or `pdf_options={"factur_x": ...}` (builder,
+mapping or XML string) selects PDF/A-3b, embeds the application-supplied CII
+XML as `factur-x.xml` with the `/Data` relationship and writes the FX XMP
+extension schema (`DocumentType`/`DocumentFileName`/`Version`/
+`ConformanceLevel`). `PdfProfile().with_factur_x(...)` selects PDF/A-3b too;
+CLI `--factur-x FILE` and `--factur-x-level LEVEL` (PDF only). Other PDF/A
+profiles and encryption are rejected, as are empty, oversized (> 8 MiB) or
+`DOCTYPE`/`ENTITY` XML inputs. The library does not generate or schema-validate
+the CII XML: the application owns it and must validate it with external
+Factur-X tooling; validate the PDF/A-3b output with veraPDF.
 
 ## MCP server
 
@@ -79,8 +112,10 @@ the same validation, quotas and sanitization; no network or PDF tool is exposed.
   and quota failures stay tool errors. In Python use
   `validate_project_summary(payload, template_name=..., template_dir=...,
   limits=...)`; CLI `isis-report validate --template-dir ... --template-name
-  ... --max-rows ... --max-bytes ... --json` keeps `checked`/`problems` and
-  embeds the consolidated report in each `summaries` entry.
+  ... --max-rows ... --max-bytes ... --unlimited --json` keeps
+  `checked`/`problems` and embeds the consolidated report in each `summaries`
+  entry (exit 0 clean, 1 problems, 2 bad input). For a CI gate recipe see
+  `docs/how-to/cookbook.md#ci-validation-gate`.
 - `payload_schema` returns the JSON Schema; the `isis-report://skill` and
   `isis-report://payload-schema` MCP resources expose the same contract.
 - `lint_template` checks custom Jinja templates for unknown variables against
@@ -91,7 +126,13 @@ the same validation, quotas and sanitization; no network or PDF tool is exposed.
 - `diff` (alias `diff_payloads`) compares two payload JSON strings in `html`,
   `csv`, `text`, `markdown`, `json` or `jsonl` and returns a unified diff or
   `identical`; both report failures with `isError: true` and
-  `structuredContent.field`.
+  `structuredContent.field`. CLI `isis-report diff` exposes the same comparison.
+- `isis-report migrate jrxml report.jrxml [-o payload.json] [--json]` safely
+  scans a JRXML report into a starter payload plus an inventory of manual
+  porting work (scriptlets, subreports, charts, crosstabs, barcodes, images,
+  parameters, queries, complex expressions and absolute layout). It rejects
+  `DOCTYPE`/`ENTITY` declarations before parsing and never evaluates Java
+  expressions; feed the starter payload to `validate_payload` / `validate`.
 
 ## Security rules
 
@@ -103,7 +144,15 @@ the same validation, quotas and sanitization; no network or PDF tool is exposed.
 
 ## Pitfalls
 
-- WeasyPrint rejects RTL documents and the PDF post-processing options.
+- WeasyPrint rejects RTL documents and the PDF post-processing options,
+  including Factur-X.
 - Encrypt before signing: `sign_pdf` seals the final bytes, and `verify_pdf`
   needs no password.
+- Factur-X requires PDF/A-3b and rejects encryption; the application supplies
+  the CII XML (not generated or schema-validated by this library).
 - Validate the PDF/A and PDF/UA output with veraPDF before claiming conformance.
+
+More copy-paste recipes live in the project cookbook: a
+[CI validation gate](https://thepaneb.github.io/isis-report-lib/how-to/cookbook/#ci-validation-gate)
+and a
+[Factur-X hybrid invoice](https://thepaneb.github.io/isis-report-lib/how-to/cookbook/#factur-x-hybrid-invoice).

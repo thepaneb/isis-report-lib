@@ -75,8 +75,11 @@ compare the rendered HTML/CSV/text/Markdown/JSON/JSONL outputs of two payloads
 for review or CI. All of them keep the `structuredContent.field` error contract
 and are available from Python as `validate_project_summary`,
 `validate_payload_summary`, `lint_template`, `inspect_pdf_structure`,
-`structure_text` and the `isis-report diff` CLI; see the
-[cookbook](cookbook.md) for client recipes.
+`structure_text` and the `isis-report diff` CLI; see the cookbook for a
+[CI validation gate](cookbook.md#ci-validation-gate) (CLI JSON plus MCP
+`validate_payload`) and a
+[Factur-X hybrid invoice](cookbook.md#factur-x-hybrid-invoice) with CII XML
+loaded by the application.
 
 ## Errors
 

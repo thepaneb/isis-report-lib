@@ -91,4 +91,7 @@ isis-report skill -o SKILL.md
 isis-report mcp          # stdio MCP server (also: isis-report-mcp)
 ```
 
-Veja [Skill de agente](agent-skill.md) para o que ela cobre.
+Veja [Skill de agente](agent-skill.md) para o que ela cobre, e as receitas do
+livro para um
+[gate de validação em CI](how-to/cookbook.md#ci-validation-gate) e uma
+[nota híbrida Factur-X](how-to/cookbook.md#factur-x-hybrid-invoice).

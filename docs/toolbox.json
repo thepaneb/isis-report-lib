@@ -11,7 +11,7 @@
       "id": "generate",
       "kind": "cli",
       "command": "isis-report generate payload.json -o report.pdf",
-      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF Factur-X flags: --factur-x, --factur-x-level."
+      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF Factur-X flags: --factur-x, --factur-x-level (recipe: how-to/cookbook.md#factur-x-hybrid-invoice)."
     },
     {
       "id": "render",
@@ -41,7 +41,7 @@
       "id": "validate",
       "kind": "cli",
       "command": "isis-report validate my-report",
-      "summary": "Validate payloads, templates and quotas (recursively; JSON/JSONL/TOON/CSV/Markdown input with --input-format/--delimiter; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors)."
+      "summary": "Validate payloads, templates and quotas (recursively; JSON/JSONL/TOON/CSV/Markdown input with --input-format/--delimiter; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors; CI gate recipe: how-to/cookbook.md#ci-validation-gate)."
     },
     {
       "id": "python-migration",
@@ -119,7 +119,7 @@
       "id": "mcp",
       "kind": "cli",
       "command": "isis-report mcp",
-      "summary": "Run the stdio Model Context Protocol server (tools, resources and prompts; render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, validate_payload, payload_schema, lint_template, inspect_pdf_structure, diff (alias diff_payloads), export_xlsx, write_parquet)."
+      "summary": "Run the stdio Model Context Protocol server (tools, resources and prompts; render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, validate_payload, payload_schema, lint_template, inspect_pdf_structure, diff (alias diff_payloads), export_xlsx, write_parquet; recipes: how-to/cookbook.md#ci-validation-gate and how-to/cookbook.md#factur-x-hybrid-invoice)."
     },
     {
       "id": "action",
