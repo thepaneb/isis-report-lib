@@ -41,6 +41,7 @@ Start with the [first report tutorial](tutorials/first-report.md).
 - [CLI recipes](how-to/cli-recipes.md) - common `isis-report` invocations.
 - [CI and Docker](how-to/ci-docker.md) - the GitHub Action and the Docker image.
 - [Troubleshooting](how-to/troubleshooting.md) - common errors and fixes.
+- [Migration hub](migration.md) - overview of every migration path, guide and helper.
 - [JasperReports migration](jasper-migration.md) - porting a Jasper report.
 - [Python report-library migration](python-migration.md) - moving from ReportLab, WeasyPrint or fpdf2, with the PDF comparison helper.
 - [Agent skill](agent-skill.md) - the bundled `SKILL.md` for coding agents.

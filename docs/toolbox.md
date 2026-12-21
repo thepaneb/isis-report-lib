@@ -48,8 +48,8 @@ python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration
 Scan a JRXML report into a starter payload plus an inventory of manual work
 (`--json` for `{payload, inventory}`), or compare a legacy PDF with the new
 output (pages, text similarity and optional pixel similarity/images). See the
-[JasperReports migration](jasper-migration.md) and [Python report-library
-migration](python-migration.md) guides.
+[Migration hub](migration.md) for all guides (JasperReports, Python
+report libraries, Styler/Great Tables and Rust).
 
 ## Sign
 

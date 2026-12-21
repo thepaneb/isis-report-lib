@@ -757,17 +757,20 @@ ideas below keep the Python contracts unchanged.
   payloads, with before/after examples, what does not map and a verification
   checklist; linked from `comparison.md`, the guide hub, toolbox, nav and
   generated `llms.txt`.
-- **Styler and Great Tables migration recipes** - extend the cookbook (EN/PT-BR)
-  with before/after recipes mapping pandas Styler and Great Tables chains to
-  payload options (`format_mask`/rounding/decimal, `cell_rules`/`$row_rules`,
-  `data_bar`, `color_scale`, `tooltip`/`tooltip_field`, footnotes,
-  `hide_if_missing`, `markdown`, aggregates and crosstabs) and state clearly
-  which CSS/HTML chains have no direct equivalent.
-- **Migration hub and comparison refresh** - add a single migration hub page
-  (EN/PT-BR) linking JasperReports, Python libraries, Styler/Great Tables and
-  the Rust Python-migration guide, refresh `docs/comparison.md` with the current
-  outputs/formats, native Excel charts, MCP/CLI surfaces, signing and PDF/A +
-  PDF/UA markers, and link the new tools from the how-to hub and toolbox.
+- **Styler and Great Tables migration recipes** - **done (2026-12-21)**: the
+  EN/PT-BR cookbook adds before/after `pandas` Styler and Great Tables snippets,
+  a mapping table to payload options (`format_mask`/rounding/decimal,
+  `cell_rules`/`$row_rules`, `data_bar`, `color_scale`,
+  `tooltip`/`tooltip_field`, footnotes, `hide_if_missing`, `markdown`,
+  spans/widths, aggregates and crosstabs) and lists CSS/HTML chains with no
+  direct equivalent.
+- **Migration hub and comparison refresh** - **done (2026-12-21)**: new
+  EN/PT-BR `migration.md` hub links JasperReports, Python libraries,
+  Styler/Great Tables and the Rust Python-migration guide with a shared
+  workflow; `comparison.md` lists current outputs/formats, inputs, 16 SVG chart
+  kinds plus native Excel charts, CLI/MCP/Action/Docker automation, signing
+  seal semantics and PDF/A + PDF/UA marker caveats; linked from the how-to hub,
+  toolbox, nav and generated `llms.txt`.
 
 **Migration tools**
 - **JRXML migration scanner** - **done (2026-12-21)**: `isis-report migrate
@@ -798,7 +801,7 @@ ideas below keep the Python contracts unchanged.
   stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
   the differential parity harness stay outside the Python package.
 
-**Suggested priority:** Styler/Great Tables recipes and the migration hub.
+**Suggested priority:** survey 12 items are complete; cut the 1.7.0 release.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

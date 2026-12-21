@@ -39,7 +39,7 @@ One payload, four document outputs (+ plain text for AI/RAG):
 
 **See real outputs:** <https://thepaneb.github.io/isis-report-lib/gallery/> ·
 **How it compares:** <https://thepaneb.github.io/isis-report-lib/comparison/> ·
-**Migration guides:** <https://thepaneb.github.io/isis-report-lib/python-migration/> and <https://thepaneb.github.io/isis-report-lib/jasper-migration/>
+**Migration hub:** <https://thepaneb.github.io/isis-report-lib/migration/> (JasperReports, ReportLab/WeasyPrint/fpdf2, Styler/Great Tables, Rust)
 **API reference:** <https://thepaneb.github.io/isis-report-lib/api/>
 
 **5-minute demo:** [demo/](https://github.com/thepaneb/isis-report-lib/tree/main/demo) — one payload, four outputs.
