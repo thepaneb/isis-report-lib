@@ -86,6 +86,9 @@ def _native_workbook(
     if meta.get("style"):
         # Location-based styling lives in the openpyxl writer.
         return None
+    if meta.get("footer"):
+        # Footer print text is handled by the openpyxl writer.
+        return None
     if (meta.get("theme_tokens") or {}).get("brand_color"):
         # A theme's header color has no slot in the Rust spec yet.
         return None

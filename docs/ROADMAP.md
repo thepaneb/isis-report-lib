@@ -1094,10 +1094,11 @@ PDF backends consume it; DOCX and XLSX exports ignore it.
   sections), keeping the existing document body unchanged and without adding
   PDF-only branding/page numbers. Reuses the resolved `meta["footer"]` lines so
   static text and formatted first-record fields behave the same as PDF.
-- **XLSX print footer parity** - emit the resolved footer text as an Excel
-  worksheet print footer (e.g. left/center section text; no PDF branding),
-  keeping workbook metadata and cell content unchanged. Apply it consistently to
-  data/summary sheets where print setup is already configured.
+- **XLSX print footer parity** - **done (2026-12-21)**: emit the resolved
+  footer text as an Excel worksheet print footer (centered, lines joined with
+  ` | `; no PDF branding), keeping workbook metadata and cell content
+  unchanged. Applied to data sheets where print setup is already configured;
+  when a footer is present the openpyxl writer is used (native core fallback).
 
 **Deliberately not proposed**
 - No PDF-only page counters/branding injected into DOCX/XLSX, no HTML print
@@ -1106,7 +1107,7 @@ PDF backends consume it; DOCX and XLSX exports ignore it.
 - No MCP PDF rendering, no argv passwords, no runtime dependency additions and
   no Rust-port-specific parity harness.
 
-**Suggested priority:** XLSX print footer parity.
+**Suggested priority:** survey 17 items are complete; cut the next release.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

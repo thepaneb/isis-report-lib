@@ -80,6 +80,30 @@ def _needs_random_access(tables: list[Table]) -> bool:
     return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
 
 
+def _footer_text(meta: dict[str, Any]) -> str | None:
+    footer = meta.get("footer")
+    if not isinstance(footer, dict):
+        return None
+    lines = footer.get("lines")
+    if not isinstance(lines, list):
+        text = footer.get("text")
+        lines = text.splitlines() if isinstance(text, str) and text else []
+    lines = [str(line).strip() for line in lines if str(line).strip()]
+    if not lines:
+        return None
+    return " | ".join(lines)
+
+
+def _apply_print_footer(ws: Any, meta: dict[str, Any]) -> None:
+    text = _footer_text(meta)
+    if not text:
+        return
+    # Excel header/footer sections use &L/&C/&R markers; escape literal ampersands.
+    safe = text.replace("&", "&&")
+    ws.oddFooter.center.text = safe
+    ws.evenFooter.center.text = safe
+
+
 def _apply_workbook_properties(wb: Any, meta: dict[str, Any]) -> None:
     """Populate workbook core properties from ``meta`` (empty values omitted)."""
     properties = _document_properties(meta)
@@ -236,6 +260,7 @@ def _write_only(
             ws.freeze_panes = f"A{header_row + 1}"
             if not use_table:
                 ws.auto_filter.ref = f"A{header_row}:{get_column_letter(len(table.columns))}{header_row}"
+            _apply_print_footer(ws, meta)
         if meta.get("title"):
             ws.append([_write_cell(ws, meta["title"], font=title_font)])
         if meta.get("sub_title"):
@@ -457,6 +482,7 @@ def _write_random_access(
             ws.freeze_panes = ws.cell(row=header_row + 1, column=1).coordinate
             if not use_table:
                 ws.auto_filter.ref = f"{first_col}{header_row}:{last_col}{header_row}"
+            _apply_print_footer(ws, meta)
         if not table.rows and table.note:
             row_idx += 1
             cell = ws.cell(row=row_idx, column=1, value=table.note)
