@@ -995,6 +995,73 @@ contracts, optional extras and fail-closed security boundaries unchanged.
 
 **Suggested priority:** survey 15 items are complete; cut the next release.
 
+### Evolution survey 16 (2026-12-21)
+
+Sixteenth survey after the four survey 15 items landed (CLI PDF and input
+options, MCP `export_docx`, DOCX options/async parity). The Rust port has since
+added PDF structure/inspection/pool test coverage and attached fields to the
+remaining error call sites without adding a new user-facing surface. The
+remaining gaps are document polish (Office metadata and DOCX styling), time-
+aware formatting, broader scaffolding inputs and custom-template access for
+agents; the ideas below keep the existing contracts and optional extras
+unchanged.
+
+**Documents and Office**
+
+- **Office document properties** - populate XLSX workbook properties and DOCX
+  core properties from `meta` (`title`, `sub_title` as subject, `company` as
+  creator/author, `source_note` as description/comments, `locale` as language
+  where supported; empty values omitted) without changing cell content or
+  existing output; `reproducible` still normalizes zip/document dates (set the
+  properties before the zip rewrite). Tests read the properties with openpyxl
+  and python-docx; README and EN/PT-BR text-export/CLI guides document them.
+- **DOCX styling and table layout** - apply `meta.style` (header/title/subtitle/
+  summary colors, bold and italic) and the `meta.theme` brand color to DOCX
+  headings, table header rows and summary rows; mark the first table row as a
+  repeating header (`tblHeader`), map field `width` (percentage or `ch`) to
+  Word column widths, and keep the default document readable. Tests inspect
+  runs, fills and column widths; EN/PT-BR guides document the mapping.
+
+**Formatting**
+
+- **Time and datetime masks** - add `time` and `datetime` built-in masks and
+  time-only literal patterns (`HH:mm`, `HH:mm:ss`) through Babel/CLDR
+  (`format_time`/`format_datetime`), preserving the current `date` behavior;
+  aware datetimes keep their tzinfo and an optional field `timezone` (stdlib
+  `zoneinfo`) normalizes them. Validate the new options with field-aware errors
+  and cover the locale matrix, schema and docs/tests.
+
+**Scaffolding and agents**
+
+- **`init --from` for JSON, JSONL, Markdown and XML** - extend `isis-report
+  init --from FILE` to raw JSON rows (list or row objects), JSONL, Markdown
+  tables and XML root children through the existing `from_json`/`from_jsonl`/
+  `from_markdown`/`from_xml` adapters, reusing the layout inference, sample rows
+  and README flow; full payload JSON is rejected with a hint to use the payload
+  directly, XML keeps DOCTYPE/entity rejection and the byte cap, `--sheet`
+  remains Excel-only and `--delimiter` CSV-only. README, loading-data/CLI
+  recipes, toolbox/llms, agent skill and tests are updated.
+- **MCP custom template rendering** - add optional `template_dir`,
+  `template_name`, `inline_css` and `interactive` arguments to MCP
+  `render_html`, wired to `render_html`; `template_dir` stays trusted local
+  configuration (like `lint_template`/`validate_payload`), never payload, and
+  invalid argument types report field-aware errors. The `render_report` prompt,
+  agent skill, MCP/toolbox/llms docs and tests cover custom templates.
+
+**Deliberately not proposed**
+- No new runtime dependencies: Babel and stdlib `zoneinfo` cover time/datetime
+  formatting (system tzdata is expected); openpyxl/python-docx remain optional
+  extras.
+- No native Word charts/OOXML drawing injection, no DOCX page-break parity
+  beyond the planned layout work, and no PDF rendering or new transport in MCP.
+- No PAdES, bundled CII XML schema/Schematron validator, arbitrary HTML/CSS
+  importer, HTML streaming, argv passwords or Rust-specific WASM/PyO3/
+  differential parity harness (unchanged non-goals).
+
+**Suggested priority:** time/datetime masks, Office document properties, DOCX
+styling and table layout, `init --from` new inputs, MCP custom template
+rendering.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
