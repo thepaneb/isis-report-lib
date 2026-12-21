@@ -927,6 +927,76 @@ contracts and optional extras unchanged.
 
 **Suggested priority:** survey 14 items are complete; cut the 1.7.0 release.
 
+### Evolution survey 15 (2026-12-21)
+
+Fifteenth survey after `1.7.0` shipped the survey 6-14 work. The Rust port has
+since closed its remaining Python parity gaps (`Report` Markdown/JSON/JSONL
+exports, formatting helpers, input options, PDF backend selection and
+WeasyPrint validation, expanded benchmarks and coverage) without adding a new
+surface Python lacks. Python's remaining gaps are exposing existing library
+capabilities through the CLI and MCP, making DOCX export as reproducible as
+PDF/XLSX and widening CLI inputs beyond text. The ideas below keep the Python
+contracts, optional extras and fail-closed security boundaries unchanged.
+
+**CLI options**
+
+- **CLI PDF compliance, encryption and reproducibility flags** - `isis-report
+  generate` accepts `--pdf-a LEVEL` (1a/1b/2a/2b/2u/3a/3b/3u/4/4e/4f),
+  `--pdf-ua`, `--pdf-ua-2`, `--author`, `--subject`, `--keywords` and
+  repeatable `--attach PATH` wired to the existing `pdf_options` metadata and
+  attachment validation (file name from the path, MIME type inferred, existing
+  attachment caps); `--user-password-env VAR`, `--owner-password-env VAR` and
+  `--permissions LIST` (`all`/`none` or comma-separated `print`,
+  `print_high_quality`, `modify`, `copy`, `annotate`, `fill_forms`,
+  `extract_text`, `assemble`) wired to the existing AES-256 encryption option;
+  and `--reproducible` forwarding the flag to PDF, XLSX and DOCX options.
+  PDF-only flags fail early with exit 2 for non-PDF output, conflicts such as
+  `--pdf-ua` with `--pdf-ua-2` or encryption with PDF/A re-use the library's
+  `PdfOptionError`, passwords are read only from environment variables (never
+  argv, logs or errors; missing or empty variables exit 2) and all options are
+  forwarded in batch generation. Completions/man, toolbox/llms, CLI recipes,
+  the agent skill, threat model and tests are updated.
+- **CLI Excel, Parquet and XML inputs** - `generate`, `render`, `serve`, `diff`
+  and `validate` accept `.xlsx`/`.xlsm` (via `from_excel`, with `--sheet`),
+  `.parquet` (via `from_parquet`) and `.xml` (via `from_xml`, keeping its
+  DOCTYPE/entity rejection and byte cap), plus the matching `--input-format`
+  choices and batch/directory discovery; optional `[xlsx]`/`[arrow]` extras
+  remain optional and a missing extra exits 2 with the install hint. README,
+  loading-data/CLI recipes, toolbox/llms, agent skill and tests are updated.
+
+**Documents and agents**
+
+- **MCP `export_docx` and prompt parity** - expose `generate_docx` as the MCP
+  `export_docx` tool returning JSON `{mime_type, size, base64}` with
+  `application/vnd.openxmlformats-officedocument.wordprocessingml.document`,
+  reusing `_binary_tool_result`, quotas and field-aware errors; a missing
+  `[docx]` extra returns `isError: true` with the install hint. The
+  `render_report` prompt format list, agent skill, MCP/toolbox/llms docs and
+  tests include DOCX.
+- **DOCX options and async parity** - `generate_docx`, `generate_docx_from_toon`
+  and `Report.export_docx` accept `docx_options={"reproducible": True}`, which
+  rewrites the zip with the fixed timestamp (`1980-01-01`) and fixed document
+  dates like `_make_reproducible` so repeated exports are byte-stable; the API
+  gains async `agenerate_docx`/`agenerate_docx_from_toon` wrappers via `_run`,
+  and the CLI `--reproducible` flag accepts DOCX output. Existing default DOCX
+  output stays compatible; README, text-exports/CLI recipes, API snapshots and
+  tests are updated.
+
+**Deliberately not proposed**
+- No password on argv and no secret logging in CLI encryption; no new
+  encryption algorithm or option (`encrypt_metadata` remains as-is), no PAdES.
+- No new required dependencies for CLI inputs: Parquet/Excel reuse the optional
+  `[arrow]`/`[xlsx]` extras and XML uses the standard library parser with the
+  existing DOCTYPE/entity rejection.
+- No MCP PDF rendering or network access; no new MCP transport; no bundled CII
+  XML schema/Schematron validator, arbitrary HTML/CSS importer or HTML
+  streaming (unchanged non-goals).
+- No Rust-specific WASM/PyO3 bindings or differential parity harness; DOCX
+  remains Python-only and Rust-specific micro-optimizations are not ported.
+
+**Suggested priority:** CLI PDF compliance/encryption/reproducibility flags,
+CLI Excel/Parquet/XML inputs, MCP `export_docx`, DOCX options and async parity.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
