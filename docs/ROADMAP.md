@@ -717,6 +717,87 @@ validation surfaces. The ideas below keep the Python contracts unchanged.
 **Suggested priority:** histogram charts, MCP `validate_payload`, native XLSX
 chart axis titles/colors, MCP diff alias and agent docs.
 
+### Evolution survey 12 (2026-12-21)
+
+Twelfth survey after survey 11 landed histogram charts, the payload validation
+summary and native chart axis titles/colors. The Rust port then added XLSX chart
+sizing/style/legend controls and three themes with partial merging; the Python
+docs still have one migration guide (JasperReports) and no migration scanner or
+comparison helper for legacy PDFs. The remaining survey 11 item (MCP
+`diff_payloads` alias and inspection-tool docs) stays open and should land
+alongside this survey. The ideas below keep the Python contracts unchanged.
+
+**Rust parity**
+- **Native XLSX chart size, style and legend** - carry chart spec `width`,
+  `height`, `style` (1-48) and `legend: false` into `Table.chart`, validate
+  them with field-aware errors (`width`/`height` positive integers, `style` an
+  integer 1-48, `legend` a boolean) and apply them to native openpyxl charts
+  (`legend: false` hides the legend on every native kind, `style` sets the
+  Excel chart style, width/height map to openpyxl chart dimensions without
+  changing SVG sizing). Document the mapping in the EN/PT-BR composed-documents
+  guides and tests.
+- **Theme parity: ocean, slate and midnight with partial merging** - add the
+  three built-in themes with the Rust tokens (`ocean` `#0b5c8a`, `slate`
+  `#3f4a5c`, `midnight` `#1f2a44` and their strip/contrast colors), and merge
+  token objects over the `default` tokens so a partial `meta.theme` object
+  keeps the unspecified defaults (fixing empty CSS variables); update `THEMES`,
+  `payload_schema`, tests, theme gallery/docs and the public snapshot.
+- **MCP `diff_payloads` alias and inspection docs** - land the remaining
+  survey 11 item: expose `diff_payloads` as an alias of `diff` in `TOOLS` and
+  the handler (one shared implementation), and cross-link `lint_template`,
+  `inspect_pdf_structure`, `validate_payload` and `diff` in `SKILL.md`, the MCP
+  guide and toolbox/llms output.
+
+**Migration guides**
+- **Python report-library migration guide** - add EN/PT-BR guides for teams
+  moving from ReportLab, WeasyPrint and fpdf2: concept maps (flowables/canvas/
+  HTML, tables, styles, images, page headers/footers, fonts, charts), small
+  before/after examples, what does not map, and a verification checklist;
+  link them from `comparison.md`, the guide hub, toolbox and `llms.txt`.
+- **Styler and Great Tables migration recipes** - extend the cookbook (EN/PT-BR)
+  with before/after recipes mapping pandas Styler and Great Tables chains to
+  payload options (`format_mask`/rounding/decimal, `cell_rules`/`$row_rules`,
+  `data_bar`, `color_scale`, `tooltip`/`tooltip_field`, footnotes,
+  `hide_if_missing`, `markdown`, aggregates and crosstabs) and state clearly
+  which CSS/HTML chains have no direct equivalent.
+- **Migration hub and comparison refresh** - add a single migration hub page
+  (EN/PT-BR) linking JasperReports, Python libraries, Styler/Great Tables and
+  the Rust Python-migration guide, refresh `docs/comparison.md` with the current
+  outputs/formats, native Excel charts, MCP/CLI surfaces, signing and PDF/A +
+  PDF/UA markers, and link the new tools from the how-to hub and toolbox.
+
+**Migration tools**
+- **JRXML migration scanner** - add `isis-report migrate jrxml <input.jrxml>
+  [--json] [-o payload.json]` (or a documented script if a CLI surface is not
+  warranted) that safely parses JRXML (rejecting DOCTYPE/entity declarations
+  before parsing, no Java expression evaluation), emits a starter payload from
+  `<field>`/`<group>`/`<variable>`/pattern hints, and returns an inventory of
+  constructs needing manual work (scriptlets, subreports, expressions,
+  barcodes, crosstabs/charts, absolute layout); cover fixtures, malicious XML,
+  field-aware errors and the Jasper migration guide/toolbox.
+- **PDF migration comparison helper** - add
+  `scripts/compare_migration_pdfs.py old.pdf new.pdf [--out DIR]` that compares
+  any legacy tool's PDF with the new isis-report PDF: page counts, text
+  similarity (pypdf), optional pixel similarity and side-by-side/diff images
+  (PyMuPDF + Pillow, tooling-only extras), and a Markdown report for migration
+  acceptance; document it in the migration guides and keep it out of the CI
+  gate.
+
+**Deliberately not proposed**
+- No automatic translation of arbitrary Python drawing code, Java
+  expressions/scriptlets or JRXML subreports; the scanner emits a starter
+  payload plus an inventory, not a custom renderer.
+- No runtime dependency on ReportLab, WeasyPrint or fpdf2 for migration checks;
+  the PDF comparison helper uses optional tooling extras only.
+- PAdES remains a non-goal; HTML streaming stays deferred; native Excel charts
+  stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
+  the differential parity harness stay outside the Python package.
+
+**Suggested priority:** finish the survey 11 `diff_payloads` alias/docs, theme
+parity, native chart size/style/legend, Python report-library guide + PDF
+comparison helper, JRXML scanner, then Styler/Great Tables recipes and the
+migration hub.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
