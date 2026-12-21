@@ -19,7 +19,7 @@ see the [README](https://github.com/thepaneb/isis-report-lib#readme) and the
 | --- | --- | --- | --- | --- |
 | Document / page | `SimpleDocTemplate`/`BaseDocTemplate`, `PageTemplate` | `HTML(...).write_pdf()` and `@page` | `FPDF()` + `add_page()` | payload `meta` (`page`, `title`, ...) plus `sections` or `layout` |
 | Data table | `Table(data, colWidths=...)` + `TableStyle` | HTML `<table>` + CSS | `FPDF.table(data)` | `table` section or hierarchical `layout` + `data`; crosstabs via `crosstab` |
-| Cell format / locale | `ParagraphStyle`, Python string formatting | Jinja/Python strings + CSS | `set_font`, `cell(..., align=...)`, Python formatting | field `format_mask` (`int`/`float`/`currency`/`date`/`percent`/`bool`/literal pattern) and `meta.locale` (Babel/CLDR) |
+| Cell format / locale | `ParagraphStyle`, Python string formatting | Jinja/Python strings + CSS | `set_font`, `cell(..., align=...)`, Python formatting | field `format_mask` (`int`/`float`/`currency`/`date`/`time`/`datetime`/`percent`/`bool`/literal pattern), field `timezone` and `meta.locale` (Babel/CLDR) |
 | Totals / aggregates | manual `sum()` rows | manual in template | manual loop | field `aggregate` (`sum`/`count`/`avg`/`min`/`max`/`median`/`distinct`, `decimal: true`), `running_balance` |
 | Conditional styling | `TableStyle` commands | CSS classes/rules | manual cell styling | `cell_rules`, `$row_rules`, `color_scale`, `data_bar`, `meta.style` |
 | Headers / footers | `onPage`/`onFirstPage` handlers | `@page` margin boxes and running elements | override `header()`/`footer()` | `meta.page` margins, `meta.title`/`sub_title`, custom Jinja [templates](how-to/custom-templates.md) |

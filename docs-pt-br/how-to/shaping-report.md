@@ -45,6 +45,6 @@ O comportamento é declarativo, não posicional — o documento se adapta aos da
 - Campo `spanner: "Grupo"` coloca colunas consecutivas sob um rótulo de cabeçalho compartilhado (cabeçalho multi-nível) em HTML/PDF e XLSX.
 - Campo `width: "12ch"` (ou um número percentual) define a largura da coluna: HTML usa `colgroup`, XLSX mapeia `ch` exatamente e escala `%`.
 - Campos de header/footer de grupo são renderizados por nome (uma chave ausente não descarta outro campo); `hide_if_missing: true` omite o campo quando o registro não tem essa chave.
-- `format_mask` também aceita padrões literais do Babel (`#,##0.00`, `MM/yy`) e `rounding` sobrescreve o arredondamento Decimal (`half_even` por padrão, `half_up`, ...). `decimal: true` faz `sum`/`avg` e `running_balance` acumularem com `Decimal`.
+- `format_mask` também aceita padrões literais do Babel (`#,##0.00`, `MM/yy`, só hora `HH:mm`/`HH:mm:ss` ou data/hora combinados) e `rounding` sobrescreve o arredondamento Decimal (`half_even` por padrão, `half_up`, ...). As máscaras embutidas `time` e `datetime` formatam objetos `time`/`datetime` com Babel/CLDR; o campo `timezone` (nome IANA via `zoneinfo` da stdlib) converte valores datetime (datetimes com fuso mantêm o offset a menos que sobrescrito; datetimes ingênuos são tratados como UTC ao converter). `decimal: true` faz `sum`/`avg` e `running_balance` acumularem com `Decimal`.
 
 Veja a tabela de parâmetros do README para a lista exaustiva.

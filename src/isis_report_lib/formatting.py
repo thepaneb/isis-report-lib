@@ -14,6 +14,8 @@ from typing import Any
 
 from babel.core import Locale, UnknownLocaleError
 from babel.dates import format_date as _format_date
+from babel.dates import format_datetime as _format_datetime
+from babel.dates import format_time as _format_time
 from babel.numbers import (
     NumberFormatError,
     format_currency,
@@ -30,7 +32,7 @@ DEFAULT_LOCALE = "pt-BR"
 _INT_PATTERN = "#,##0"
 _FLOAT_PATTERN = "#,##0.00"
 _PERCENT_PATTERN = "#,##0.00%"
-_NAMED_MASKS = {"str", "int", "float", "percent", "currency", "bool", "date", "sparkline"}
+_NAMED_MASKS = {"str", "int", "float", "percent", "currency", "bool", "date", "time", "datetime", "sparkline"}
 _ROUNDINGS = {
     "half_even": decimal.ROUND_HALF_EVEN,
     "half_up": decimal.ROUND_HALF_UP,
@@ -312,9 +314,84 @@ def _is_number_pattern(mask: str) -> bool:
     return any(char in mask for char in "#0") and set(mask) <= _NUMBER_PATTERN_CHARS
 
 
+def _temporal_pattern_kind(mask: str) -> str | None:
+    """Classify a literal date/time pattern as ``date``, ``time`` or ``datetime``."""
+    if not mask or set(mask) - _DATE_PATTERN_CHARS:
+        return None
+    has_date = any(char in "yMd" for char in mask)
+    has_time = any(char in "HhmsS" for char in mask)
+    if has_date and has_time:
+        return "datetime"
+    if has_date:
+        return "date"
+    if has_time:
+        return "time"
+    return None
+
+
 def _is_date_pattern(mask: str) -> bool:
     """True for a literal SimpleDateFormat-style date pattern (MM/yy)."""
-    return any(char in mask for char in "yMd") and set(mask) <= _DATE_PATTERN_CHARS
+    return _temporal_pattern_kind(mask) in ("date", "datetime")
+
+
+@lru_cache(maxsize=32)
+def _zoneinfo(name: str) -> datetime.tzinfo:
+    from zoneinfo import ZoneInfo
+
+    return ZoneInfo(name)
+
+
+def _field_timezone(field: Any) -> datetime.tzinfo | None:
+    if not isinstance(field, dict) or field.get("timezone") is None:
+        return None
+    raw = field["timezone"]
+    name = field.get("name") if isinstance(field.get("name"), str) else None
+    location = f"layout.{name}.timezone" if name else "timezone"
+    if not isinstance(raw, str) or not raw.strip():
+        raise FormattingError("Invalid timezone (must be a non-empty IANA name)", field=location)
+    value = raw.strip()
+    try:
+        return _zoneinfo(value)
+    except Exception:  # noqa: BLE001 - ZoneInfoNotFoundError/ValueError and missing tzdata
+        raise FormattingError(f"Unknown timezone: {value!r}", field=location) from None
+
+
+def _with_timezone(value: Any, timezone: datetime.tzinfo | None) -> Any:
+    if timezone is None or not isinstance(value, datetime.datetime):
+        return value
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=datetime.UTC)
+    return value.astimezone(timezone)
+
+
+def _format_temporal(
+    value: Any,
+    kind: str,
+    loc: Locale,
+    timezone: datetime.tzinfo | None,
+    pattern: str | None = None,
+) -> str:
+    if kind == "datetime":
+        if not isinstance(value, datetime.datetime):
+            return str(value)
+        value = _with_timezone(value, timezone)
+        if pattern is None:
+            return _format_datetime(value, locale=loc)
+        return _format_datetime(value, format=pattern, locale=loc)
+    if kind == "time":
+        if not isinstance(value, (datetime.datetime, datetime.time)):
+            return str(value)
+        if isinstance(value, datetime.datetime):
+            value = _with_timezone(value, timezone)
+        if pattern is None:
+            return _format_time(value, locale=loc)
+        return _format_time(value, format=pattern, locale=loc)
+    if not isinstance(value, (datetime.date, datetime.datetime)):
+        return str(value)
+    value = _with_timezone(value, timezone)
+    if pattern is None:
+        return _format_date(value, locale=loc)
+    return _format_date(value, format=pattern, locale=loc)
 
 
 @lru_cache(maxsize=32)
@@ -475,21 +552,21 @@ def _format_plain(
             f"Unknown rounding mode: {rounding!r} (expected one of {sorted(_ROUNDINGS)})",
             field=f"layout.{name}.rounding" if name else "rounding",
         )
+    timezone = _field_timezone(field)
     if format_mask not in _NAMED_MASKS:
         _load_mask_plugins()
         custom = _CUSTOM_MASKS.get(format_mask)
         if custom is not None:
             return str(custom(value, field if isinstance(field, dict) else None))
+        kind = _temporal_pattern_kind(format_mask)
+        if kind is not None:
+            return _format_temporal(value, kind, loc, timezone, pattern=format_mask)
         if _is_number_pattern(format_mask):
             try:
                 with _rounding_context(rounding):
                     return format_decimal(value, format=format_mask, locale=loc)
             except (ValueError, TypeError, NumberFormatError, ArithmeticError):
                 return str(value)
-        if _is_date_pattern(format_mask):
-            if isinstance(value, (datetime.date, datetime.datetime)):
-                return _format_date(value, format=format_mask, locale=loc)
-            return str(value)
     if format_mask == "int":
         try:
             integer = int(value)
@@ -532,10 +609,8 @@ def _format_plain(
         if isinstance(value, str):
             return yes if value.strip().lower() in {"true", "yes", "y", "1", "sim", "ja", "oui", "sí", "si"} else no
         return yes if value else no
-    if format_mask == "date":
-        if isinstance(value, (datetime.date, datetime.datetime)):
-            return _format_date(value, locale=loc)
-        return str(value)
+    if format_mask in ("date", "time", "datetime"):
+        return _format_temporal(value, format_mask, loc, timezone)
     return str(value)
 
 
@@ -571,11 +646,14 @@ def format_value(
 ) -> str:
     """Format a value according to the mask and locale.
 
-    Masks: ``str`` · ``int`` · ``float`` · ``percent`` (fraction, e.g. ``0.09`` → ``9%``) ·
-    ``currency`` · ``bool`` (``Yes``/``No``) · ``date`` (``date``/``datetime`` objects are
-    localized; strings pass through) · ``sparkline`` (list of numbers → inline
-    SVG nanoplot; ``spark_kind`` ``line``|``bar`` and ``spark_color`` field options).
-    ``None`` → ``""``.
+    Masks: ``str`` - ``int`` - ``float`` - ``percent`` (fraction, e.g. ``0.09`` -> ``9%``) -
+    ``currency`` - ``bool`` (``Yes``/``No``) - ``date`` - ``time`` - ``datetime``
+    (date/time/datetime objects are localized; strings and incompatible values
+    pass through) - ``sparkline`` (list of numbers -> inline SVG nanoplot;
+    ``spark_kind`` ``line``|``bar`` and ``spark_color`` field options).
+    Field ``timezone`` (IANA name, stdlib ``zoneinfo``) converts datetime values
+    for temporal masks and temporal literal patterns (naive datetimes are treated
+    as UTC when converting). ``None`` -> ``""``.
 
     ``field`` (the layout field definition) applies ``substitutions`` first,
     then ``missing_text`` for ``None`` - see :func:`field_text`. With

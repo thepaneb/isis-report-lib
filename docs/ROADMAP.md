@@ -1024,12 +1024,16 @@ unchanged.
 
 **Formatting**
 
-- **Time and datetime masks** - add `time` and `datetime` built-in masks and
-  time-only literal patterns (`HH:mm`, `HH:mm:ss`) through Babel/CLDR
-  (`format_time`/`format_datetime`), preserving the current `date` behavior;
-  aware datetimes keep their tzinfo and an optional field `timezone` (stdlib
-  `zoneinfo`) normalizes them. Validate the new options with field-aware errors
-  and cover the locale matrix, schema and docs/tests.
+- **Time and datetime masks** - **done (2026-12-21)**: `time` and `datetime`
+  join the built-in Babel/CLDR masks, time-only literal patterns (`HH:mm`,
+  `HH:mm:ss`) and combined date/time patterns route through
+  `format_time`/`format_datetime`, and field `timezone` (IANA name via stdlib
+  `zoneinfo`) converts datetime values (aware datetimes keep their offset unless
+  overridden; naive datetimes are treated as UTC when converting) while the
+  existing `date` behavior is preserved. Invalid/unavailable timezones fail
+  closed with field-aware `LayoutError`/`FormattingError` paths; the locale
+  matrix, payload schema example, README/EN/PT-BR guides, skill and tests are
+  updated.
 
 **Scaffolding and agents**
 
@@ -1058,9 +1062,8 @@ unchanged.
   importer, HTML streaming, argv passwords or Rust-specific WASM/PyO3/
   differential parity harness (unchanged non-goals).
 
-**Suggested priority:** time/datetime masks, Office document properties, DOCX
-styling and table layout, `init --from` new inputs, MCP custom template
-rendering.
+**Suggested priority:** Office document properties, DOCX styling and table
+layout, `init --from` new inputs, MCP custom template rendering.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

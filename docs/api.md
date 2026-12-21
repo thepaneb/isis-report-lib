@@ -623,11 +623,14 @@ def format_value(value: Any, format_mask: str, locale: str = 'pt-BR', currency: 
 
 Format a value according to the mask and locale.
 
-Masks: `str` · `int` · `float` · `percent` (fraction, e.g. `0.09` → `9%`) ·
-`currency` · `bool` (`Yes`/`No`) · `date` (`date`/`datetime` objects are
-localized; strings pass through) · `sparkline` (list of numbers → inline
-SVG nanoplot; `spark_kind` `line`|`bar` and `spark_color` field options).
-`None` → `""`.
+Masks: `str` - `int` - `float` - `percent` (fraction, e.g. `0.09` -> `9%`) -
+`currency` - `bool` (`Yes`/`No`) - `date` - `time` - `datetime`
+(date/time/datetime objects are localized; strings and incompatible values
+pass through) - `sparkline` (list of numbers -> inline SVG nanoplot;
+`spark_kind` `line`|`bar` and `spark_color` field options).
+Field `timezone` (IANA name, stdlib `zoneinfo`) converts datetime values
+for temporal masks and temporal literal patterns (naive datetimes are treated
+as UTC when converting). `None` -> `""`.
 
 `field` (the layout field definition) applies `substitutions` first,
 then `missing_text` for `None` - see `field_text`. With

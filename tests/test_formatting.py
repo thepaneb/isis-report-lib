@@ -135,6 +135,87 @@ def test_date_string_passes_through():
     assert format_value("01/12/2024", "date", locale="en-US") == "01/12/2024"
 
 
+def test_time_and_datetime_masks():
+    import datetime
+
+    dt = datetime.datetime(2024, 12, 1, 15, 4, 5)
+    assert format_value(dt, "time", locale="pt-BR") == "15:04:05"
+    assert format_value(dt, "time", locale="en-US") == "3:04:05\u202fPM"
+    assert format_value(dt, "datetime", locale="pt-BR") == "1 de dez. de 2024 15:04:05"
+    assert format_value(dt, "datetime", locale="en-US") == "Dec 1, 2024, 3:04:05\u202fPM"
+    assert format_value(datetime.time(9, 5, 6), "time", locale="pt-BR") == "09:05:06"
+    assert format_value(datetime.date(2024, 12, 1), "time") == "2024-12-01"
+    assert format_value(datetime.date(2024, 12, 1), "datetime") == "2024-12-01"
+    assert format_value("x", "time") == "x"
+    assert format_value("x", "datetime") == "x"
+    assert format_value(dt, "HH:mm", locale="pt-BR") == "15:04"
+    assert format_value(dt, "HH:mm:ss", locale="en-US") == "15:04:05"
+    assert format_value(dt.time(), "HH:mm", locale="pt-BR") == "15:04"
+    assert format_value(dt, "MM/dd HH:mm", locale="en-US") == "12/01 15:04"
+    assert format_value(datetime.date(2024, 12, 1), "HH:mm") == "2024-12-01"
+
+
+def test_timezone_field_option():
+    import datetime
+
+    from isis_report_lib.errors import FormattingError
+
+    aware = datetime.datetime(2024, 6, 1, 12, 0, 0, tzinfo=datetime.UTC)
+    naive = datetime.datetime(2024, 6, 1, 12, 0, 0)
+    field = {"name": "when", "timezone": "America/Sao_Paulo"}
+    assert format_value(aware, "datetime", locale="en-US", field=field) == "Jun 1, 2024, 9:00:00\u202fAM"
+    assert format_value(aware, "time", locale="en-US", field=field) == "9:00:00\u202fAM"
+    assert format_value(aware, "date", locale="en-US", field=field) == "Jun 1, 2024"
+    assert format_value(aware, "HH:mm", locale="en-US", field=field) == "09:00"
+    assert format_value(naive, "time", locale="en-US", field=field) == "9:00:00\u202fAM"
+    assert format_value(aware, "time", locale="en-US") == "12:00:00\u202fPM"
+    assert format_value(datetime.time(12, 0), "time", locale="en-US", field=field) == "12:00:00\u202fPM"
+    for value, location in [
+        ("Bad/Zone", "layout.when.timezone"),
+        ("", "layout.when.timezone"),
+        (123, "layout.when.timezone"),
+    ]:
+        with pytest.raises(FormattingError) as excinfo:
+            format_value(naive, "datetime", field={"name": "when", "timezone": value})
+        assert excinfo.value.field == location
+    with pytest.raises(FormattingError) as excinfo:
+        format_value(naive, "datetime", field={"timezone": "Bad/Zone"})
+    assert excinfo.value.field == "timezone"
+
+
+@pytest.mark.parametrize(
+    ("locale", "time", "datetime_text"),
+    [
+        ("pt-BR", "15:04:05", "1 de dez. de 2024 15:04:05"),
+        ("en-US", "3:04:05\u202fPM", "Dec 1, 2024, 3:04:05\u202fPM"),
+        ("en-IN", "3:04:05\u202fpm", "1 Dec 2024, 3:04:05\u202fpm"),
+        ("de-DE", "15:04:05", "01.12.2024, 15:04:05"),
+        ("fr-FR", "15:04:05", "1 d\u00e9c. 2024, 15:04:05"),
+        ("ja-JP", "15:04:05", "2024/12/01 15:04:05"),
+        ("ar-SA", "3:04:05 \u0645", "01\u200f/12\u200f/2024\u060c 3:04:05 \u0645"),
+        ("it-IT", "15:04:05", "1 dic 2024, 15:04:05"),
+        ("nl-NL", "15:04:05", "1 dec 2024, 15:04:05"),
+        ("pl-PL", "15:04:05", "1 gru 2024, 15:04:05"),
+        ("tr-TR", "15:04:05", "1 Ara 2024 15:04:05"),
+        ("ko-KR", "PM 3:04:05", "2024. 12. 1. PM 3:04:05"),
+        ("zh-TW", "\u4e0b\u53483:04:05", "2024\u5e7412\u67081\u65e5 \u4e0b\u53483:04:05"),
+        ("fr-CA", "15 h 04 min 05 s", "1 d\u00e9c. 2024, 15 h 04 min 05 s"),
+        ("es-MX", "3:04:05\u202fp.m.", "1 dic 2024, 3:04:05\u202fp.m."),
+        ("de-AT", "15:04:05", "01.12.2024, 15:04:05"),
+        ("sv-SE", "15:04:05", "1 dec. 2024 15:04:05"),
+        ("uk-UA", "15:04:05", "1 \u0433\u0440\u0443\u0434. 2024\u202f\u0440., 15:04:05"),
+        ("th-TH", "15:04:05", "1 \u0e18.\u0e04. 2024 15:04:05"),
+        ("fa-IR", "15:04:05", "1 \u062f\u0633\u0627\u0645\u0628\u0631 2024\u060c\u200f 15:04:05"),
+    ],
+)
+def test_time_datetime_locale_matrix(locale, time, datetime_text):
+    import datetime
+
+    dt = datetime.datetime(2024, 12, 1, 15, 4, 5)
+    assert format_value(dt, "time", locale=locale) == time
+    assert format_value(dt, "datetime", locale=locale) == datetime_text
+
+
 def test_bool():
     assert format_value(True, "bool") == "Sim"
     assert format_value(0, "bool") == "Não"

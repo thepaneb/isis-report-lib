@@ -487,7 +487,7 @@ Set `meta.accent_color` to rebrand the report header without a custom template:
 payload = {"meta": {"title": "Sales Order", "accent_color": "#1B7A3D"}, ...}
 ```
 
-It overrides the `--brand-color` CSS variable. Built-in brand kits: `meta.theme` = `default`, `mono`, `forest`, `sunset`, `ocean`, `slate` or `midnight` (or a `{brand_color, strips, header_contrast, font}` object, merged over `default` tokens); the docs site has a visual theme gallery. More masks: `str` · `int` · `float` (pt-BR) · `date` · `percent` · `currency` (R$) · `bool`.
+It overrides the `--brand-color` CSS variable. Built-in brand kits: `meta.theme` = `default`, `mono`, `forest`, `sunset`, `ocean`, `slate` or `midnight` (or a `{brand_color, strips, header_contrast, font}` object, merged over `default` tokens); the docs site has a visual theme gallery. More masks: `str` · `int` · `float` (pt-BR) · `date` · `time` · `datetime` · `percent` · `currency` (R$) · `bool`.
 
 ## Logo, watermark and image sections
 
@@ -518,7 +518,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 
-Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized for `date`/`datetime` objects) · `percent` · `currency` · `bool` (localized `Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`). Any other mask is a literal Babel pattern: `#,##0.00` (number) or `MM/yy` (date); field `rounding: half_even|half_up|half_down|up|down|ceiling|floor` overrides the Decimal rounding.
+Masks (locale-aware via Babel/CLDR): `str` · `int` · `float` · `date` (localized dates) · `time`/`datetime` (localized time/datetime objects) · `percent` · `currency` · `bool` (localized `Yes`/`No`) · `sparkline` (list of numbers → inline SVG nanoplot in HTML/PDF, `▁▂▃▄▅▆▇█` block art in CSV/XLSX; field options `spark_kind: line|bar`, `spark_color`). Any other mask is a literal Babel pattern: `#,##0.00` (number), `MM/yy` (date), `HH:mm`/`HH:mm:ss` (time) or a combined date/time pattern; field `rounding: half_even|half_up|half_down|up|down|ceiling|floor` overrides the Decimal rounding and field `timezone` (IANA name via stdlib `zoneinfo`) converts datetime values for temporal masks/patterns (naive datetimes are treated as UTC when converting).
 
 Payloads are validated against the schema (`payload_schema()`) at every entry point: unknown top-level/`meta` keys and mistyped values fail closed with `ValueError`. The schema carries `examples` for editor completion (the tabular and composed payloads plus per-field values).
 
@@ -577,6 +577,7 @@ payload = {
 | `tooltip` / `tooltip_field` | field def | adds a `title` attribute to the HTML cells (static text or the value of another field) |
 | `image` | field def | `true` renders the value (a data-URI image validated by the media gate) as an `<img>` in HTML/PDF; CSV/XLSX keep the column label |
 | `rounding` | field def | Decimal rounding for numeric masks: `half_even` (default), `half_up`, `half_down`, `up`, `down`, `ceiling`, `floor` |
+| `timezone` | field def | IANA timezone name (stdlib `zoneinfo`) for `date`/`time`/`datetime` masks and temporal literal patterns: aware datetimes convert, naive datetimes are treated as UTC when converting, `time` values format unchanged; invalid/unavailable names fail closed with `layout.<field>.timezone` |
 | `decimal` | field def | `true` accumulates `sum`/`avg` and `running_balance` with `Decimal` instead of floats |
 | `empty_text` | flat detail list / `table` section / `meta` | message rendered instead of an empty table (`meta.empty_text` covers the whole report); exported as a note row/line in XLSX/CSV |
 | `footnote` | field def | `"text"` or `{"mark", "text"}` → superscript mark on the column label, notes listed per report/section (auto marks `*†‡§‖¶` then numbers); XLSX `Notes` sheet, CSV `# [mark]` lines |

@@ -23,7 +23,7 @@ um pacote instalado sempre carrega a versão correspondente ao código.
 
 - Quickstart e a fachada `Report`.
 - `meta` / `layout` / `sections` / `data`.
-- Máscaras, agregados e parâmetros de relatório.
+- Máscaras (incluindo `time`/`datetime` e `timezone` no campo), agregados e parâmetros de relatório.
 - Templates e as macros de `components.jinja` (`cover`, `kpi_grid`,
   `signature_block`, `disclaimer`).
 - Opções de PDF (PDF/A, PDF/UA, anexos, criptografia, metadados,

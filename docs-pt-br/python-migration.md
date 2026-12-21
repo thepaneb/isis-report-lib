@@ -19,7 +19,7 @@ de opções veja o [README](https://github.com/thepaneb/isis-report-lib#readme) 
 | --- | --- | --- | --- | --- |
 | Documento / página | `SimpleDocTemplate`/`BaseDocTemplate`, `PageTemplate` | `HTML(...).write_pdf()` e `@page` | `FPDF()` + `add_page()` | `meta` do payload (`page`, `title`, ...) mais `sections` ou `layout` |
 | Tabela de dados | `Table(data, colWidths=...)` + `TableStyle` | `<table>` HTML + CSS | `FPDF.table(data)` | seção `table` ou `layout` hierárquico + `data`; crosstabs com `crosstab` |
-| Formato / locale de célula | `ParagraphStyle`, formatação de strings Python | strings Jinja/Python + CSS | `set_font`, `cell(..., align=...)`, formatação Python | `format_mask` do campo (`int`/`float`/`currency`/`date`/`percent`/`bool`/padrão literal) e `meta.locale` (Babel/CLDR) |
+| Formato / locale de célula | `ParagraphStyle`, formatação de strings Python | strings Jinja/Python + CSS | `set_font`, `cell(..., align=...)`, formatação Python | `format_mask` do campo (`int`/`float`/`currency`/`date`/`time`/`datetime`/`percent`/`bool`/padrão literal), `timezone` do campo e `meta.locale` (Babel/CLDR) |
 | Totais / agregações | linhas manuais com `sum()` | manual no template | loop manual | `aggregate` do campo (`sum`/`count`/`avg`/`min`/`max`/`median`/`distinct`, `decimal: true`), `running_balance` |
 | Estilo condicional | comandos `TableStyle` | classes/regras CSS | estilo manual de célula | `cell_rules`, `$row_rules`, `color_scale`, `data_bar`, `meta.style` |
 | Cabeçalhos / rodapés | handlers `onPage`/`onFirstPage` | margin boxes `@page` e elementos correntes | sobrescrever `header()`/`footer()` | margens de `meta.page`, `meta.title`/`sub_title`, [templates](how-to/custom-templates.md) Jinja customizados |
