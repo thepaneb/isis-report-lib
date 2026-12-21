@@ -1089,10 +1089,10 @@ PDF backends consume it; DOCX and XLSX exports ignore it.
 
 **Document parity**
 
-- **DOCX page footer parity** - render the resolved footer lines in Word
-  section footers (paragraphs, HTML-escaped equivalent plain text with line
-  breaks), keeping the existing document body unchanged and without adding
-  PDF-only branding/page numbers. Reuse the resolved `meta["footer"]` lines so
+- **DOCX page footer parity** - **done (2026-12-21)**: render the resolved
+  footer lines in Word section footers (one paragraph per line, linked to all
+  sections), keeping the existing document body unchanged and without adding
+  PDF-only branding/page numbers. Reuses the resolved `meta["footer"]` lines so
   static text and formatted first-record fields behave the same as PDF.
 - **XLSX print footer parity** - emit the resolved footer text as an Excel
   worksheet print footer (e.g. left/center section text; no PDF branding),
@@ -1106,7 +1106,7 @@ PDF backends consume it; DOCX and XLSX exports ignore it.
 - No MCP PDF rendering, no argv passwords, no runtime dependency additions and
   no Rust-port-specific parity harness.
 
-**Suggested priority:** DOCX page footer parity, XLSX print footer parity.
+**Suggested priority:** XLSX print footer parity.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

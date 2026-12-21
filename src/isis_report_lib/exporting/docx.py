@@ -420,6 +420,29 @@ def _chart_spec_rows(spec: dict[str, Any], locale: str | None = None) -> tuple[l
     return ["Label", "Value"], rows
 
 
+def _apply_footer(document: Any, meta: dict[str, Any]) -> None:
+    """Render resolved meta.footer lines in every Word section footer."""
+    footer = meta.get("footer")
+    if not isinstance(footer, dict):
+        return
+    lines = footer.get("lines")
+    if not isinstance(lines, list):
+        text = footer.get("text")
+        lines = text.splitlines() if isinstance(text, str) and text else []
+    lines = [str(line) for line in lines]
+    if not lines:
+        return
+    for section in document.sections:
+        footer_part = section.footer
+        footer_part.is_linked_to_previous = False
+        paragraphs = footer_part.paragraphs
+        for index, line in enumerate(lines):
+            paragraph = paragraphs[index] if index < len(paragraphs) else footer_part.add_paragraph()
+            paragraph.text = line
+        for paragraph in paragraphs[len(lines) :]:
+            paragraph.text = ""
+
+
 def _write_section(
     document: Any,
     section: dict[str, Any],
@@ -568,6 +591,7 @@ def write_docx(
             _apply_paragraph_style(document.add_heading(str(table.key), level=2), heading_spec)
             _write_table(document, table, fmt, palette)
         _write_summary(document, summaries, fmt, locale, palette)
+    _apply_footer(document, meta)
     if options.get("reproducible"):
         buffer = io.BytesIO()
         document.save(buffer)
