@@ -995,6 +995,87 @@ def box_plot_chart(
     return _svg(parts)
 
 
+def histogram_stats(values: Any, bins: int | None = None) -> list[dict[str, Any]]:
+    """Validate histogram input and return ``{low, high, count}`` bins."""
+    if not isinstance(values, (list, tuple)):
+        raise PayloadError("Histogram values must be a list.", field="values")
+    numbers: list[float] = []
+    for value in values:
+        if isinstance(value, bool):
+            raise PayloadError("Histogram values must be numeric", field="values")
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            raise PayloadError("Histogram values must be numeric", field="values") from None
+        if not math.isfinite(number):
+            raise PayloadError("Histogram values must be finite.", field="values")
+        numbers.append(number)
+    if not numbers:
+        raise PayloadError("Histogram needs at least one value.", field="values")
+    if bins is not None:
+        if isinstance(bins, bool) or not isinstance(bins, int) or bins < 1:
+            raise PayloadError("Invalid histogram bins (expected a positive integer)", field="bins")
+        bin_count = bins
+    else:
+        bin_count = max(1, math.ceil(math.sqrt(len(numbers))))
+    low = min(numbers)
+    high = max(numbers)
+    if abs(high - low) < 1e-12:
+        low -= 0.5
+        high += 0.5
+    span = high - low
+    bin_width = span / bin_count
+    counts = [0] * bin_count
+    for number in numbers:
+        index = math.floor((number - low) / bin_width)
+        index = max(0, min(bin_count - 1, index))
+        counts[index] += 1
+    return [{"low": low + bin_width * index, "high": low + bin_width * (index + 1), "count": count} for index, count in enumerate(counts)]
+
+
+def histogram_chart(
+    values: Any,
+    width: int = 600,
+    height: int = 300,
+    color: str = "#0A2F46",
+    bins: int | None = None,
+) -> str:
+    """Histogram chart as an inline SVG string (``bins`` defaults to ``ceil(sqrt(n))``)."""
+    safe_color = _svg_attr(color)
+    stats = histogram_stats(values, bins)
+    count = len(stats)
+    total = sum(item["count"] for item in stats)
+    min_value = stats[0]["low"]
+    max_value = stats[-1]["high"]
+    max_count = max(item["count"] for item in stats)
+    parts = [_svg_open(width, height, f"Histogram chart: {total} values, {count} bins")]
+    top = 24.0
+    bottom = max(height - 32.0, top + 1.0)
+    left = 42.0
+    right = max(width - 12.0, left + 1.0)
+    plot_width = right - left
+    plot_height = bottom - top
+    slot = plot_width / count
+    bar_width = max(slot * 0.9, 1.0)
+    parts.append(f'<line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}" stroke="#999"/>')
+    parts.append(f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}" stroke="#999"/>')
+    for index, item in enumerate(stats):
+        if item["count"] == 0:
+            continue
+        bar_h = item["count"] / max_count * plot_height
+        x = left + slot * index + (slot - bar_width) / 2.0
+        y = bottom - bar_h
+        parts.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_width:.1f}" height="{bar_h:.1f}" fill="{safe_color}">'
+            f"<title>{item['low']:g} - {item['high']:g}: {item['count']}</title></rect>"
+        )
+    parts.append(f'<text x="{left - 4.0:.1f}" y="{top + 4.0:.1f}" font-size="10" fill="#555">{max_count}</text>')
+    parts.append(f'<text x="{left:.1f}" y="{max(height - 10, 0)}" text-anchor="middle" font-size="11">{escape(f"{min_value:g}")}</text>')
+    parts.append(f'<text x="{right:.1f}" y="{max(height - 10, 0)}" text-anchor="middle" font-size="11">{escape(f"{max_value:g}")}</text>')
+    parts.append("</svg>")
+    return _svg(parts)
+
+
 def render_chart(spec: Any) -> str:
     """Render any chart spec to an inline SVG string.
 
@@ -1162,7 +1243,15 @@ def build_chart(spec: dict[str, Any]) -> str:
             color=spec.get("color", "#0A2F46"),
             outlier_color=spec.get("outlier_color", "#B03A3A"),
         )
+    if kind == "histogram":
+        return histogram_chart(
+            spec.get("values", []),
+            width=int(spec.get("width", 600)),
+            height=int(spec.get("height", 300)),
+            color=spec.get("color", "#0A2F46"),
+            bins=spec.get("bins"),
+        )
     raise PayloadError(
-        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet|boxplot)",
+        f"Unknown chart kind: {kind!r} (expected one of bar|line|area|scatter|gauge|stacked|heatmap|radar|waterfall|pie|donut|treemap|funnel|bullet|boxplot|histogram)",
         field="kind",
     )

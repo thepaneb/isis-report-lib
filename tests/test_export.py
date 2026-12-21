@@ -1593,7 +1593,7 @@ def test_svg_only_chart_kinds_have_no_native_excel_chart() -> None:
     from isis_report_lib.exporting.xlsx import _add_native_chart
     from isis_report_lib.models import Column, Table
 
-    for kind in ("treemap", "funnel", "bullet", "boxplot", "box"):
+    for kind in ("treemap", "funnel", "bullet", "boxplot", "box", "histogram"):
         wb = Workbook()
         ws = wb.active
         ws.append(["Label", "Value"])
@@ -1817,3 +1817,48 @@ async def test_agenerate_parquet_selection_and_limits():
     assert pq.read_table(io.BytesIO(raw)).to_pylist() == [{"name": "Pen", "qty": 1}]
     with pytest.raises(QuotaExceededError):
         generate_parquet(payload, limits={"max_bytes": 1})
+
+
+def test_histogram_chart_flattens_bins_in_csv_and_xlsx() -> None:
+    import io
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_csv, generate_xlsx
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Scores",
+                "chart": {"kind": "histogram", "values": [1, 2, 2, 3, 4], "bins": 2},
+            }
+        ],
+    }
+    csv = generate_csv(payload)
+    assert "Bin,Count\n1 - 2.5,3\n2.5 - 4,2\n" in csv
+    ws = load_workbook(io.BytesIO(generate_xlsx(payload))).active
+    assert [cell.value for cell in ws[2]] == ["Bin", "Count"]
+    assert [cell.value for cell in ws[3]][:2] == ["1 - 2.5", 3]
+    assert ws._charts == []
+
+
+def test_docx_histogram_chart_flattens_bins() -> None:
+    docx = pytest.importorskip("docx")
+    payload = {
+        "meta": {"title": "T", "locale": "en-US"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Scores",
+                "chart": {"kind": "histogram", "values": [1, 2, 2, 3, 4], "bins": 2},
+            }
+        ],
+    }
+    document = docx.Document(io.BytesIO(generate_docx(payload)))
+    headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
+    assert ["Bin", "Count"] in headers
+    table = next(table for table in document.tables if [cell.text for cell in table.rows[0].cells] == ["Bin", "Count"])
+    assert [cell.text for cell in table.rows[1].cells] == ["1 - 2.5", "3"]
+    assert [cell.text for cell in table.rows[2].cells] == ["2.5 - 4", "2"]

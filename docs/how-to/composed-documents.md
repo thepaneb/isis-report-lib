@@ -2,7 +2,7 @@
 
 For free-form reports, pass `sections` instead of `data` + `layout`. Each
 entry is one of `table` (full tabular engine), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet`/`boxplot` inline SVG) or
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet`/`boxplot`/`histogram` inline SVG) or
 `crosstab` (pivot with totals) or `html` (sanitized with an allow-list of tags
 and attributes, no scripts or network references):
 
@@ -56,6 +56,19 @@ SVG-only (no native Excel chart).
 {"type": "chart", "title": "Scores",
  "chart": {"kind": "boxplot", "labels": ["A", "B"],
            "values": [[1, 2, 3, 4, 100], [10, 12, 14]], "outlier_color": "#B03A3A"}}
+```
+
+### Histograms
+
+`histogram` charts bin a flat numeric `values` series into frequency bars;
+`bins` defaults to `ceil(sqrt(n))` or takes a positive integer. Each bar's
+tooltip shows the bin bounds and count, and the chart has an accessible name
+with the value and bin counts. CSV/XLSX/DOCX flatten one row per bin as `Bin`
+(range text) and `Count`; the chart stays SVG-only (no native Excel chart).
+
+```python
+{"type": "chart", "title": "Scores",
+ "chart": {"kind": "histogram", "values": [1, 2, 2, 3, 4], "bins": 2}}
 ```
 
 ### Scatter with a numeric x column

@@ -286,3 +286,32 @@ def test_box_plot_stats_chart_and_validation():
         box_plot_chart([], [float("nan")])
     with pytest.raises(ValueError, match="must be a list"):
         box_plot_chart([], "1,2,3")
+
+
+def test_histogram_chart_bins_values_and_validation():
+    from isis_report_lib import PayloadError
+    from isis_report_lib.charts import build_chart, histogram_chart, histogram_stats
+
+    assert histogram_stats([1, 2, 2, 3, 4], 2) == [
+        {"low": 1.0, "high": 2.5, "count": 3},
+        {"low": 2.5, "high": 4.0, "count": 2},
+    ]
+    svg = histogram_chart([1, 2, 2, 3, 4], bins=2)
+    assert svg.count("<rect") == 2
+    assert "Histogram chart: 5 values, 2 bins" in svg
+    assert "<title>1 - 2.5: 3</title>" in svg and "<title>2.5 - 4: 2</title>" in svg
+    assert build_chart({"kind": "histogram", "values": [1, 2, 3, 4]}).count("<rect") == 2
+    assert histogram_chart([5], bins=3).count("<rect") == 1
+    for values, kwargs, field, message in [
+        ([], {}, "values", "at least one value"),
+        ("1,2", {}, "values", "must be a list"),
+        (["x"], {}, "values", "must be numeric"),
+        ([True], {}, "values", "must be numeric"),
+        ([float("nan")], {}, "values", "must be finite"),
+        ([1], {"bins": 0}, "bins", "bins"),
+        ([1], {"bins": True}, "bins", "bins"),
+        ([1], {"bins": 1.5}, "bins", "bins"),
+    ]:
+        with pytest.raises(PayloadError, match=message) as exc:
+            histogram_chart(values, **kwargs)
+        assert exc.value.field == field
