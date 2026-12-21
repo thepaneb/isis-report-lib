@@ -4,6 +4,8 @@ import base64
 import io
 import json
 
+import pytest
+
 from isis_report_lib.mcp import PROTOCOL_VERSION, TOOLS, handle, serve
 
 PAYLOAD = {"meta": {"title": "Hi"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}]}
@@ -96,6 +98,8 @@ def test_tools_list_and_jsonrpc_errors():
         "lint_template",
         "inspect_pdf_structure",
         "diff",
+        "write_parquet",
+        "export_xlsx",
     }
     by_name = {tool["name"]: tool for tool in tools}
     assert by_name["render_html"]["inputSchema"]["required"] == ["payload"]
@@ -104,6 +108,8 @@ def test_tools_list_and_jsonrpc_errors():
     assert by_name["lint_template"]["inputSchema"]["required"] == ["template"]
     assert by_name["inspect_pdf_structure"]["inputSchema"]["required"] == ["pdf_base64"]
     assert by_name["diff"]["inputSchema"]["required"] == ["left", "right"]
+    assert by_name["export_xlsx"]["inputSchema"]["required"] == ["payload"]
+    assert by_name["write_parquet"]["inputSchema"]["required"] == ["payload"]
     unknown = handle({"jsonrpc": "2.0", "id": 4, "method": "nope"})
     assert unknown["error"]["code"] == -32601
     assert handle({"jsonrpc": "2.0", "id": 5})["error"]["code"] == -32600
@@ -292,3 +298,30 @@ def test_diff_tool_formats_identical_and_errors():
     assert bad_format["isError"] is True and bad_format["structuredContent"]["field"] == "format"
     bad_context = _call("diff", {"left": PAYLOAD_TEXT, "right": PAYLOAD_TEXT, "context": -1})
     assert bad_context["isError"] is True and bad_context["structuredContent"]["field"] == "context"
+
+
+def test_export_xlsx_tool_returns_base64_workbook():
+    result = _call("export_xlsx", {"payload": PAYLOAD_TEXT})
+    assert result["isError"] is False
+    payload = json.loads(result["content"][0]["text"])
+    assert payload == result["structuredContent"]
+    assert payload["mime_type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    raw = base64.b64decode(payload["base64"])
+    assert payload["size"] == len(raw) and raw.startswith(b"PK")
+
+
+def test_write_parquet_tool_returns_base64_table_and_validates():
+    pytest.importorskip("pyarrow")
+    result = _call("write_parquet", {"payload": PAYLOAD_TEXT})
+    assert result["isError"] is False
+    payload = json.loads(result["content"][0]["text"])
+    assert payload == result["structuredContent"]
+    assert payload["mime_type"] == "application/vnd.apache.parquet"
+    raw = base64.b64decode(payload["base64"])
+    assert payload["size"] == len(raw) and raw.startswith(b"PAR1")
+    selected = _call("write_parquet", {"payload": PAYLOAD_TEXT, "table": "data"})
+    assert selected["isError"] is False
+    unknown = _call("write_parquet", {"payload": PAYLOAD_TEXT, "table": "nope"})
+    assert unknown["isError"] is True and "Unknown table" in unknown["content"][0]["text"]
+    bad_table = _call("write_parquet", {"payload": PAYLOAD_TEXT, "table": 123})
+    assert bad_table["isError"] is True and bad_table["structuredContent"]["field"] == "table"

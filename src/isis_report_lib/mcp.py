@@ -72,6 +72,16 @@ TOOLS: tuple[dict[str, Any], ...] = (
         {"spec": {"type": "object", "description": "Chart spec (or a JSON string with the spec object)."}},
         ["spec"],
     ),
+    _tool(
+        "write_parquet",
+        "Generate a base64-encoded Parquet file for one table of a JSON payload.",
+        {
+            "payload": _PAYLOAD_PROPERTIES["payload"],
+            "table": {"type": "string", "description": "Table key to export (default: the first table)."},
+        },
+        ["payload"],
+    ),
+    _tool("export_xlsx", "Generate a base64-encoded .xlsx workbook for a JSON payload.", _PAYLOAD_PROPERTIES, ["payload"]),
     _tool("payload_schema", "Return the JSON Schema of the report payload."),
     _tool(
         "lint_template",
@@ -314,8 +324,10 @@ def _call_tool(params: Any) -> dict[str, Any]:
             generate_json,
             generate_jsonl,
             generate_markdown,
+            generate_xlsx,
             render_html,
             render_text,
+            write_parquet,
         )
 
         if name == "render_html":
@@ -330,6 +342,20 @@ def _call_tool(params: Any) -> dict[str, Any]:
             return _tool_result(generate_json(payload))
         if name == "generate_jsonl":
             return _tool_result(generate_jsonl(payload))
+        if name == "export_xlsx":
+            return _binary_tool_result(
+                generate_xlsx(payload),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+        if name == "write_parquet":
+            table = arguments.get("table")
+            if table is not None and not isinstance(table, str):
+                raise PayloadError("Invalid table (must be a string)", field="table")
+            import io
+
+            buffer = io.BytesIO()
+            write_parquet(payload, buffer, table or None)
+            return _binary_tool_result(buffer.getvalue(), "application/vnd.apache.parquet")
         raise PayloadError(f"Unknown tool: {name!r}", field="name")
     except ReportError as error:
         return _tool_error(str(error), error.field)
@@ -339,6 +365,17 @@ def _call_tool(params: Any) -> dict[str, Any]:
 
 def _tool_result(text: str) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": text}], "isError": False}
+
+
+def _binary_tool_result(data: bytes, mime_type: str) -> dict[str, Any]:
+    import base64
+
+    payload = {
+        "mime_type": mime_type,
+        "size": len(data),
+        "base64": base64.b64encode(data).decode("ascii"),
+    }
+    return {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}], "structuredContent": payload, "isError": False}
 
 
 def _tool_error(text: str, field: str | None = None) -> dict[str, Any]:

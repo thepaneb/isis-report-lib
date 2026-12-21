@@ -645,11 +645,12 @@ Babel/CLDR, Chromium and standard-library contracts intact.
   default `html`) with a guided user message; unknown resources/prompts return
   `-32602`, keeping stdlib-only stdio JSON-RPC, field-aware tool errors and no
   network/PDF backend.
-- **MCP binary export tools** - expose `export_xlsx` and `write_parquet` tools
-  returning base64-encoded bytes (`mime_type`, `size` and `base64` in the
-  result) so agents can save workbooks and Parquet without spawning the CLI;
-  reuse `generate_xlsx`/`write_parquet` quotas and the optional `[xlsx]` /
-  `[arrow]` extras, with clear `isError` messages when an extra is missing.
+- **MCP binary export tools** - **done (2026-12-20)**: `export_xlsx` and
+  `write_parquet` return JSON `{mime_type, size, base64}` (mirrored in
+  `structuredContent`) for an in-memory `.xlsx` workbook and one selected
+  Parquet table, reusing `generate_xlsx`/`write_parquet` validation, quotas and
+  optional `[xlsx]`/`[arrow]` extras, with `isError: true` for missing extras or
+  unknown tables.
 
 **CLI and Python API parity**
 - **XLSX option flags in the CLI** - `generate` currently exposes no XLSX
