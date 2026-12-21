@@ -70,13 +70,13 @@ jobs:
           pip install --no-deps -e .
 
       - name: Lint tooling scripts
-        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py scripts/gen_llms.py
+        run: python -m ruff check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/compare_migration_pdfs.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py scripts/gen_llms.py
 
       - name: Type check tooling scripts
-        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py scripts/gen_llms.py
+        run: python -m mypy scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/compare_migration_pdfs.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py scripts/gen_llms.py
 
       - name: Format tooling scripts
-        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py scripts/gen_llms.py
+        run: python -m ruff format --check scripts/jev_review.py scripts/jev_packs.py scripts/release_preflight.py scripts/jev_calibrate.py scripts/gen_logo_assets.py scripts/check_wiki_drift.py scripts/compare_pdf_backends.py scripts/compare_pdf_visuals.py scripts/compare_migration_pdfs.py scripts/check_pdfa.py scripts/check_a11y.py scripts/public_api.py scripts/gen_llms.py
 
       - name: Lint Markdown docs
         run: python -m pymarkdown --config .pymarkdown.json scan README.md CHANGELOG.md CONTRIBUTING.md AGENTS.md SUPPORT.md SECURITY.md docs docs-pt-br -e docs/api.md

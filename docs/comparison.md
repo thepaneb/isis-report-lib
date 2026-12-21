@@ -49,6 +49,13 @@ explicitly, and HTML/CSS is not the primary model.
 scripts, labels and simple reports; basic HTML support but far less CSS than
 Chromium or WeasyPrint. You build the document cell by cell.
 
+## Migrating
+
+Moving an existing report? The [Python report-library migration
+guide](python-migration.md) maps ReportLab, WeasyPrint and fpdf2 concepts,
+shows before/after examples and documents the PDF comparison helper; the
+[JasperReports migration guide](jasper-migration.md) covers JRXML.
+
 ## Notes on the comparison
 
 - "Signing" means an application-level origin/integrity seal. `isis-report-lib`

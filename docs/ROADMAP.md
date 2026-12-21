@@ -750,11 +750,13 @@ ideas below keep the Python contracts unchanged.
   `SKILL.md`, the MCP guide, cookbook and toolbox/llms output.
 
 **Migration guides**
-- **Python report-library migration guide** - add EN/PT-BR guides for teams
-  moving from ReportLab, WeasyPrint and fpdf2: concept maps (flowables/canvas/
-  HTML, tables, styles, images, page headers/footers, fonts, charts), small
-  before/after examples, what does not map, and a verification checklist;
-  link them from `comparison.md`, the guide hub, toolbox and `llms.txt`.
+- **Python report-library migration guide** - **done (2026-12-21)**: EN/PT-BR
+  `python-migration.md` guides map ReportLab, WeasyPrint and fpdf2 concepts
+  (flowables/canvas/HTML, tables, formats/locales, aggregates, styles, page
+  headers/footers, images, fonts, charts, TOC, PDF/A-UA, automation) to
+  payloads, with before/after examples, what does not map and a verification
+  checklist; linked from `comparison.md`, the guide hub, toolbox, nav and
+  generated `llms.txt`.
 - **Styler and Great Tables migration recipes** - extend the cookbook (EN/PT-BR)
   with before/after recipes mapping pandas Styler and Great Tables chains to
   payload options (`format_mask`/rounding/decimal, `cell_rules`/`$row_rules`,
@@ -776,13 +778,13 @@ ideas below keep the Python contracts unchanged.
   constructs needing manual work (scriptlets, subreports, expressions,
   barcodes, crosstabs/charts, absolute layout); cover fixtures, malicious XML,
   field-aware errors and the Jasper migration guide/toolbox.
-- **PDF migration comparison helper** - add
-  `scripts/compare_migration_pdfs.py old.pdf new.pdf [--out DIR]` that compares
-  any legacy tool's PDF with the new isis-report PDF: page counts, text
-  similarity (pypdf), optional pixel similarity and side-by-side/diff images
-  (PyMuPDF + Pillow, tooling-only extras), and a Markdown report for migration
-  acceptance; document it in the migration guides and keep it out of the CI
-  gate.
+- **PDF migration comparison helper** - **done (2026-12-21)**:
+  `scripts/compare_migration_pdfs.py old.pdf new.pdf [--out DIR] [--report FILE] [--zoom N]`
+  compares any legacy tool's PDF with the new isis-report PDF using page counts
+  and text similarity (pypdf), adds per-page pixel similarity and saves
+  side-by-side/diff PNGs when PyMuPDF + Pillow are installed (tooling-only
+  extras), and writes a Markdown acceptance report; documented in the migration
+  guides and kept out of the CI gate (linted as tooling only).
 
 **Deliberately not proposed**
 - No automatic translation of arbitrary Python drawing code, Java
@@ -794,8 +796,8 @@ ideas below keep the Python contracts unchanged.
   stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
   the differential parity harness stay outside the Python package.
 
-**Suggested priority:** Python report-library guide + PDF comparison helper,
-JRXML scanner, then Styler/Great Tables recipes and the migration hub.
+**Suggested priority:** JRXML scanner, then Styler/Great Tables recipes and the
+migration hub.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

@@ -39,6 +39,17 @@ isis-report completions bash -o isis-report.bash   # completições de shell (ba
 isis-report man -o isis-report.1                       # página de manual roff (--format text para texto puro)
 ```
 
+## Migrar
+
+```bash
+python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration
+```
+
+Compare um PDF legado com a nova saída (páginas, similaridade de texto e
+similaridade de pixels/imagens opcional). Veja os guias de
+[migração do JasperReports](jasper-migration.md) e
+[migração de bibliotecas Python](python-migration.md).
+
 ## Assinar
 
 ```bash

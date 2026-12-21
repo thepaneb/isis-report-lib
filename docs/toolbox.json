@@ -44,6 +44,12 @@
       "summary": "Validate payloads against the schema and templates against Jinja (recursively; --json keeps checked/problems and adds per-payload summaries)."
     },
     {
+      "id": "python-migration",
+      "kind": "guide",
+      "command": "python scripts/compare_migration_pdfs.py old.pdf new.pdf --out .jev/migration",
+      "summary": "Compare a legacy ReportLab/WeasyPrint/fpdf2 PDF with the new output (pages, text similarity, optional pixel similarity/images); see the Python and JasperReports migration guides."
+    },
+    {
       "id": "skill",
       "kind": "cli",
       "command": "isis-report skill -o SKILL.md",
