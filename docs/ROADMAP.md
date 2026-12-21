@@ -803,6 +803,76 @@ ideas below keep the Python contracts unchanged.
 
 **Suggested priority:** survey 12 items are complete; cut the 1.7.0 release.
 
+### Evolution survey 13 (2026-12-21)
+
+Thirteenth survey after survey 12 completed the migration guides and tools.
+The Rust port has since landed consolidated project validation (payload plus
+template and effective limits in one report), refreshed its migration
+toolbox and documented the 2.0 Factur-X/ZUGFeRD hybrid invoices; Python
+already matches its themes, XLSX header branding, bundled `components.jinja`
+and HTML accessibility checks. The gaps below keep the Python contracts
+unchanged.
+
+**Rust parity**
+- **Consolidated project validation** - add a public
+  `validate_project_summary(payload, template_name="tabular.jinja",
+  template_dir=None, limits=None)` returning `{valid, title, locale, tables,
+  summary, sections, limits: {max_rows, max_bytes}, template: {name, valid,
+  variables, unknown_variables}, errors: [{kind, field?, message}]}` using
+  `prepare_report` plus `lint_template`, auto-selecting `sections.jinja` for
+  composed payloads. Broken payloads still produce a report with template
+  findings collected from raw metadata. Extend MCP `validate_payload` with
+  optional `template_name`, `template_dir`, `max_rows` and `max_bytes`, and
+  expand CLI `isis-report validate` with `--template-dir`, `--template-name`,
+  `--max-rows`, `--max-bytes` and `--unlimited` (template dir from local
+  configuration only, never payload); keep existing `checked`/`problems`/
+  `summaries` JSON keys compatible while embedding the consolidated findings.
+  Update public API snapshot, docs, MCP/agent guides and tests (unknown
+  variables, template syntax, quotas, sections auto-template, field-aware
+  failure entries).
+- **Markdown input in the CLI** - wire `from_markdown` into CLI input
+  detection: `.md`/`.markdown` plus `--input-format markdown` for `generate`,
+  `render`, `serve`, `diff` and `validate`, including batch directory
+  discovery and `.md` in `_VALIDATE_SUFFIXES`; validate should also accept
+  `--input-format`/`--delimiter` like the other commands. Keep the first
+  GFM table default and document the input list in README, loading-data,
+  CLI recipes and toolbox with CLI tests.
+- **Factur-X/ZUGFeRD hybrid invoices** - port the Rust 2.0 e-invoice support
+  behind the existing `[pdf]` extra: optional `FacturX(xml, level="en16931",
+  file_name="factur-x.xml", version="1.0")` builder (`MINIMUM`, `BASIC WL`,
+  `BASIC`, `EN16931`, `EXTENDED`), `pdf_options={"factur_x": ...}` and CLI
+  `--factur-x FILE`/`--factur-x-level LEVEL`. Enforce/select PDF/A-3b, reject
+  conflicting PDF/A profiles and encryption, embed `factur-x.xml` with the
+  `/Data` relationship and Factur-X XMP extension schema
+  (`DocumentType`/`DocumentFileName`/`Version`/`ConformanceLevel`), and
+  reject empty/oversized/DOCTYPE/entity XML before embedding. Extend
+  `scripts/check_pdfa.py` with a Factur-X PDF/A-3b veraPDF case and document
+  that the CII XML is supplied by the application and must be validated with
+  Factur-X tooling (markers are not certification); update README, PDF/
+  signing guides, cookbook and migration hub.
+
+**Guides and agents**
+- **Agent skill and validation/e-invoicing recipes** - refresh the bundled
+  `SKILL.md` with the `components.jinja` macros (`cover`, `kpi_grid`,
+  `signature_block`, `disclaimer`), consolidated validation options, `migrate
+  jrxml`, Factur-X and `diff_payloads`; add EN/PT-BR cookbook recipes for a CI
+  validation gate (CLI JSON + MCP `validate_payload`) and a Factur-X invoice
+  (application-loaded CII XML, PDF/A-3b, CLI/API, external validation), and
+  cross-link them from the migration hub, MCP guide and toolbox/llms output
+  with skill/doc tests.
+
+**Deliberately not proposed**
+- No bundled CII XML schema/Schematron validator or invoice XML generation
+  from payload rows: the application owns the XML, and Factur-X validation
+  stays external (veraPDF for PDF/A-3b plus Factur-X tooling for the XML).
+- No arbitrary HTML/CSS import for migration and no new legacy-library runtime
+  dependencies; PAdES remains a non-goal; HTML streaming stays deferred;
+  Rust-specific WASM/PyO3 bindings and the differential parity harness stay
+  outside the Python package.
+
+**Suggested priority:** consolidated project validation, Markdown CLI input,
+Factur-X/ZUGFeRD hybrid invoices, then the agent skill and recipes refresh.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
