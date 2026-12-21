@@ -8,7 +8,7 @@ teste).
 
 ```bash
 isis-report init my-report
-isis-report init sales --from sales.csv --sample-rows 10   # infere payload de CSV/Parquet/Excel
+isis-report init sales --from sales.csv --sample-rows 10   # infere payload de CSV/Parquet/Excel/JSON/JSONL/Markdown/XML
 cd my-report
 isis-report serve payload.json --open --watch
 ```

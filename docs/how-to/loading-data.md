@@ -35,10 +35,13 @@ install hint; `validate` also accepts `--sheet`, `--input-format` and
 `--delimiter`.
 
 To scaffold a project from a real data file instead of the example payload,
-`isis-report init sales --from data.csv` (or `.parquet`/`.xlsx`/`.xlsm`, with
-`--sheet`, `--delimiter` and `--sample-rows`) infers `payload.json` with a flat
-layout (labels, masks and alignment), sample rows and a README note; Parquet
-and Excel use the optional `[arrow]`/`[xlsx]` extras.
+`isis-report init sales --from data.csv` (or `.parquet`/`.xlsx`/`.xlsm`, raw
+`.json` rows, `.jsonl`, `.md`/`.markdown` tables or `.xml` root children, with
+`--sheet` for Excel, `--delimiter` for CSV and `--sample-rows`) infers
+`payload.json` with a flat layout (labels, masks and alignment), sample rows and
+a README note; JSON row lists/objects are accepted while a full report payload
+is rejected with a hint to use it directly, XML keeps DOCTYPE/entity rejection
+and the byte cap, and Parquet/Excel use the optional `[arrow]`/`[xlsx]` extras.
 
 `.toon` is the compact authoring format (`data[n]` holds the records):
 

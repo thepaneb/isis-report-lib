@@ -994,6 +994,90 @@ def test_init_from_parquet_infers_payload(tmp_path):
     assert len(payload["data"]) == 2
 
 
+def test_init_from_json_and_jsonl_infers_payload(tmp_path, capsys):
+    rows = [
+        {"customer": "ACME", "qty": 2, "active": True},
+        {"customer": "Beta", "qty": 4, "active": False},
+    ]
+    json_source = tmp_path / "orders.json"
+    json_source.write_text(json.dumps(rows), encoding="utf-8")
+    target = tmp_path / "json-project"
+    assert main(["init", str(target), "--from", str(json_source), "--sample-rows", "1"]) == 0
+    payload = json.loads((target / "payload.json").read_text(encoding="utf-8"))
+    assert payload["meta"]["title"] == "Orders"
+    assert payload["layout"]["customer"]["format_mask"] == "str"
+    assert payload["layout"]["qty"]["format_mask"] == "int"
+    assert payload["layout"]["active"]["format_mask"] == "bool"
+    assert payload["data"] == [{"customer": "ACME", "qty": 2, "active": True}]
+    assert "1 of 2 rows included as a preview" in (target / "README.md").read_text(encoding="utf-8")
+
+    single = tmp_path / "one.json"
+    single.write_text(json.dumps({"customer": "Solo", "qty": 1}), encoding="utf-8")
+    single_target = tmp_path / "single"
+    assert main(["init", str(single_target), "--from", str(single)]) == 0
+    assert json.loads((single_target / "payload.json").read_text(encoding="utf-8"))["data"] == [{"customer": "Solo", "qty": 1}]
+
+    jsonl_source = tmp_path / "events.jsonl"
+    jsonl_source.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    jsonl_target = tmp_path / "jsonl"
+    assert main(["init", str(jsonl_target), "--from", str(jsonl_source)]) == 0
+    jsonl_payload = json.loads((jsonl_target / "payload.json").read_text(encoding="utf-8"))
+    assert jsonl_payload["meta"]["title"] == "Events"
+    assert jsonl_payload["data"] == rows
+
+    full = tmp_path / "payload.json"
+    full.write_text(json.dumps({"meta": {"title": "T"}, "layout": {"qty": {"label": "Qty"}}, "data": rows}), encoding="utf-8")
+    assert main(["init", str(tmp_path / "full"), "--from", str(full)]) == 2
+    err = capsys.readouterr().err
+    assert "full report payload" in err and "generate" in err
+
+    scalar = tmp_path / "scalar.json"
+    scalar.write_text(json.dumps([1, 2]), encoding="utf-8")
+    assert main(["init", str(tmp_path / "scalar"), "--from", str(scalar)]) == 2
+    assert "row object" in capsys.readouterr().err
+
+    malformed = tmp_path / "bad.json"
+    malformed.write_text("{broken", encoding="utf-8")
+    assert main(["init", str(tmp_path / "bad"), "--from", str(malformed)]) == 2
+    assert "Invalid JSON" in capsys.readouterr().err
+
+
+def test_init_from_markdown_and_xml_infers_payload(tmp_path, capsys):
+    markdown = tmp_path / "sales.md"
+    markdown.write_text(
+        "# Sales\n\n| product | qty | total |\n| --- | ---: | ---: |\n| Pen | 2 | 12.5 |\n| Pencil | 4 | 3.0 |\n",
+        encoding="utf-8",
+    )
+    markdown_target = tmp_path / "markdown"
+    assert main(["init", str(markdown_target), "--from", str(markdown)]) == 0
+    markdown_payload = json.loads((markdown_target / "payload.json").read_text(encoding="utf-8"))
+    assert markdown_payload["meta"]["title"] == "Sales"
+    assert markdown_payload["layout"]["product"]["format_mask"] == "str"
+    assert markdown_payload["layout"]["qty"]["format_mask"] == "int"
+    assert markdown_payload["layout"]["total"]["format_mask"] == "float"
+    assert markdown_payload["data"][0]["product"] == "Pen"
+
+    xml = tmp_path / "orders.xml"
+    xml.write_text(
+        '<orders><order id="1"><product>Pen</product><qty>2</qty></order>'
+        '<order id="2"><product>Pencil</product><qty>4</qty></order></orders>',
+        encoding="utf-8",
+    )
+    xml_target = tmp_path / "xml"
+    assert main(["init", str(xml_target), "--from", str(xml)]) == 0
+    xml_payload = json.loads((xml_target / "payload.json").read_text(encoding="utf-8"))
+    assert xml_payload["meta"]["title"] == "Orders"
+    assert xml_payload["layout"]["product"]["format_mask"] == "str"
+    assert xml_payload["layout"]["qty"]["format_mask"] == "int"
+    assert xml_payload["layout"]["@id"]["format_mask"] == "int"
+    assert xml_payload["data"][1] == {"@id": 2, "product": "Pencil", "qty": 4}
+
+    bad_xml = tmp_path / "bad.xml"
+    bad_xml.write_text('<!DOCTYPE x [<!ENTITY a "b">]><x><y>&a;</y></x>', encoding="utf-8")
+    assert main(["init", str(tmp_path / "bad-xml"), "--from", str(bad_xml)]) == 2
+    assert "DOCTYPE" in capsys.readouterr().err
+
+
 def test_init_from_missing_extras(tmp_path, capsys, monkeypatch):
     import sys
 

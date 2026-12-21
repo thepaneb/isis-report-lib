@@ -1041,14 +1041,15 @@ unchanged.
 
 **Scaffolding and agents**
 
-- **`init --from` for JSON, JSONL, Markdown and XML** - extend `isis-report
-  init --from FILE` to raw JSON rows (list or row objects), JSONL, Markdown
-  tables and XML root children through the existing `from_json`/`from_jsonl`/
-  `from_markdown`/`from_xml` adapters, reusing the layout inference, sample rows
-  and README flow; full payload JSON is rejected with a hint to use the payload
-  directly, XML keeps DOCTYPE/entity rejection and the byte cap, `--sheet`
-  remains Excel-only and `--delimiter` CSV-only. README, loading-data/CLI
-  recipes, toolbox/llms, agent skill and tests are updated.
+- **`init --from` for JSON, JSONL, Markdown and XML** - **done
+  (2026-12-21)**: `isis-report init --from FILE` accepts raw JSON rows (lists or
+  single row objects), JSONL, Markdown tables and XML root children through the
+  existing `from_json`/`from_jsonl`/`from_markdown`/`from_xml` adapters,
+  reusing the layout inference, sample rows and README flow; full report
+  payload JSON is rejected with a hint to use it directly, XML keeps
+  DOCTYPE/entity rejection and the byte cap, `--sheet` remains Excel-only and
+  `--delimiter` CSV-only. README, EN/PT-BR loading-data/CLI recipes,
+  toolbox/llms, agent skill and tests are updated.
 - **MCP custom template rendering** - add optional `template_dir`,
   `template_name`, `inline_css` and `interactive` arguments to MCP
   `render_html`, wired to `render_html`; `template_dir` stays trusted local
@@ -1066,8 +1067,7 @@ unchanged.
   importer, HTML streaming, argv passwords or Rust-specific WASM/PyO3/
   differential parity harness (unchanged non-goals).
 
-**Suggested priority:** `init --from` new inputs, MCP custom template
-rendering.
+**Suggested priority:** MCP custom template rendering.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
