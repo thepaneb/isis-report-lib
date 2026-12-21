@@ -21,8 +21,9 @@ generate_pdf(payload)
 
 Saldo corrente é só um campo com `"running_balance": "<source field>"` — somas
 cumulativas na ordem das linhas (ex.: extratos bancários). O XLSX mantém os
-dados de cada gráfico e adiciona um gráfico nativo do Excel
-(`bar`/`line`/`area`/`pie`/`donut`); o CSV achata o gráfico em linhas label/value.
+dados de cada gráfico e adiciona um gráfico nativo do Excel para os tipos
+suportados (veja *Gráficos nativos do Excel* abaixo); o CSV achata o gráfico em
+linhas label/value.
 
 ### Treemap, funnel e bullet
 
@@ -84,6 +85,23 @@ com labels continua categórico (apenas SVG no XLSX).
 ```python
 {"type": "chart", "title": "Risk vs return",
  "chart": {"kind": "scatter", "x": [1, 2, 3], "values": [10, 20, 15], "color": "#1B7A3D"}}
+```
+
+### Gráficos nativos do Excel
+
+O XLSX adiciona um gráfico nativo do Excel para `bar` (vertical ou horizontal),
+`line`, `area`, `stacked`, `radar`, `pie`, `donut` e `scatter` com `x` numérico.
+Nos tipos com eixos (`bar`/`line`/`area`/`stacked`/`radar`/`scatter`),
+`x_title` e `y_title` definem os títulos dos eixos (validados como strings);
+`color` pinta o traço de `line`/`radar`/`scatter` (e os marcadores do scatter) e
+o preenchimento sólido de `bar`/`area`/`stacked`. `gauge`, `heatmap`,
+`waterfall`, `treemap`, `funnel`, `bullet`, `boxplot`, `histogram` e `scatter`
+só com labels continuam apenas SVG (os dados ainda são achatados em CSV/XLSX).
+
+```python
+{"type": "chart", "title": "Trend",
+ "chart": {"kind": "bar", "labels": ["Jan", "Feb"], "values": [10, 20],
+           "color": "#1B7A3D", "x_title": "Month", "y_title": "Sales"}}
 ```
 
 ### Imagens, marca d'água e sumário

@@ -687,11 +687,13 @@ validation surfaces. The ideas below keep the Python contracts unchanged.
   accessible names; routed through sections, `render_chart`, the `chart` CLI
   and MCP, flattening one `Bin`/`Count` row per bin in CSV/XLSX/DOCX while
   staying SVG-only (no native Excel chart).
-- **Native XLSX chart axis titles and colors** - add chart spec `x_title` and
-  `y_title` options and apply them to the native openpyxl chart types that
-  support axes (bar/line/area/scatter/radar/stacked), keeping `color` applied
-  consistently to line/scatter/radar strokes and bar/column/area/stacked fills;
-  document which kinds remain SVG-only.
+- **Native XLSX chart axis titles and colors** - **done (2026-12-21)**:
+  chart spec `x_title`/`y_title` (validated as strings, field-aware) set axis
+  titles on native `bar`/`line`/`area`/`stacked`/`radar`/numeric-x `scatter`
+  charts; `color` applies consistently as line stroke for
+  `line`/`scatter`/`radar` and solid fill for `bar`/`area`/`stacked`;
+  `gauge`/`heatmap`/`waterfall` join treemap/funnel/bullet/boxplot/histogram
+  and labels-only scatter as SVG-only, documented in EN/PT-BR.
 
 **Validation for agents**
 - **`validate_payload_summary` and MCP `validate_payload`** - **done

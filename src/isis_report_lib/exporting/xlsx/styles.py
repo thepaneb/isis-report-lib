@@ -132,6 +132,24 @@ def _apply_data_bars(ws: Any, header_row: int, table: Table) -> None:
         )
 
 
+def _chart_color(spec: dict[str, Any]) -> str | None:
+    """Normalize a chart spec ``color`` (``#rgb``/``#rrggbb``) or return ``None``."""
+    color = spec.get("color")
+    if isinstance(color, str) and len(color.lstrip("#")) in (3, 6):
+        return _argb(color)
+    return None
+
+
+def _apply_axis_titles(chart: Any, spec: dict[str, Any]) -> None:
+    """Apply chart spec ``x_title``/``y_title`` to a native chart with axes."""
+    x_title = spec.get("x_title")
+    if isinstance(x_title, str) and x_title:
+        chart.x_axis.title = x_title
+    y_title = spec.get("y_title")
+    if isinstance(y_title, str) and y_title:
+        chart.y_axis.title = y_title
+
+
 def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     """Add a native Excel chart next to a chart section's data (openpyxl)."""
     from openpyxl.chart import (
@@ -158,18 +176,20 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
         scatter_series = Series(yvalues, xvalues, title_from_data=True)
         scatter_series.marker.symbol = "circle"
         scatter_series.marker.size = 6
-        scatter_series.graphicalProperties.line.noFill = True
-        color = table.chart.get("color")
-        if isinstance(color, str) and len(color.lstrip("#")) in (3, 6):
-            scatter_series.marker.graphicalProperties.solidFill = _argb(color)
+        color = _chart_color(table.chart)
+        if color is not None:
+            scatter_series.graphicalProperties.line.solidFill = color
+            scatter_series.graphicalProperties.line.width = 22000
+            scatter_series.marker.graphicalProperties.solidFill = color
         scatter.series.append(scatter_series)
         scatter.title = str(table.chart.get("title") or table.key)
+        _apply_axis_titles(scatter, table.chart)
         scatter.height = 8
         scatter.width = 16
         scatter.style = 10
         ws.add_chart(scatter, f"D{header_row}")
         return
-    if kind in ("treemap", "funnel", "bullet", "boxplot", "box", "histogram"):
+    if kind in ("gauge", "heatmap", "waterfall", "treemap", "funnel", "bullet", "boxplot", "box", "histogram"):
         return
     data = Reference(ws, min_col=2, min_row=header_row, max_row=header_row + len(table.rows))
     categories = Reference(ws, min_col=1, min_row=header_row + 1, max_row=header_row + len(table.rows))
@@ -194,17 +214,19 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     chart.add_data(data, titles_from_data=True)
     chart.set_categories(categories)
     chart.title = str(table.chart.get("title") or table.key)
+    if kind in ("bar", "line", "area", "radar", "stacked"):
+        _apply_axis_titles(chart, table.chart)
     chart.height = 8
     chart.width = 16
     chart.style = 10
-    color = table.chart.get("color")
-    if isinstance(color, str) and len(color.lstrip("#")) in (3, 6) and kind in ("bar", "line"):
+    color = _chart_color(table.chart)
+    if color is not None:
         for series in chart.series:
-            if kind == "line":
-                series.graphicalProperties.line.solidFill = _argb(color)
+            if kind in ("line", "radar"):
+                series.graphicalProperties.line.solidFill = color
                 series.graphicalProperties.line.width = 22000
-            else:
-                series.graphicalProperties.solidFill = _argb(color)
+            elif kind in ("bar", "stacked", "area"):
+                series.graphicalProperties.solidFill = color
     ws.add_chart(chart, f"D{header_row}")
 
 

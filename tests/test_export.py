@@ -412,7 +412,46 @@ def test_collect_tables_with_sections():
     assert by_key["Sales"].rows == [{"product": "Pen"}]
     assert by_key["Intro"].rows == [{"text": "Hello."}]
     assert by_key["Totals"].rows == [{"label": "Orders", "value": 42}]
-    assert by_key["Trend"].chart == {"kind": "bar", "title": "Trend", "color": None, "orientation": None}
+    assert by_key["Trend"].chart == {
+        "kind": "bar",
+        "title": "Trend",
+        "color": None,
+        "orientation": None,
+        "x_title": None,
+        "y_title": None,
+    }
+
+
+def test_collect_tables_chart_axis_titles():
+    from isis_report_lib.service import prepare_report
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Trend",
+                "chart": {
+                    "kind": "bar",
+                    "labels": ["Jan"],
+                    "values": [1],
+                    "color": "#1B7A3D",
+                    "x_title": "Month",
+                    "y_title": "Sales",
+                },
+            }
+        ],
+    }
+    dataset, layout, meta = prepare_report(payload)
+    tables, _summaries = collect_tables(dataset, layout, meta)
+    assert tables[0].chart == {
+        "kind": "bar",
+        "title": "Trend",
+        "color": "#1B7A3D",
+        "orientation": None,
+        "x_title": "Month",
+        "y_title": "Sales",
+    }
 
 
 def test_generate_xlsx_from_sections():
@@ -523,6 +562,99 @@ def test_add_native_chart_applies_line_color() -> None:
     )
     _add_native_chart(ws, 1, table)
     assert ws._charts[0].series[0].graphicalProperties.line.solidFill.srgbClr == "FF1B7A3D"
+
+
+@pytest.mark.parametrize("kind", ["bar", "line", "area", "radar", "stacked", "scatter"])
+def test_add_native_chart_applies_axis_titles(kind: str) -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    if kind == "scatter":
+        ws.append(["X", "Value"])
+        ws.append([1, 10])
+        rows = [{"x": 1, "value": 10}]
+        columns = [Column("x", "X"), Column("value", "Value")]
+        chart_spec = {"kind": kind, "numeric_x": True, "title": "Trend", "x_title": "Risk", "y_title": "Return"}
+    else:
+        ws.append(["Label", "Value"])
+        ws.append(["Jan", 10])
+        rows = [{"label": "Jan", "value": 10}]
+        columns = [Column("label", "Label"), Column("value", "Value")]
+        chart_spec = {"kind": kind, "title": "Trend", "x_title": "Month", "y_title": "Sales"}
+    table = Table(key="Trend", columns=columns, rows=rows, chart=chart_spec)
+    _add_native_chart(ws, 1, table)
+    chart = ws._charts[0]
+    assert chart.x_axis.title.tx.rich.p[0].r[0].t == chart_spec["x_title"]
+    assert chart.y_axis.title.tx.rich.p[0].r[0].t == chart_spec["y_title"]
+
+
+def test_add_native_chart_omits_empty_axis_titles() -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Label", "Value"])
+    ws.append(["Jan", 10])
+    table = Table(
+        key="Trend",
+        columns=[Column("label", "Label"), Column("value", "Value")],
+        rows=[{"label": "Jan", "value": 10}],
+        chart={"kind": "bar", "title": "Trend", "x_title": "", "y_title": None},
+    )
+    _add_native_chart(ws, 1, table)
+    assert ws._charts[0].x_axis.title is None
+    assert ws._charts[0].y_axis.title is None
+
+
+@pytest.mark.parametrize("kind", ["bar", "area", "stacked"])
+def test_add_native_chart_applies_fill_color(kind: str) -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Label", "Value"])
+    ws.append(["Jan", 10])
+    table = Table(
+        key="Trend",
+        columns=[Column("label", "Label"), Column("value", "Value")],
+        rows=[{"label": "Jan", "value": 10}],
+        chart={"kind": kind, "title": "Trend", "color": "#1B7A3D"},
+    )
+    _add_native_chart(ws, 1, table)
+    assert ws._charts[0].series[0].graphicalProperties.solidFill.srgbClr == "FF1B7A3D"
+
+
+@pytest.mark.parametrize("kind", ["line", "radar"])
+def test_add_native_chart_applies_stroke_color(kind: str) -> None:
+    from openpyxl import Workbook
+
+    from isis_report_lib.exporting.xlsx import _add_native_chart
+    from isis_report_lib.models import Column, Table
+
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Label", "Value"])
+    ws.append(["Jan", 10])
+    table = Table(
+        key="Trend",
+        columns=[Column("label", "Label"), Column("value", "Value")],
+        rows=[{"label": "Jan", "value": 10}],
+        chart={"kind": kind, "title": "Trend", "color": "#1B7A3D"},
+    )
+    _add_native_chart(ws, 1, table)
+    line = ws._charts[0].series[0].graphicalProperties.line
+    assert line.solidFill.srgbClr == "FF1B7A3D"
+    assert line.width == 22000
 
 
 def test_add_native_chart_is_a_noop_without_data_or_chart_spec() -> None:
@@ -1533,6 +1665,8 @@ def test_add_native_chart_scatter_uses_numeric_x_column() -> None:
     assert series.yVal.numRef.f.endswith("$B$2:$B$3")
     assert series.marker.symbol == "circle"
     assert series.marker.graphicalProperties.solidFill.srgbClr == "FF1B7A3D"
+    assert series.graphicalProperties.line.solidFill.srgbClr == "FF1B7A3D"
+    assert series.graphicalProperties.line.width == 22000
 
 
 def test_add_native_chart_categorical_scatter_is_a_noop() -> None:
@@ -1583,8 +1717,40 @@ def test_generate_xlsx_scatter_with_numeric_x() -> None:
     assert series.xVal.numRef.f.endswith("$A$3:$A$5")
     assert series.yVal.numRef.f.endswith("$B$3:$B$5")
     assert series.marker.graphicalProperties.solidFill.srgbClr == "FF1B7A3D"
+    assert series.graphicalProperties.line.solidFill.srgbClr == "FF1B7A3D"
     csv = generate_csv(payload)
     assert "X,Value\n1,10\n2,20\n3,15\n" in csv
+
+
+def test_generate_xlsx_native_chart_axis_titles_and_hex_color():
+    import io
+
+    from openpyxl import load_workbook
+
+    from isis_report_lib import generate_xlsx
+
+    payload = {
+        "meta": {"title": "T"},
+        "sections": [
+            {
+                "type": "chart",
+                "title": "Trend",
+                "chart": {
+                    "kind": "bar",
+                    "labels": ["Jan", "Feb"],
+                    "values": [10, 20],
+                    "color": "#abc",
+                    "x_title": "Month",
+                    "y_title": "Sales",
+                },
+            }
+        ],
+    }
+    raw = generate_xlsx(payload)
+    chart = load_workbook(io.BytesIO(raw)).active._charts[0]
+    assert chart.x_axis.title.tx.rich.p[0].r[0].t == "Month"
+    assert chart.y_axis.title.tx.rich.p[0].r[0].t == "Sales"
+    assert chart.series[0].graphicalProperties.solidFill.srgbClr == "FFaabbcc"
 
 
 def test_svg_only_chart_kinds_have_no_native_excel_chart() -> None:
@@ -1593,7 +1759,7 @@ def test_svg_only_chart_kinds_have_no_native_excel_chart() -> None:
     from isis_report_lib.exporting.xlsx import _add_native_chart
     from isis_report_lib.models import Column, Table
 
-    for kind in ("treemap", "funnel", "bullet", "boxplot", "box", "histogram"):
+    for kind in ("gauge", "heatmap", "waterfall", "treemap", "funnel", "bullet", "boxplot", "box", "histogram"):
         wb = Workbook()
         ws = wb.active
         ws.append(["Label", "Value"])

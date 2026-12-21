@@ -209,6 +209,8 @@ def _collect(
                     "title": key,
                     "color": spec.get("color"),
                     "orientation": spec.get("orientation"),
+                    "x_title": spec.get("x_title"),
+                    "y_title": spec.get("y_title"),
                 }
                 if numeric_scatter:
                     chart_info["numeric_x"] = True

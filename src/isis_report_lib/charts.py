@@ -1103,10 +1103,20 @@ def _int_option(spec: dict[str, Any], key: str) -> None:
         raise PayloadError(f"Invalid chart {key} (expected a positive integer)", field=key)
 
 
+def _text_option(spec: dict[str, Any], key: str) -> None:
+    """Validate an optional text chart spec option (for example axis titles)."""
+    if key not in spec or spec[key] is None:
+        return
+    if not isinstance(spec[key], str):
+        raise PayloadError(f"Invalid chart {key} (expected a string)", field=key)
+
+
 def build_chart(spec: dict[str, Any]) -> str:
     """Build a chart SVG from a section spec: ``{kind, labels, values, ...}``."""
     _int_option(spec, "width")
     _int_option(spec, "height")
+    _text_option(spec, "x_title")
+    _text_option(spec, "y_title")
     kind = spec.get("kind", "bar")
     if kind == "bar":
         return bar_chart(

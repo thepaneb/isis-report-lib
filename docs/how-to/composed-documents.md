@@ -22,8 +22,8 @@ generate_pdf(payload)
 
 A running balance is just a field with `"running_balance": "<source field>"` -
 cumulative sums computed in row order (e.g. bank statements). XLSX keeps each
-chart's data and adds a native Excel chart (`bar`/`line`/`area`/`pie`/`donut`);
-CSV flattens the chart to label/value rows.
+chart's data and adds a native Excel chart for the supported kinds (see
+*Native Excel charts* below); CSV flattens the chart to label/value rows.
 
 ### Treemap, funnel and bullet
 
@@ -83,6 +83,23 @@ only in XLSX).
 ```python
 {"type": "chart", "title": "Risk vs return",
  "chart": {"kind": "scatter", "x": [1, 2, 3], "values": [10, 20, 15], "color": "#1B7A3D"}}
+```
+
+### Native Excel charts
+
+XLSX adds a native Excel chart for `bar` (vertical or horizontal), `line`,
+`area`, `stacked`, `radar`, `pie`, `donut` and `scatter` with a numeric `x`.
+On axis-based kinds (`bar`/`line`/`area`/`stacked`/`radar`/`scatter`),
+`x_title` and `y_title` set the axis titles (validated as strings); `color`
+paints the line stroke for `line`/`radar`/`scatter` (plus scatter markers) and
+the solid fill for `bar`/`area`/`stacked`. `gauge`, `heatmap`, `waterfall`,
+`treemap`, `funnel`, `bullet`, `boxplot`, `histogram` and labels-only `scatter`
+remain SVG-only (their data rows still flatten to CSV/XLSX).
+
+```python
+{"type": "chart", "title": "Trend",
+ "chart": {"kind": "bar", "labels": ["Jan", "Feb"], "values": [10, 20],
+           "color": "#1B7A3D", "x_title": "Month", "y_title": "Sales"}}
 ```
 
 ### Images, watermark and contents
