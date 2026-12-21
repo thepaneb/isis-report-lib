@@ -113,6 +113,13 @@ def _chart_spec_rows(spec: dict[str, Any], locale: str | None = None) -> tuple[l
             for group in groups
         ]
         return headers, rows
+    if kind == "histogram":
+        from isis_report_lib.charts import histogram_stats
+
+        bins = histogram_stats(spec.get("values", []), spec.get("bins"))
+        headers = ["Bin", "Count"]
+        rows = [[f"{item['low']:g} - {item['high']:g}", item["count"]] for item in bins]
+        return headers, rows
     rows = [[label, value] for label, value in zip(labels, values, strict=False)]
     if kind == "bullet" and targets:
         from isis_report_lib.formatting import localized_label

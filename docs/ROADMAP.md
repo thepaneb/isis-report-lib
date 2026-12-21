@@ -681,13 +681,12 @@ and the Rust port added histogram charts, native chart polish and payload
 validation surfaces. The ideas below keep the Python contracts unchanged.
 
 **Charts**
-- **Histogram charts** - Rust added `kind: "histogram"` (`histogram_chart`):
-  numeric bins with auto `ceil(sqrt(n))` counts or explicit `bins`, frequency
-  bars with tooltips, axis bounds and accessible names as inline SVG. Add a
-  dependency-free Python builder with the same validation/field paths, route
-  `histogram` through sections, `render_chart`, the `chart` CLI and MCP, and
-  flatten bin/count rows in CSV/XLSX/DOCX while staying SVG-only (no native
-  Excel chart).
+- **Histogram charts** - **done (2026-12-20)**: `kind: "histogram"` bins a flat
+  numeric `values` series with auto `ceil(sqrt(n))` or explicit positive
+  `bins`, drawing frequency bars with bin-bound/count tooltips, axis bounds and
+  accessible names; routed through sections, `render_chart`, the `chart` CLI
+  and MCP, flattening one `Bin`/`Count` row per bin in CSV/XLSX/DOCX while
+  staying SVG-only (no native Excel chart).
 - **Native XLSX chart axis titles and colors** - add chart spec `x_title` and
   `y_title` options and apply them to the native openpyxl chart types that
   support axes (bar/line/area/scatter/radar/stacked), keeping `color` applied

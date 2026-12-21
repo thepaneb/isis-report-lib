@@ -2,7 +2,7 @@
 
 Para relatórios livres, passe `sections` em vez de `data` + `layout`. Cada
 entrada é uma de `table` (motor tabular completo), `text`, `kpi`, `chart`
-(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet`/`boxplot` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
+(`bar`/`line`/`area`/`scatter`/`stacked`/`gauge`/`heatmap`/`radar`/`waterfall`/`pie`/`donut`/`treemap`/`funnel`/`bullet`/`boxplot`/`histogram` em SVG inline) ou `crosstab` (pivô com totais) ou `html` (sanitizado com allow-list de tags e
 atributos, sem scripts ou referências de rede):
 
 ```python
@@ -56,6 +56,20 @@ Excel).
 {"type": "chart", "title": "Scores",
  "chart": {"kind": "boxplot", "labels": ["A", "B"],
            "values": [[1, 2, 3, 4, 100], [10, 12, 14]], "outlier_color": "#B03A3A"}}
+```
+
+### Histogramas
+
+Gráficos `histogram` distribuem uma série numérica plana em `values` em
+barras de frequência; `bins` usa `ceil(sqrt(n))` por padrão ou recebe um
+inteiro positivo. O tooltip de cada barra mostra os limites e a contagem, e o
+gráfico tem nome acessível com os totais de valores e bins. CSV/XLSX/DOCX
+achatam uma linha por bin como `Bin` (texto do intervalo) e `Count`; o gráfico
+continua apenas SVG (sem gráfico nativo no Excel).
+
+```python
+{"type": "chart", "title": "Scores",
+ "chart": {"kind": "histogram", "values": [1, 2, 2, 3, 4], "bins": 2}}
 ```
 
 ### Scatter com coluna x numérica

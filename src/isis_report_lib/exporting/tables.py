@@ -189,6 +189,15 @@ def _collect(
                     Column(key="high", label="High"),
                     Column(key="outliers", label="Outliers"),
                 ]
+            elif kind == "histogram":
+                from isis_report_lib.charts import histogram_stats
+
+                bins = histogram_stats(spec.get("values", []), spec.get("bins"))
+                rows = [{"bin": f"{item['low']:g} - {item['high']:g}", "count": item["count"]} for item in bins]
+                columns = [
+                    Column(key="bin", label="Bin"),
+                    Column(key="count", label="Count"),
+                ]
             else:
                 labels = [str(label) for label in spec.get("labels", [])]
                 rows = [{"label": lb, "value": v} for lb, v in zip(labels, spec.get("values", []), strict=True)]
