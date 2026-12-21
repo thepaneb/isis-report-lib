@@ -84,3 +84,27 @@ template in one report (`--template-dir`, `--template-name`, `--max-rows`,
 `--max-bytes`, `--unlimited`, `--json`); in Python use
 `validate_project_summary(payload, template_name="brand.jinja",
 template_dir="templates", limits=...)`.
+
+## Use a custom template over MCP
+
+The MCP `render_html` tool accepts the same `template_dir`, `template_name`,
+`inline_css` and `interactive` options as `render_html`:
+
+```json
+{
+  "name": "render_html",
+  "arguments": {
+    "payload": "{...}",
+    "template_dir": "templates",
+    "template_name": "brand.jinja",
+    "inline_css": false,
+    "interactive": true
+  }
+}
+```
+
+`template_dir` is trusted local configuration (like `lint_template` and
+`validate_payload`), never payload data. Lint or validate the template first,
+and invalid option types report `structuredContent.field` (`template_dir`,
+`template_name`, `inline_css`, `interactive`). The `render_report` prompt points
+agents at these options.

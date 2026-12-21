@@ -620,7 +620,10 @@ título/locale, contagens de linhas/colunas por tabela e contagens `summary` e
 `sections`); `diff` (alias `diff_payloads`) compara duas strings JSON de payload
 (`format` padrão `html`); `inspect_pdf_structure` aceita bytes `pdf_base64` em memória e
 `format` `json`/`text`; as ferramentas reportam falhas de validação com
-`isError: true` e `structuredContent.field`.
+`isError: true` e `structuredContent.field`. `render_html` aceita
+`template_dir`/`template_name` opcionais para templates customizados locais
+confiáveis, além de `inline_css` e `interactive`; tipos de opção inválidos
+reportam `structuredContent.field`.
 
 ## Spec de gráfico para SVG
 

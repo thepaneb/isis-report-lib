@@ -31,6 +31,25 @@ _PAYLOAD_PROPERTIES = {
         "description": "Report payload as a JSON string (object with meta/layout/data or sections).",
     }
 }
+_RENDER_HTML_PROPERTIES = {
+    "payload": _PAYLOAD_PROPERTIES["payload"],
+    "template_dir": {
+        "type": "string",
+        "description": "Trusted local custom template directory layered over the bundled templates.",
+    },
+    "template_name": {
+        "type": "string",
+        "description": "Template to render (default: tabular.jinja; sections payloads use sections.jinja when the default is kept).",
+    },
+    "inline_css": {
+        "type": "boolean",
+        "description": "Inline the stylesheet into style attributes for email clients (needs the [email] extra).",
+    },
+    "interactive": {
+        "type": "boolean",
+        "description": "Add the optional sort/filter script (HTML only).",
+    },
+}
 _VALIDATE_PROPERTIES = {
     "payload": _PAYLOAD_PROPERTIES["payload"],
     "template_name": {
@@ -83,8 +102,8 @@ def _tool(name: str, description: str, properties: dict[str, Any] | None = None,
 TOOLS: tuple[dict[str, Any], ...] = (
     _tool(
         "render_html",
-        "Render the report HTML for a JSON payload (no browser needed).",
-        _PAYLOAD_PROPERTIES,
+        "Render the report HTML for a JSON payload (no browser needed), optionally with a trusted local custom template and email/interactive options.",
+        _RENDER_HTML_PROPERTIES,
         ["payload"],
     ),
     _tool("render_text", "Render the visible-only plain-text export.", _PAYLOAD_PROPERTIES, ["payload"]),
@@ -216,6 +235,21 @@ def _parse_payload(text: str, field: str = "payload") -> dict[str, Any]:
             raise PayloadError("Invalid payload JSON (must be an object or an array)", field=field)
         return loaded
     return {"data": loaded}
+
+
+def _template_options(arguments: dict[str, Any]) -> tuple[str, str | None]:
+    template_name = arguments.get("template_name", "tabular.jinja")
+    if template_name is None:
+        template_name = "tabular.jinja"
+    if not isinstance(template_name, str):
+        raise PayloadError("Invalid template_name (must be a string)", field="template_name")
+    template_name = template_name.strip() or "tabular.jinja"
+    template_dir = arguments.get("template_dir")
+    if template_dir is not None:
+        if not isinstance(template_dir, str):
+            raise PayloadError("Invalid template_dir (must be a string)", field="template_dir")
+        template_dir = template_dir.strip() or None
+    return template_name, template_dir
 
 
 def _render_for_diff(payload: dict[str, Any], output_format: str) -> str:
@@ -379,17 +413,7 @@ def _call_tool(params: Any) -> dict[str, Any]:
         if name == "validate_payload":
             from isis_report_lib.service import validate_project_summary
 
-            template_name = arguments.get("template_name", "tabular.jinja")
-            if template_name is None:
-                template_name = "tabular.jinja"
-            if not isinstance(template_name, str):
-                raise PayloadError("Invalid template_name (must be a string)", field="template_name")
-            template_name = template_name.strip() or "tabular.jinja"
-            template_dir = arguments.get("template_dir")
-            if template_dir is not None:
-                if not isinstance(template_dir, str):
-                    raise PayloadError("Invalid template_dir (must be a string)", field="template_dir")
-                template_dir = template_dir.strip() or None
+            template_name, template_dir = _template_options(arguments)
             limits: dict[str, int] = {}
             for key in ("max_rows", "max_bytes"):
                 value = arguments.get(key)
@@ -422,7 +446,36 @@ def _call_tool(params: Any) -> dict[str, Any]:
         )
 
         if name == "render_html":
-            return _tool_result(render_html(payload))
+            from pathlib import Path
+
+            from jinja2 import TemplateNotFound, TemplateSyntaxError
+
+            from isis_report_lib.errors import TemplateError
+
+            template_name, template_dir = _template_options(arguments)
+            inline_css = arguments.get("inline_css", False)
+            if not isinstance(inline_css, bool):
+                raise PayloadError("Invalid inline_css (must be a boolean)", field="inline_css")
+            interactive = arguments.get("interactive", False)
+            if not isinstance(interactive, bool):
+                raise PayloadError("Invalid interactive (must be a boolean)", field="interactive")
+            try:
+                return _tool_result(
+                    render_html(
+                        payload,
+                        template_dir=template_dir,
+                        template_name=template_name,
+                        inline_css=inline_css,
+                        interactive=interactive,
+                    )
+                )
+            except TemplateNotFound:
+                raise PayloadError(f"Template {template_name!r} not found", field="template_name") from None
+            except TemplateSyntaxError as error:
+                raise PayloadError(f"Template {template_name!r} has a syntax error: {error}", field="template_name") from None
+            except TemplateError as error:
+                field = "template_dir" if template_dir is not None and not Path(template_dir).is_dir() else "template_name"
+                raise PayloadError(str(error), field=field) from None
         if name == "render_text":
             return _tool_result(render_text(payload))
         if name == "generate_csv":
@@ -502,7 +555,9 @@ def _prompt_result(name: str, arguments: Any) -> dict[str, Any] | None:
         "You are preparing an isis-report-lib report. Read the "
         f"{SKILL_RESOURCE_URI} and {SCHEMA_RESOURCE_URI} resources, build a valid JSON payload "
         "with matching meta layout and data, validate it, then call the matching MCP tool for "
-        f"the requested {output_format} output. Keep numbers, locale and currency consistent in meta."
+        f"the requested {output_format} output. For HTML with a custom template, pass the trusted "
+        "local template_dir (and optional template_name, inline_css, interactive) to render_html "
+        "after linting the template. Keep numbers, locale and currency consistent in meta."
     )
     return {
         "description": "Render a report with isis-report-lib",

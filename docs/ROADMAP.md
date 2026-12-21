@@ -1050,12 +1050,15 @@ unchanged.
   DOCTYPE/entity rejection and the byte cap, `--sheet` remains Excel-only and
   `--delimiter` CSV-only. README, EN/PT-BR loading-data/CLI recipes,
   toolbox/llms, agent skill and tests are updated.
-- **MCP custom template rendering** - add optional `template_dir`,
-  `template_name`, `inline_css` and `interactive` arguments to MCP
-  `render_html`, wired to `render_html`; `template_dir` stays trusted local
-  configuration (like `lint_template`/`validate_payload`), never payload, and
-  invalid argument types report field-aware errors. The `render_report` prompt,
-  agent skill, MCP/toolbox/llms docs and tests cover custom templates.
+- **MCP custom template rendering** - **done (2026-12-21)**: `render_html`
+  accepts optional `template_dir`, `template_name`, `inline_css` and
+  `interactive` and maps them to `render_html(payload, ...)`; `template_dir`
+  stays trusted local configuration (like `lint_template`/`validate_payload`),
+  never payload, and invalid argument types plus missing directories/templates
+  and syntax errors raise field-aware tool errors (`structuredContent.field`).
+  The `render_report` prompt mentions the custom-template options; the agent
+  skill, README, MCP/custom-template/cookbook/toolbox/llms docs and tests cover
+  custom templates.
 
 **Deliberately not proposed**
 - No new runtime dependencies: Babel and stdlib `zoneinfo` cover time/datetime
@@ -1067,7 +1070,7 @@ unchanged.
   importer, HTML streaming, argv passwords or Rust-specific WASM/PyO3/
   differential parity harness (unchanged non-goals).
 
-**Suggested priority:** MCP custom template rendering.
+**Suggested priority:** survey 16 items are complete; cut the next release.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

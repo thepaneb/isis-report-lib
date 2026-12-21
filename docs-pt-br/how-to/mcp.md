@@ -24,7 +24,7 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 
 | Ferramenta | Argumentos | Resultado |
 | --- | --- | --- |
-| `render_html` | `payload` (string JSON) | HTML do relatório |
+| `render_html` | `payload` (string JSON), `template_dir`, `template_name`, `inline_css` e `interactive` opcionais | HTML do relatório (template Jinja customizado e opções de email/interatividade) |
 | `render_text` | `payload` | exportação em texto puro só com o visível |
 | `generate_csv` | `payload` | texto CSV |
 | `generate_markdown` | `payload` | Markdown no formato GitHub |
@@ -41,6 +41,14 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` da pasta `.xlsx` (precisa do extra `[xlsx]`) |
 | `export_docx` | `payload` | JSON `{mime_type, size, base64}` do documento Word `.docx` (precisa do extra `[docx]`) |
 | `write_parquet` | `payload`, `table` opcional | JSON `{mime_type, size, base64}` de uma tabela Parquet (precisa do extra `[arrow]`) |
+
+`render_html` mapeia para `render_html(payload, ...)` e aceita `template_dir`/
+`template_name` opcionais (templates Jinja customizados, veja
+[Templates e componentes customizados](custom-templates.md)), `inline_css`
+(HTML amigável para email; precisa do extra `[email]`) e `interactive` (script
+de ordenação/filtro, só HTML). `template_dir` é configuração local confiável,
+nunca payload; tipos de opção inválidos reportam `structuredContent.field`
+(`template_dir`, `template_name`, `inline_css`, `interactive`).
 
 `export_xlsx`, `export_docx` e `write_parquet` retornam bytes em memória em
 base64 com as mesmas quotas e erros com campo; a ausência de um extra opcional
@@ -66,8 +74,9 @@ embutido de `agent_skill()`) e `isis-report://payload-schema`
 (`application/schema+json`, o JSON Schema do payload). O prompt `render_report`
 aceita um argumento opcional `format` (`html` por padrão) e devolve uma
 mensagem do usuário que aponta o agente para esses recursos, pede um payload
-válido com `meta`/`layout`/`data` coerentes e direciona para a ferramenta MCP
-do formato solicitado.
+válido com `meta`/`layout`/`data` coerentes, direciona para a ferramenta MCP
+do formato solicitado e, para HTML, menciona as opções de template customizado
+(`template_dir`/`template_name`, `inline_css`, `interactive`) de `render_html`.
 
 ## Ferramentas de inspeção e validação
 
@@ -114,6 +123,10 @@ busca também informam o campo (`payload`, `spec` ou `name`).
 - Caminhos, URLs, senhas e chaves no payload nunca são lidos; imagens são
   data URIs apenas. `inspect_pdf_structure` decodifica bytes PDF em base64 na
   memória (`password` opcional na requisição) e nunca lê caminho ou URL.
+- Opções de template customizado (`template_dir`/`template_name`) são
+  configuração local confiável, nunca dados do payload (como
+  `lint_template`/`validate_payload`); templates ficam dentro do ambiente Jinja
+  em sandbox.
 
 ## Uso em processo
 

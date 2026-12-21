@@ -24,7 +24,7 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `render_html` | `payload` (JSON string) | the report HTML |
+| `render_html` | `payload` (JSON string), optional `template_dir`, `template_name`, `inline_css`, `interactive` | the report HTML (custom Jinja template and email/interactive options) |
 | `render_text` | `payload` | the visible-only plain-text export |
 | `generate_csv` | `payload` | CSV text |
 | `generate_markdown` | `payload` | GitHub-flavored Markdown |
@@ -41,6 +41,14 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` of the `.xlsx` workbook (needs `[xlsx]` extra) |
 | `export_docx` | `payload` | JSON `{mime_type, size, base64}` of the Word `.docx` document (needs `[docx]` extra) |
 | `write_parquet` | `payload`, optional `table` | JSON `{mime_type, size, base64}` of one Parquet table (needs `[arrow]` extra) |
+
+`render_html` maps to `render_html(payload, ...)` and accepts optional
+`template_dir`/`template_name` (custom Jinja templates, see
+[Custom templates](custom-templates.md)), `inline_css` (email-friendly HTML;
+needs the `[email]` extra) and `interactive` (sort/filter script, HTML only).
+`template_dir` is trusted local configuration, never payload; invalid option
+types report `structuredContent.field` (`template_dir`, `template_name`,
+`inline_css`, `interactive`).
 
 `export_xlsx`, `export_docx` and `write_parquet` return base64-encoded
 in-memory bytes with the same quotas and field-aware errors; a missing optional
@@ -66,8 +74,10 @@ resources are available: `isis-report://skill` (`text/markdown`, the bundled
 (`application/schema+json`, the report payload JSON Schema). The
 `render_report` prompt accepts an optional `format` argument (`html` by default)
 and returns a user message that points the agent at those resources, asks for a
-valid payload with matching `meta`/`layout`/`data`, and directs it to the
-matching MCP tool for the requested format.
+valid payload with matching `meta`/`layout`/`data`, directs it to the matching
+MCP tool for the requested format and, for HTML, mentions the custom
+template options (`template_dir`/`template_name`, `inline_css`, `interactive`)
+of `render_html`.
 
 ## Inspection and validation tools
 
@@ -112,6 +122,9 @@ also report their field (`payload`, `spec` or `name`).
 - Payload paths, URLs, passwords and keys are never read from payloads; images
   are data URIs only. `inspect_pdf_structure` decodes in-memory base64 PDF bytes
   (optional `password` in the request) and never reads a path or URL.
+- Custom template options (`template_dir`/`template_name`) are trusted local
+  configuration, never payload data (like `lint_template`/`validate_payload`);
+  templates stay inside the sandboxed Jinja environment.
 
 ## In-process use
 
