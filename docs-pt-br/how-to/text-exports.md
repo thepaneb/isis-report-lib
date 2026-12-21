@@ -11,9 +11,10 @@ Markdown (GitHub-flavored; CLI: `--format markdown` ou saída `.md`).
 `generate_json(payload)` exporta tabelas e resumo em JSON,
 `generate_jsonl(payload)` faz o mesmo com um objeto por linha (para streaming)
 e
-`write_parquet(payload, stream)` grava uma tabela em Parquet (precisa do extra
-`[arrow]`) e `generate_docx(payload)` grava um documento Word (precisa do extra
-`[docx]`). A exportação Word mantém `sections` na ordem (parágrafos de texto,
+`generate_parquet(payload, table=None)` (e o async `agenerate_parquet`) devolve
+uma tabela em bytes Parquet e `write_parquet(payload, stream)` grava os mesmos
+bytes em um stream (precisa do extra `[arrow]`); `generate_docx(payload)` grava
+um documento Word (precisa do extra `[docx]`). A exportação Word mantém `sections` na ordem (parágrafos de texto,
 seções `table` com seu resumo, tabelas de KPI, tabelas de crosstab, dados de
 gráficos em tabela, itens do TOC e HTML sanitizado como texto) e embute
 `meta.logo` e `image` em data URI (PNG/JPEG/GIF) com legenda e texto alternativo;

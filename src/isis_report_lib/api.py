@@ -434,6 +434,37 @@ def generate_jsonl_from_toon(text: str, limits: dict[str, int] | None = None) ->
     return generate_jsonl(parse_toon(text), limits)
 
 
+async def agenerate_parquet(
+    payload: dict[str, Any] | ReportPayload,
+    table: str | None = None,
+    limits: dict[str, int] | None = None,
+) -> bytes:
+    """Generate Parquet bytes for one collected table (async, needs ``[arrow]``).
+
+    ``table`` selects the table by key (default: the first one).
+    """
+    import io
+
+    from isis_report_lib.exporting import collect_tables
+    from isis_report_lib.exporting import write_parquet as _write_parquet
+    from isis_report_lib.service import prepare_report
+
+    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
+    tables, _summaries = collect_tables(dataset, layout, meta)
+    buffer = io.BytesIO()
+    _write_parquet(tables, buffer, table)
+    return buffer.getvalue()
+
+
+def generate_parquet(
+    payload: dict[str, Any] | ReportPayload,
+    table: str | None = None,
+    limits: dict[str, int] | None = None,
+) -> bytes:
+    """Generate Parquet bytes for one collected table (sync, needs ``[arrow]``)."""
+    return _run(agenerate_parquet(payload, table, limits))
+
+
 def write_parquet(
     payload: dict[str, Any] | ReportPayload,
     stream: Any,
@@ -441,13 +472,9 @@ def write_parquet(
     limits: dict[str, int] | None = None,
 ) -> None:
     """Write one report table as Parquet to ``stream`` (sync, needs ``[arrow]``)."""
-    from isis_report_lib.exporting import collect_tables
-    from isis_report_lib.exporting import write_parquet as _write_parquet
-    from isis_report_lib.service import prepare_report
-
-    dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
-    tables, _summaries = collect_tables(dataset, layout, meta)
-    _write_parquet(tables, stream, table)
+    if stream is None:
+        raise ValueError("write_parquet requires a binary stream")
+    stream.write(generate_parquet(payload, table=table, limits=limits))
 
 
 def generate_docx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> bytes:

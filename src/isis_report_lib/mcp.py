@@ -324,10 +324,10 @@ def _call_tool(params: Any) -> dict[str, Any]:
             generate_json,
             generate_jsonl,
             generate_markdown,
+            generate_parquet,
             generate_xlsx,
             render_html,
             render_text,
-            write_parquet,
         )
 
         if name == "render_html":
@@ -351,11 +351,10 @@ def _call_tool(params: Any) -> dict[str, Any]:
             table = arguments.get("table")
             if table is not None and not isinstance(table, str):
                 raise PayloadError("Invalid table (must be a string)", field="table")
-            import io
-
-            buffer = io.BytesIO()
-            write_parquet(payload, buffer, table or None)
-            return _binary_tool_result(buffer.getvalue(), "application/vnd.apache.parquet")
+            return _binary_tool_result(
+                generate_parquet(payload, table=table or None),
+                "application/vnd.apache.parquet",
+            )
         raise PayloadError(f"Unknown tool: {name!r}", field="name")
     except ReportError as error:
         return _tool_error(str(error), error.field)

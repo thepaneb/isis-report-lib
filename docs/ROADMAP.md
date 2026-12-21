@@ -658,12 +658,12 @@ Babel/CLDR, Chromium and standard-library contracts intact.
   `--native-sparklines`, wired to `xlsx_options` for single and batch
   `--format xlsx` (exit 2 with a clear error for other formats); the parser-driven
   shell completions and man page include them and the CLI recipes document them.
-- **`generate_parquet` public helper** - the Rust port exposes both
-  `write_parquet` and `generate_parquet`; Python only has the stream writer.
-  Add `generate_parquet(payload, table=None, limits=None) -> bytes` (and an
-  async `agenerate_parquet` if the CSV/XLSX/DOCX pattern warrants it), have
-  `write_parquet` delegate, export it from the package root, update the public
-  API snapshot and guide, and let MCP/CLI reuse it.
+- **`generate_parquet` public helper** - **done (2026-12-20)**:
+  `generate_parquet(payload, table=None, limits=None) -> bytes` and async
+  `agenerate_parquet` return one collected table as Parquet bytes (needs
+  `[arrow]`, table selected by key or first by default); `write_parquet`
+  delegates to it, the package root/public API snapshot/docs export it, and the
+  MCP `write_parquet` tool reuses it.
 
 **Deliberately not proposed**
 - PAdES remains a non-goal; HTML streaming stays deferred after its measured

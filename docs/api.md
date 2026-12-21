@@ -104,6 +104,24 @@ Generate a PDF (sync) from `.toon` text.
 
 Requires the optional `[pdf]` extra (Playwright + Chromium).
 
+### `agenerate_parquet`
+
+```python
+async def agenerate_parquet(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, table: str | None = None, limits: dict[str, int] | None = None) -> bytes
+```
+
+Generate Parquet bytes for one collected table (async, needs `[arrow]`).
+
+`table` selects the table by key (default: the first one).
+
+### `generate_parquet`
+
+```python
+def generate_parquet(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, table: str | None = None, limits: dict[str, int] | None = None) -> bytes
+```
+
+Generate Parquet bytes for one collected table (sync, needs `[arrow]`).
+
 ### `agenerate_xlsx`
 
 ```python

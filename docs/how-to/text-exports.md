@@ -11,9 +11,10 @@ Markdown tables (CLI: `--format markdown` or a `.md` output).
 `generate_json(payload)` exports the tables and summary as JSON,
 `generate_jsonl(payload)` does the same one object per line (for streaming),
 and
-`write_parquet(payload, stream)` writes one table as Parquet (needs the
-`[arrow]` extra) and `generate_docx(payload)` writes a Word document (needs the
-`[docx]` extra). The Word export keeps composed `sections` in order (text
+`generate_parquet(payload, table=None)` (and async `agenerate_parquet`) returns one
+table as Parquet bytes and `write_parquet(payload, stream)` writes the same bytes
+to a stream (needs the `[arrow]` extra); `generate_docx(payload)` writes a Word
+document (needs the `[docx]` extra). The Word export keeps composed `sections` in order (text
 paragraphs, table sections with their summary, KPI tables, crosstab tables,
 chart data tables, TOC bullets and sanitized HTML as text) and embeds
 `meta.logo` and `image` section data URIs (PNG/JPEG/GIF) with caption and alt

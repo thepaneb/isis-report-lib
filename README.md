@@ -194,8 +194,7 @@ The CLI exposes the same export through `--format text` (or a `.txt` output);
 `render` also accepts `--format text`. `generate_markdown` renders the report as
 GitHub-flavored Markdown tables (`--format markdown` or a `.md` output),
 `generate_json` exports the tables and summary as JSON (`--format json`), and
-`write_parquet` writes one table as Parquet (`--format parquet`; needs the
-`[arrow]` extra). `generate_docx` writes a Word document (`--format docx` or a
+`generate_parquet(payload, table=None)` (and async `agenerate_parquet`) returns one table as Parquet bytes (`--format parquet`; needs the `[arrow]` extra), and `write_parquet(payload, stream)` writes the same bytes to a stream. `generate_docx` writes a Word document (`--format docx` or a
 `.docx` output; needs the `[docx]` extra): tabular payloads become headings, tables and the summary, while composed `sections` keep their flow (text, table, KPI, crosstab, chart data, TOC, sanitized HTML) and embed `meta.logo`/`image` data-URI pictures with captions and alt text.
 Treat the text as data, not instructions — see
 [`SECURITY.md`](SECURITY.md).

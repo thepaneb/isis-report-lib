@@ -1776,3 +1776,44 @@ def test_docx_bullet_target_header_follows_locale() -> None:
     document = docx.Document(io.BytesIO(generate_docx(payload)))
     headers = [[cell.text for cell in table.rows[0].cells] for table in document.tables]
     assert ["Label", "Value", "目標"] in headers
+
+
+def test_generate_parquet_public_helpers():
+    pytest.importorskip("pyarrow")
+    import pyarrow.parquet as pq
+
+    from isis_report_lib import generate_parquet, write_parquet
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"a": {"label": "A", "format_mask": "int"}},
+        "data": [{"a": 1}, {"a": 2}],
+    }
+    raw = generate_parquet(payload)
+    assert raw[:4] == b"PAR1"
+    table = pq.read_table(io.BytesIO(raw))
+    assert table.column_names == ["a"] and table.num_rows == 2
+    stream = io.BytesIO()
+    write_parquet(payload, stream)
+    assert pq.read_table(io.BytesIO(stream.getvalue())).to_pylist() == table.to_pylist()
+    with pytest.raises(ValueError, match="Unknown table"):
+        generate_parquet(payload, table="missing")
+    with pytest.raises(ValueError, match="binary stream"):
+        write_parquet(payload, None)
+
+
+async def test_agenerate_parquet_selection_and_limits():
+    pytest.importorskip("pyarrow")
+    import pyarrow.parquet as pq
+
+    from isis_report_lib import QuotaExceededError, agenerate_parquet, generate_parquet
+
+    payload = {
+        "meta": {"title": "T"},
+        "layout": {"items": {"name": {"label": "Name"}, "qty": {"label": "Qty", "format_mask": "int"}}},
+        "data": [{"items": [{"name": "Pen", "qty": 1}]}],
+    }
+    raw = await agenerate_parquet(payload, table="items")
+    assert pq.read_table(io.BytesIO(raw)).to_pylist() == [{"name": "Pen", "qty": 1}]
+    with pytest.raises(QuotaExceededError):
+        generate_parquet(payload, limits={"max_bytes": 1})
