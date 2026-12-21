@@ -64,6 +64,7 @@ def test_resources_and_prompts():
     assert prompts == list(PROMPTS)
     assert prompts[0]["name"] == "render_report"
     assert prompts[0]["arguments"][0]["name"] == "format"
+    assert "docx" in prompts[0]["arguments"][0]["description"]
     prompt = handle({"jsonrpc": "2.0", "id": 6, "method": "prompts/get", "params": {"name": "render_report"}})["result"]
     assert prompt["description"] == "Render a report with isis-report-lib"
     text = prompt["messages"][0]["content"]["text"]
@@ -102,6 +103,7 @@ def test_tools_list_and_jsonrpc_errors():
         "diff_payloads",
         "write_parquet",
         "export_xlsx",
+        "export_docx",
         "qr_code",
     }
     by_name = {tool["name"]: tool for tool in tools}
@@ -130,6 +132,7 @@ def test_tools_list_and_jsonrpc_errors():
     assert by_name["diff"]["inputSchema"]["required"] == ["left", "right"]
     assert by_name["diff_payloads"]["inputSchema"] == by_name["diff"]["inputSchema"]
     assert by_name["export_xlsx"]["inputSchema"]["required"] == ["payload"]
+    assert by_name["export_docx"]["inputSchema"]["required"] == ["payload"]
     assert by_name["write_parquet"]["inputSchema"]["required"] == ["payload"]
     unknown = handle({"jsonrpc": "2.0", "id": 4, "method": "nope"})
     assert unknown["error"]["code"] == -32601
@@ -219,6 +222,30 @@ def test_qr_code_tool_renders_svg_and_validates_options(monkeypatch):
     missing = _call("qr_code", {"value": "hello"})
     assert missing["isError"] is True
     assert "barcode" in missing["content"][0]["text"]
+
+
+def test_export_docx_tool_returns_base64_document_and_install_hint(monkeypatch):
+    import sys
+
+    docx = pytest.importorskip("docx")
+    result = _call("export_docx", {"payload": PAYLOAD_TEXT})
+    assert result["isError"] is False
+    encoded = json.loads(result["content"][0]["text"])
+    assert encoded["mime_type"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    raw = base64.b64decode(encoded["base64"])
+    assert encoded["size"] == len(raw)
+    assert result["structuredContent"] == encoded
+    document = docx.Document(io.BytesIO(raw))
+    assert "Hi" in [paragraph.text for paragraph in document.paragraphs]
+
+    limited = json.dumps({"meta": {"title": "T", "limits": {"max_rows": 1}}, "data": [{"a": 1}, {"a": 2}]})
+    quota = _call("export_docx", {"payload": limited})
+    assert quota["isError"] is True and "max_rows" in quota["content"][0]["text"]
+
+    monkeypatch.setitem(sys.modules, "docx", None)
+    missing = _call("export_docx", {"payload": PAYLOAD_TEXT})
+    assert missing["isError"] is True
+    assert "docx" in missing["content"][0]["text"]
 
 
 def test_validate_payload_tool_summarizes_and_reports_fields(tmp_path):

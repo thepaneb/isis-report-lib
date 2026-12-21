@@ -38,6 +38,8 @@ so an installed package always carries the version matching the code.
   JSON, JSONL, TOON, CSV, Markdown, Excel (`.xlsx`/`.xlsm` + `--sheet`),
   Parquet and XML, with `--input-format` overrides and batch/directory
   discovery.
+- MCP binary exports (`export_xlsx`, `export_docx` with the optional `[docx]`
+  extra, `write_parquet`) return base64 JSON with install hints.
 - Security rules (untrusted data, no paths/URLs/passwords in payloads, quotas).
 - Pitfalls (raw data without a layout, WeasyPrint limits, Factur-X PDF/A-3b,
   sign after encrypt).

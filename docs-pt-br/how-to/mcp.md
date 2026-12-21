@@ -39,7 +39,12 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `diff_payloads` | igual a `diff` | alias de `diff` (mesmo diff unificado ou `identical`) |
 | `validate_payload` | `payload`, `template_name`, `template_dir`, `max_rows` e `max_bytes` opcionais | relatório JSON consolidado (`valid`, resumo do payload, `limits` efetivos, `template` variáveis/desconhecidas, `errors`) |
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` da pasta `.xlsx` (precisa do extra `[xlsx]`) |
+| `export_docx` | `payload` | JSON `{mime_type, size, base64}` do documento Word `.docx` (precisa do extra `[docx]`) |
 | `write_parquet` | `payload`, `table` opcional | JSON `{mime_type, size, base64}` de uma tabela Parquet (precisa do extra `[arrow]`) |
+
+`export_xlsx`, `export_docx` e `write_parquet` retornam bytes em memória em
+base64 com as mesmas quotas e erros com campo; a ausência de um extra opcional
+retorna `isError: true` com a dica de instalação.
 
 `qr_code` envolve `qr_code()` e devolve texto SVG; usa o extra opcional
 `[barcode]` (segno), e a ausência do extra retorna `isError: true` com a dica de

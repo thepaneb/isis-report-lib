@@ -963,13 +963,14 @@ contracts, optional extras and fail-closed security boundaries unchanged.
 
 **Documents and agents**
 
-- **MCP `export_docx` and prompt parity** - expose `generate_docx` as the MCP
-  `export_docx` tool returning JSON `{mime_type, size, base64}` with
-  `application/vnd.openxmlformats-officedocument.wordprocessingml.document`,
-  reusing `_binary_tool_result`, quotas and field-aware errors; a missing
+- **MCP `export_docx` and prompt parity** - **done (2026-12-21)**: the stdio
+  server exposes `generate_docx` as `export_docx`, returning JSON
+  `{mime_type, size, base64}` with
+  `application/vnd.openxmlformats-officedocument.wordprocessingml.document`
+  through `_binary_tool_result`, quotas and field-aware errors; a missing
   `[docx]` extra returns `isError: true` with the install hint. The
-  `render_report` prompt format list, agent skill, MCP/toolbox/llms docs and
-  tests include DOCX.
+  `render_report` prompt format list, agent skill, MCP/cookbook/toolbox/llms
+  docs and tests include DOCX.
 - **DOCX options and async parity** - `generate_docx`, `generate_docx_from_toon`
   and `Report.export_docx` accept `docx_options={"reproducible": True}`, which
   rewrites the zip with the fixed timestamp (`1980-01-01`) and fixed document
@@ -991,7 +992,7 @@ contracts, optional extras and fail-closed security boundaries unchanged.
 - No Rust-specific WASM/PyO3 bindings or differential parity harness; DOCX
   remains Python-only and Rust-specific micro-optimizations are not ported.
 
-**Suggested priority:** MCP `export_docx`, DOCX options and async parity.
+**Suggested priority:** DOCX options and async parity.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
