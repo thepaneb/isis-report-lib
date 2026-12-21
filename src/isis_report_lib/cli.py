@@ -221,6 +221,13 @@ def build_parser() -> argparse.ArgumentParser:
     mcp = sub.add_parser("mcp", help="Run a stdio Model Context Protocol server (JSON-RPC over stdin/stdout).")
     mcp.set_defaults(func=_cmd_mcp)
 
+    migrate = sub.add_parser("migrate", help="Generate a starter payload and inventory from another report tool.")
+    migrate.add_argument("tool", choices=["jrxml"], help="Source tool/format to scan (currently jrxml).")
+    migrate.add_argument("input", type=Path, help="Input file (.jrxml).")
+    migrate.add_argument("--json", action="store_true", help="Print the migration report {payload, inventory} as JSON.")
+    migrate.add_argument("-o", "--output", type=Path, default=None, help="Write the starter payload JSON to this file.")
+    migrate.set_defaults(func=_cmd_migrate)
+
     lint = sub.add_parser("lint", help="Lint a template against the rendering context.")
     lint.add_argument("template", help="Template file or bundled template name (e.g. tabular.jinja).")
     lint.add_argument("-i", "--input", type=Path, default=None, help="Payload file used to bind the metadata.")
@@ -1232,6 +1239,51 @@ def _cmd_skill(args: argparse.Namespace) -> int:
         print(str(args.output))
     else:
         print(text, end="" if text.endswith("\n") else "\n")
+    return 0
+
+
+def _cmd_migrate(args: argparse.Namespace) -> int:
+    """Scan a legacy report file into a starter payload plus a migration inventory."""
+    from isis_report_lib.errors import ReportError
+    from isis_report_lib.jrxml import jrxml_to_payload
+
+    try:
+        data = args.input.read_bytes()
+    except FileNotFoundError:
+        print(f"isis-report: error: not found: {args.input}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"isis-report: error: cannot read {args.input}: {error}", file=sys.stderr)
+        return 2
+    try:
+        report = jrxml_to_payload(data)
+    except ReportError as error:
+        suffix = f" ({error.field})" if error.field else ""
+        print(f"isis-report: error: {error}{suffix}", file=sys.stderr)
+        return 2
+    payload = report["payload"]
+    inventory = report["inventory"]
+    if args.output is not None:
+        try:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+        except OSError as error:
+            print(f"isis-report: error: cannot write {args.output}: {error}", file=sys.stderr)
+            return 2
+    if args.json:
+        print(json.dumps({"payload": payload, "inventory": inventory}, ensure_ascii=False, indent=2))
+    elif args.output is not None:
+        print(str(args.output))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    if not args.json:
+        print(f"inventory ({len(inventory)}):", file=sys.stderr)
+        for item in inventory:
+            print(f"  - {item['kind']}: {item['detail']} -- {item['hint']}", file=sys.stderr)
     return 0
 
 

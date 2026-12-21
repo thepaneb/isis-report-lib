@@ -770,14 +770,16 @@ ideas below keep the Python contracts unchanged.
   PDF/UA markers, and link the new tools from the how-to hub and toolbox.
 
 **Migration tools**
-- **JRXML migration scanner** - add `isis-report migrate jrxml <input.jrxml>
-  [--json] [-o payload.json]` (or a documented script if a CLI surface is not
-  warranted) that safely parses JRXML (rejecting DOCTYPE/entity declarations
-  before parsing, no Java expression evaluation), emits a starter payload from
-  `<field>`/`<group>`/`<variable>`/pattern hints, and returns an inventory of
-  constructs needing manual work (scriptlets, subreports, expressions,
-  barcodes, crosstabs/charts, absolute layout); cover fixtures, malicious XML,
-  field-aware errors and the Jasper migration guide/toolbox.
+- **JRXML migration scanner** - **done (2026-12-21)**: `isis-report migrate
+  jrxml <input.jrxml> [--json] [-o payload.json]` safely parses JRXML
+  (rejecting DOCTYPE/entity declarations before parsing, no Java expression
+  evaluation), emits a starter payload from
+  `<field>`/`<group>`/`<variable>`/text-field `pattern` hints (aggregates,
+  decimals, nested group skeleton) and returns an inventory of constructs
+  needing manual work (scriptlets, subreports, charts, crosstabs, barcodes,
+  images, parameters, queries, complex expressions, absolute layout); covered
+  by fixtures, hostile XML and field-aware `InputError` tests, and documented
+  in the Jasper migration guide and toolbox.
 - **PDF migration comparison helper** - **done (2026-12-21)**:
   `scripts/compare_migration_pdfs.py old.pdf new.pdf [--out DIR] [--report FILE] [--zoom N]`
   compares any legacy tool's PDF with the new isis-report PDF using page counts
@@ -796,8 +798,7 @@ ideas below keep the Python contracts unchanged.
   stay limited to openpyxl-supported kinds; Rust-specific WASM/PyO3 bindings and
   the differential parity harness stay outside the Python package.
 
-**Suggested priority:** JRXML scanner, then Styler/Great Tables recipes and the
-migration hub.
+**Suggested priority:** Styler/Great Tables recipes and the migration hub.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

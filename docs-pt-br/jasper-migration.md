@@ -90,6 +90,26 @@ não confiáveis e escapados, e templates são Jinja em sandbox - veja
 [STANDARDS](https://thepaneb.github.io/isis-report-lib/STANDARDS/) §3.2. Nunca
 carregue templates de fonte não confiável.
 
+## Scanner inicial
+
+`isis-report migrate jrxml report.jrxml -o payload.json` lê um arquivo JRXML
+com segurança (declarações DOCTYPE/entidade são rejeitadas antes do parse;
+expressões Java nunca são avaliadas) e grava um payload inicial derivado de
+`<field>`, `<group>`, `<variable>` e dicas de `pattern` em textField. O CLI
+também imprime entradas de inventário (ou devolve `{payload, inventory}` com
+`--json`) para construções que precisam de porta manual: scriptlets, subreports,
+gráficos, crosstabs, códigos de barras, imagens, parâmetros, consultas SQL,
+expressões complexas e layout absoluto x/y/width/height.
+
+```bash
+isis-report migrate jrxml report.jrxml -o payload.json
+isis-report migrate jrxml report.jrxml --json > migration-report.json
+isis-report validate payload.json --json
+```
+
+O scanner é um ponto de partida, não um renderizador; valide e remodele o
+payload com a checklist abaixo.
+
 ## Checklist de migração
 
 Um playbook passo a passo para migrar um relatório de cada vez.

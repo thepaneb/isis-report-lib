@@ -156,6 +156,9 @@ isis-report man > isis-report.1
 # Lint a template against the rendering context (exit 1 on unknown names)
 isis-report lint templates/report.jinja --input payload.json
 
+# Scan a JRXML report into a starter payload plus an inventory of manual work
+isis-report migrate jrxml legacy.jrxml -o payload.json
+
 # Validate payloads/templates; --json keeps checked/problems and adds payload summaries
 isis-report validate payload.json --json
 
