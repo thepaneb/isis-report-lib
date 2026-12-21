@@ -25,6 +25,7 @@ from isis_report_lib.api import (
     render_text,
     write_parquet,
 )
+from isis_report_lib.completions import SHELLS
 from isis_report_lib.inputs import from_csv, from_jsonl
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
@@ -287,6 +288,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     structure.add_argument("--json", action="store_true", help="Print the tree as JSON.")
     structure.set_defaults(func=_cmd_structure)
+
+    completions = sub.add_parser("completions", help="Print shell completion code for isis-report.")
+    completions.add_argument("shell", choices=list(SHELLS), help="Target shell.")
+    completions.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
+    completions.set_defaults(func=_cmd_completions)
+
+    man = sub.add_parser("man", help="Print the isis-report manual page (roff or plain text).")
+    man.add_argument("--format", choices=["roff", "text"], default="roff", help="Man page format (default: roff).")
+    man.add_argument("-o", "--output", type=Path, default=None, help="Output file (default: stdout).")
+    man.set_defaults(func=_cmd_man)
 
     return parser
 
@@ -610,6 +621,32 @@ def _cmd_schema(args: argparse.Namespace) -> int:
         print(str(args.output))
     else:
         print(text)
+    return 0
+
+
+def _cmd_completions(args: argparse.Namespace) -> int:
+    """Print shell completion code generated from the argparse tree."""
+    from isis_report_lib.completions import render_completions
+
+    text = render_completions(args.shell, build_parser(), "isis-report")
+    if args.output:
+        args.output.write_text(text, encoding="utf-8", newline="\n")
+        print(str(args.output))
+    else:
+        print(text, end="" if text.endswith("\n") else "\n")
+    return 0
+
+
+def _cmd_man(args: argparse.Namespace) -> int:
+    """Print the generated manual page in roff or plain text form."""
+    from isis_report_lib.completions import render_man_page
+
+    text = render_man_page(build_parser(), "isis-report", args.format)
+    if args.output:
+        args.output.write_text(text, encoding="utf-8", newline="\n")
+        print(str(args.output))
+    else:
+        print(text, end="" if text.endswith("\n") else "\n")
     return 0
 
 
