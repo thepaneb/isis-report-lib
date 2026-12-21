@@ -1754,6 +1754,89 @@ def test_generate_docx():
     assert document.tables[0].rows[1].cells[0].text == "Pen"
 
 
+def test_docx_styles_table_layout_and_summary():
+    docx = pytest.importorskip("docx")
+    from docx.oxml.ns import qn
+
+    payload = {
+        "meta": {
+            "title": "Board",
+            "sub_title": "Q1",
+            "locale": "en-US",
+            "theme": "forest",
+            "style": {
+                "title": {"color": "#123456", "bold": False, "italic": True, "background": "#ffeeee"},
+                "subtitle": {"color": "#654321", "italic": True},
+                "header": {"background": "#224466", "color": "#00ff00", "bold": False, "italic": True},
+                "summary": {"background": "#f0f0f0", "color": "#112233", "bold": True, "italic": True},
+            },
+        },
+        "layout": {
+            "product": {"label": "Product", "format_mask": "str", "width": "30%"},
+            "total": {"label": "Total", "format_mask": "int", "aggregate": "sum", "width": "12ch"},
+            "note": {"label": "Note", "format_mask": "str"},
+        },
+        "data": [{"product": "Pen", "total": 2, "note": "x"}],
+    }
+    document = docx.Document(io.BytesIO(generate_docx(payload)))
+    title_run = document.paragraphs[0].runs[0]
+    assert document.paragraphs[0].text == "Board"
+    assert str(title_run.font.color.rgb) == "123456"
+    assert title_run.bold is False and title_run.italic is True
+    title_shading = document.paragraphs[0]._p.pPr.find(qn("w:shd"))
+    assert title_shading is not None and title_shading.get(qn("w:fill")) == "FFEEEE"
+    subtitle_run = next(paragraph.runs[0] for paragraph in document.paragraphs if paragraph.text == "Q1")
+    assert str(subtitle_run.font.color.rgb) == "654321"
+    assert subtitle_run.italic is True
+
+    data_table = document.tables[0]
+    header_row = data_table.rows[0]
+    assert header_row._tr.trPr.find(qn("w:tblHeader")) is not None
+    header_cell = header_row.cells[0]
+    assert header_cell._tc.tcPr.find(qn("w:shd")).get(qn("w:fill")) == "224466"
+    header_run = header_cell.paragraphs[0].runs[0]
+    assert str(header_run.font.color.rgb) == "00FF00"
+    assert header_run.bold is False and header_run.italic is True
+    specs = header_row._tr.trPr
+    assert specs is not None
+    section = document.sections[-1]
+    usable = (section.page_width - section.left_margin - section.right_margin) / 914400
+    widths = [column.width.inches for column in data_table.columns]
+    assert abs(widths[0] - 0.30 * usable) < 0.01
+    assert abs(widths[1] - 1.2) < 0.01
+    assert abs(widths[2] - (usable - widths[0] - widths[1])) < 0.01
+
+    summary_table = document.tables[1]
+    summary_header = summary_table.rows[0]
+    assert summary_header._tr.trPr.find(qn("w:tblHeader")) is not None
+    assert summary_header.cells[0]._tc.tcPr.find(qn("w:shd")).get(qn("w:fill")) == "224466"
+    summary_cell = summary_table.rows[1].cells[0]
+    assert summary_cell._tc.tcPr.find(qn("w:shd")).get(qn("w:fill")) == "F0F0F0"
+    summary_run = summary_cell.paragraphs[0].runs[0]
+    assert str(summary_run.font.color.rgb) == "112233"
+    assert summary_run.bold is True and summary_run.italic is True
+
+
+def test_docx_theme_brand_color_reaches_theme_headings_and_headers():
+    docx = pytest.importorskip("docx")
+    from docx.oxml.ns import qn
+
+    payload = {
+        "meta": {"title": "Brand", "theme": "forest", "locale": "en-US"},
+        "layout": {"v": {"label": "V", "format_mask": "int"}},
+        "data": [{"v": 1}],
+    }
+    document = docx.Document(io.BytesIO(generate_docx(payload)))
+    assert str(document.paragraphs[0].runs[0].font.color.rgb) == "1B7A3D"
+    section_heading = next(paragraph for paragraph in document.paragraphs if paragraph.text == "data")
+    assert str(section_heading.runs[0].font.color.rgb) == "1B7A3D"
+    header_cell = document.tables[0].rows[0].cells[0]
+    assert header_cell._tc.tcPr.find(qn("w:shd")).get(qn("w:fill")) == "1B7A3D"
+    header_run = header_cell.paragraphs[0].runs[0]
+    assert str(header_run.font.color.rgb) == "FFFFFF"
+    assert header_run.bold is True
+
+
 def test_docx_missing_extra(monkeypatch):
     import sys
 

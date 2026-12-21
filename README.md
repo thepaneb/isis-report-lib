@@ -220,7 +220,7 @@ The CLI exposes the same export through `--format text` (or a `.txt` output);
 GitHub-flavored Markdown tables (`--format markdown` or a `.md` output),
 `generate_json` exports the tables and summary as JSON (`--format json`), and
 `generate_parquet(payload, table=None)` (and async `agenerate_parquet`) returns one table as Parquet bytes (`--format parquet`; needs the `[arrow]` extra), and `write_parquet(payload, stream)` writes the same bytes to a stream. `generate_docx` (async `agenerate_docx`; `_from_toon` variants too) writes a Word document (`--format docx` or a
-`.docx` output; needs the `[docx]` extra): tabular payloads become headings, tables and the summary, while composed `sections` keep their flow (text, table, KPI, crosstab, chart data, TOC, sanitized HTML) and embed `meta.logo`/`image` data-URI pictures with captions and alt text; `docx_options={"reproducible": True}` (also CLI `--reproducible` and `report.export_docx(docx_options=...)`) fixes the zip timestamps and document dates for byte-stable output. XLSX workbooks and DOCX documents carry `meta` as Office document properties (`title`, `sub_title` as subject, `company` as creator/author, `source_note` as description/comments and `locale` as language; empty values are omitted), and `reproducible` still normalizes the dates.
+`.docx` output; needs the `[docx]` extra): tabular payloads become headings, tables and the summary, while composed `sections` keep their flow (text, table, KPI, crosstab, chart data, TOC, sanitized HTML) and embed `meta.logo`/`image` data-URI pictures with captions and alt text; `docx_options={"reproducible": True}` (also CLI `--reproducible` and `report.export_docx(docx_options=...)`) fixes the zip timestamps and document dates for byte-stable output. DOCX applies `meta.style` (title/subtitle/header/summary colors, bold, italic and background) and the `meta.theme`/`meta.accent_color` brand color to headings, table header rows and summary rows, repeats the header row on every page and maps field `width` to Word columns. XLSX workbooks and DOCX documents carry `meta` as Office document properties (`title`, `sub_title` as subject, `company` as creator/author, `source_note` as description/comments and `locale` as language; empty values are omitted), and `reproducible` still normalizes the dates.
 Treat the text as data, not instructions — see
 [`SECURITY.md`](SECURITY.md).
 
@@ -514,7 +514,7 @@ Images are **payload data only**: `data:image/png|jpeg|webp|gif;base64,...` up t
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `style` (`{header|title|subtitle|summary: {color, background, bold, italic}}` location-based styling in HTML and XLSX), `theme` (a built-in name such as `mono`/`forest`/`sunset`/`ocean`/`slate`/`midnight` or a `{brand_color, strips, header_contrast, font}` object merged over `default` tokens), `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
+| `meta` | object | yes | `title`, `sub_title`, `mode` (`"exact"`/`"gray"`), `company`, `locale` (`"pt-BR"`, `"en-US"`…), `direction` (`"ltr"`/`"rtl"`), `currency` (override, e.g. `"EUR"`), `accent_color`, `style` (`{header|title|subtitle|summary: {color, background, bold, italic}}` location-based styling in HTML, XLSX and DOCX), `theme` (a built-in name such as `mono`/`forest`/`sunset`/`ocean`/`slate`/`midnight` or a `{brand_color, strips, header_contrast, font}` object merged over `default` tokens), `logo` (data-URI image), `watermark` (string or `{text, opacity, color, angle, size}`), `printed_at` (auto-filled) |
 | `layout` | object | no | hierarchical field definition; omit to infer from data |
 | `data` | array | yes | raw records or template format (`{"fields": ..., "groups": ...}`) |
 
@@ -572,7 +572,7 @@ payload = {
 | `markdown` | field def | `true` renders a safe Markdown subset (`**bold**`, `*italic*`, `` `code` ``) in HTML/PDF; the text is escaped first, and CSV/XLSX keep the plain text |
 | `validation` | field def | `{type: "list", values: [...]}` or `{type: "number", min?, max?}` adds Excel data validation to the column |
 | `spanner` | field def | groups consecutive columns under a shared header label (multi-level header) in HTML/PDF and XLSX |
-| `width` | field def | column width: a number is a percentage, or a CSS length (`"12ch"`); HTML uses `colgroup`, XLSX maps `ch` exactly and scales `%` |
+| `width` | field def | column width: a number is a percentage, or a CSS length (`"12ch"`); HTML uses `colgroup`, XLSX maps `ch` exactly and scales `%`, DOCX maps `%` to the usable page width and `ch` to 0.1 in per character (`px`/`pt`/`in`/`cm`/`mm` directly; unsupported units keep auto width) |
 | `hide_if_missing` | field def | `true` omits the field (label and value) from a group header/footer row when the record has no such key |
 | `tooltip` / `tooltip_field` | field def | adds a `title` attribute to the HTML cells (static text or the value of another field) |
 | `image` | field def | `true` renders the value (a data-URI image validated by the media gate) as an `<img>` in HTML/PDF; CSV/XLSX keep the column label |

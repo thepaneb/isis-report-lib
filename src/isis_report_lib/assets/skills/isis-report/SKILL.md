@@ -49,7 +49,9 @@ the install hint).
 
 DOCX export: `generate_docx`/`agenerate_docx` (and `..._from_toon`) accept
 `docx_options={"reproducible": True}` for byte-stable output; `Report.export_docx`
-takes the same options.
+takes the same options. DOCX applies `meta.style` and the theme/accent brand
+color to headings, repeating table headers and summary rows, and maps field
+`width` (`%` or `ch`) to Word column widths.
 
 ## Payload contract
 

@@ -40,8 +40,9 @@ so an installed package always carries the version matching the code.
   discovery.
 - MCP binary exports (`export_xlsx`, `export_docx` with the optional `[docx]`
   extra, `write_parquet`) return base64 JSON with install hints.
-- DOCX options (`docx_options={"reproducible": True}`) and async
-  `agenerate_docx`/`agenerate_docx_from_toon` wrappers.
+- DOCX options (`docx_options={"reproducible": True}`), async
+  `agenerate_docx`/`agenerate_docx_from_toon` wrappers, `meta.style`/theme
+  styling, repeating table headers and column widths.
 - Security rules (untrusted data, no paths/URLs/passwords in payloads, quotas).
 - Pitfalls (raw data without a layout, WeasyPrint limits, Factur-X PDF/A-3b,
   sign after encrypt).
