@@ -27,7 +27,7 @@ def test_initialize_ping_and_notifications():
     response = handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}})
     result = response["result"]
     assert result["protocolVersion"] == "2025-06-18"
-    assert result["capabilities"]["tools"] == {}
+    assert result["capabilities"] == {"tools": {}, "resources": {}, "prompts": {}}
     assert result["serverInfo"]["name"] == "isis-report"
     assert result["serverInfo"]["version"]
     default = handle({"jsonrpc": "2.0", "id": 2, "method": "initialize"})
@@ -35,6 +35,50 @@ def test_initialize_ping_and_notifications():
     assert handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     assert handle({"jsonrpc": "2.0", "method": "notifications/cancelled"}) is None
     assert handle({"jsonrpc": "2.0", "id": 3, "method": "ping"})["result"] == {}
+
+
+def test_resources_and_prompts():
+    from isis_report_lib import agent_skill, payload_schema
+    from isis_report_lib.mcp import PROMPTS, RESOURCES, SCHEMA_RESOURCE_URI, SKILL_RESOURCE_URI
+
+    listed = handle({"jsonrpc": "2.0", "id": 1, "method": "resources/list"})["result"]["resources"]
+    assert listed == list(RESOURCES)
+    assert {item["uri"] for item in listed} == {SKILL_RESOURCE_URI, SCHEMA_RESOURCE_URI}
+    assert {item["mimeType"] for item in listed} == {"text/markdown", "application/schema+json"}
+
+    skill = handle({"jsonrpc": "2.0", "id": 2, "method": "resources/read", "params": {"uri": SKILL_RESOURCE_URI}})["result"]["contents"][0]
+    assert skill["uri"] == SKILL_RESOURCE_URI and skill["mimeType"] == "text/markdown"
+    assert skill["text"] == agent_skill()
+    schema = handle({"jsonrpc": "2.0", "id": 3, "method": "resources/read", "params": {"uri": SCHEMA_RESOURCE_URI}})["result"]["contents"][
+        0
+    ]
+    assert schema["mimeType"] == "application/schema+json"
+    assert json.loads(schema["text"]) == payload_schema()
+    for params in ({"uri": "isis-report://missing"}, {}, {"uri": 123}):
+        response = handle({"jsonrpc": "2.0", "id": 4, "method": "resources/read", "params": params})
+        assert response["error"]["code"] == -32602 and "Unknown resource" in response["error"]["message"]
+
+    prompts = handle({"jsonrpc": "2.0", "id": 5, "method": "prompts/list"})["result"]["prompts"]
+    assert prompts == list(PROMPTS)
+    assert prompts[0]["name"] == "render_report"
+    assert prompts[0]["arguments"][0]["name"] == "format"
+    prompt = handle({"jsonrpc": "2.0", "id": 6, "method": "prompts/get", "params": {"name": "render_report"}})["result"]
+    assert prompt["description"] == "Render a report with isis-report-lib"
+    text = prompt["messages"][0]["content"]["text"]
+    assert "isis-report://skill" in text and "isis-report://payload-schema" in text
+    assert "requested html output" in text
+    csv_prompt = handle(
+        {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "prompts/get",
+            "params": {"name": "render_report", "arguments": {"format": " csv "}},
+        }
+    )["result"]
+    assert "requested csv output" in csv_prompt["messages"][0]["content"]["text"]
+    for params in ({"name": "missing"}, {}, {"name": 1}):
+        response = handle({"jsonrpc": "2.0", "id": 8, "method": "prompts/get", "params": params})
+        assert response["error"]["code"] == -32602 and "Unknown prompt" in response["error"]["message"]
 
 
 def test_tools_list_and_jsonrpc_errors():

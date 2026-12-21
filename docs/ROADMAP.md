@@ -638,12 +638,13 @@ added post-2.0 MCP, CLI and binary-export features. The Python library keeps its
 Babel/CLDR, Chromium and standard-library contracts intact.
 
 **MCP protocol and binary exports**
-- **MCP resources and prompts** - initialize should advertise `resources` and
-  `prompts` alongside `tools`; add `resources/list`/`resources/read` for
+- **MCP resources and prompts** - **done (2026-12-20)**: initialize advertises
+  `tools`, `resources` and `prompts`; `resources/list`/`resources/read` expose
   `isis-report://skill` (`agent_skill()`) and `isis-report://payload-schema`,
-  and `prompts/list`/`prompts/get` for a `render_report` prompt that guides an
-  agent through a valid payload. Keep stdlib-only stdio JSON-RPC, field-aware
-  tool errors and no network/PDF backend.
+  and `prompts/list`/`prompts/get` expose `render_report` (optional `format`,
+  default `html`) with a guided user message; unknown resources/prompts return
+  `-32602`, keeping stdlib-only stdio JSON-RPC, field-aware tool errors and no
+  network/PDF backend.
 - **MCP binary export tools** - expose `export_xlsx` and `write_parquet` tools
   returning base64-encoded bytes (`mime_type`, `size` and `base64` in the
   result) so agents can save workbooks and Parquet without spawning the CLI;

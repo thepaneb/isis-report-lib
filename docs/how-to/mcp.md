@@ -36,10 +36,23 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `inspect_pdf_structure` | `pdf_base64`, optional `password`, `format` (`json` or `text`) | JSON structure tree or indented text |
 | `diff` | `left`, `right` (payload JSON strings), optional `format`, `context` | unified diff or `identical` |
 
-The server implements `initialize`, `ping`, `tools/list` and `tools/call`;
+The server implements `initialize`, `ping`, `tools/list`, `tools/call`,
+`resources/list`, `resources/read`, `prompts/list` and `prompts/get`;
 notifications such as `notifications/initialized` are ignored, unknown methods
-return `-32601` and malformed JSON returns `-32700`. The protocol revision is
-`2025-06-18` (echoed when the client requests one).
+return `-32601`, unknown resources or prompts return `-32602` and malformed
+JSON returns `-32700`. The protocol revision is `2025-06-18` (echoed when the
+client requests one).
+
+## Resources and prompts
+
+`initialize` advertises the `resources` and `prompts` capabilities. Two
+resources are available: `isis-report://skill` (`text/markdown`, the bundled
+`SKILL.md` from `agent_skill()`) and `isis-report://payload-schema`
+(`application/schema+json`, the report payload JSON Schema). The
+`render_report` prompt accepts an optional `format` argument (`html` by default)
+and returns a user message that points the agent at those resources, asks for a
+valid payload with matching `meta`/`layout`/`data`, and directs it to the
+matching MCP tool for the requested format.
 
 ## Errors
 

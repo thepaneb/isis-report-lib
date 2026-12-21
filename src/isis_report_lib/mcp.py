@@ -1,10 +1,11 @@
 """Minimal Model Context Protocol server over stdio (stdlib only).
 
 Implements the JSON-RPC subset an MCP client needs: ``initialize``, ``ping``,
-``tools/list`` and ``tools/call``. The tools wrap the library entry points so
-an agent can render reports without spawning the CLI. The transport is
-newline-delimited JSON: one message per line on stdin and one response per
-line on stdout.
+``tools/list``, ``tools/call``, ``resources/list``, ``resources/read``,
+``prompts/list`` and ``prompts/get``. The tools and resources wrap the library
+entry points so an agent can render reports without spawning the CLI. The
+transport is newline-delimited JSON: one message per line on stdin and one
+response per line on stdout.
 
 Payloads are untrusted: every tool goes through the same validation, quotas
 and sanitization as the library. The server performs no network access and
@@ -21,6 +22,8 @@ from typing import Any, TextIO
 from isis_report_lib.errors import PayloadError, ReportError
 
 PROTOCOL_VERSION = "2025-06-18"
+SKILL_RESOURCE_URI = "isis-report://skill"
+SCHEMA_RESOURCE_URI = "isis-report://payload-schema"
 
 _PAYLOAD_PROPERTIES = {
     "payload": {
@@ -109,6 +112,36 @@ TOOLS: tuple[dict[str, Any], ...] = (
         },
         ["left", "right"],
     ),
+)
+
+
+RESOURCES: tuple[dict[str, Any], ...] = (
+    {
+        "uri": SKILL_RESOURCE_URI,
+        "name": "isis-report agent skill",
+        "description": "Bundled SKILL.md guide for coding assistants.",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uri": SCHEMA_RESOURCE_URI,
+        "name": "report payload JSON Schema",
+        "description": "JSON Schema of the report payload.",
+        "mimeType": "application/schema+json",
+    },
+)
+
+PROMPTS: tuple[dict[str, Any], ...] = (
+    {
+        "name": "render_report",
+        "description": "Guide an agent to build a valid payload and render it with the isis-report tools.",
+        "arguments": [
+            {
+                "name": "format",
+                "description": "Requested output format (html, text, csv, markdown, json, jsonl, xlsx or parquet).",
+                "required": False,
+            }
+        ],
+    },
 )
 
 
@@ -315,6 +348,36 @@ def _tool_error(text: str, field: str | None = None) -> dict[str, Any]:
     return result
 
 
+def _resource_content(uri: str) -> tuple[str, str] | None:
+    if uri == SKILL_RESOURCE_URI:
+        from isis_report_lib.skills import agent_skill
+
+        return "text/markdown", agent_skill()
+    if uri == SCHEMA_RESOURCE_URI:
+        from isis_report_lib.inputs import payload_schema
+
+        return "application/schema+json", json.dumps(payload_schema(), indent=2, ensure_ascii=False)
+    return None
+
+
+def _prompt_result(name: str, arguments: Any) -> dict[str, Any] | None:
+    if name != "render_report":
+        return None
+    raw_format = arguments.get("format") if isinstance(arguments, dict) else None
+    output_format = raw_format.strip() if isinstance(raw_format, str) else ""
+    output_format = output_format or "html"
+    text = (
+        "You are preparing an isis-report-lib report. Read the "
+        f"{SKILL_RESOURCE_URI} and {SCHEMA_RESOURCE_URI} resources, build a valid JSON payload "
+        "with matching meta layout and data, validate it, then call the matching MCP tool for "
+        f"the requested {output_format} output. Keep numbers, locale and currency consistent in meta."
+    )
+    return {
+        "description": "Render a report with isis-report-lib",
+        "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+    }
+
+
 def handle(message: Any) -> dict[str, Any] | None:
     """Handle one JSON-RPC message; return ``None`` for notifications."""
     if not isinstance(message, dict):
@@ -336,7 +399,7 @@ def handle(message: Any) -> dict[str, Any] | None:
             ident,
             {
                 "protocolVersion": version,
-                "capabilities": {"tools": {}},
+                "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
                 "serverInfo": {"name": "isis-report", "version": __version__},
             },
         )
@@ -346,6 +409,25 @@ def handle(message: Any) -> dict[str, Any] | None:
         return _success(ident, {"tools": list(TOOLS)})
     if method == "tools/call":
         return _success(ident, _call_tool(params))
+    if method == "resources/list":
+        return _success(ident, {"resources": list(RESOURCES)})
+    if method == "resources/read":
+        uri = params.get("uri")
+        if not isinstance(uri, str):
+            return _error(ident, -32602, f"Unknown resource: {uri!r}")
+        content = _resource_content(uri)
+        if content is None:
+            return _error(ident, -32602, f"Unknown resource: {uri!r}")
+        mime_type, text = content
+        return _success(ident, {"contents": [{"uri": uri, "mimeType": mime_type, "text": text}]})
+    if method == "prompts/list":
+        return _success(ident, {"prompts": list(PROMPTS)})
+    if method == "prompts/get":
+        name = params.get("name")
+        result = _prompt_result(name if isinstance(name, str) else "", params.get("arguments"))
+        if result is None:
+            return _error(ident, -32602, f"Unknown prompt: {name!r}")
+        return _success(ident, result)
     return _error(ident, -32601, f"Method not found: {method!r}")
 
 
