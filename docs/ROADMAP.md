@@ -674,6 +674,49 @@ Babel/CLDR, Chromium and standard-library contracts intact.
 **Suggested priority:** MCP resources and prompts, MCP binary export tools,
 CLI XLSX option flags, `generate_parquet`.
 
+### Evolution survey 11 (2026-12-20)
+
+Eleventh survey after survey 10 completed the MCP, CLI and Parquet parity work
+and the Rust port added histogram charts, native chart polish and payload
+validation surfaces. The ideas below keep the Python contracts unchanged.
+
+**Charts**
+- **Histogram charts** - Rust added `kind: "histogram"` (`histogram_chart`):
+  numeric bins with auto `ceil(sqrt(n))` counts or explicit `bins`, frequency
+  bars with tooltips, axis bounds and accessible names as inline SVG. Add a
+  dependency-free Python builder with the same validation/field paths, route
+  `histogram` through sections, `render_chart`, the `chart` CLI and MCP, and
+  flatten bin/count rows in CSV/XLSX/DOCX while staying SVG-only (no native
+  Excel chart).
+- **Native XLSX chart axis titles and colors** - add chart spec `x_title` and
+  `y_title` options and apply them to the native openpyxl chart types that
+  support axes (bar/line/area/scatter/radar/stacked), keeping `color` applied
+  consistently to line/scatter/radar strokes and bar/column/area/stacked fills;
+  document which kinds remain SVG-only.
+
+**Validation for agents**
+- **`validate_payload_summary` and MCP `validate_payload`** - Rust exposes a
+  payload validation command and MCP tool returning a structured summary. Add
+  a public `validate_payload_summary(payload, limits=None)` helper (validity,
+  title/locale, per-table row/column counts, summary entries and section
+  types), use it from a new MCP `validate_payload` tool (reusing quotas,
+  `PayloadError.field` and no network/PDF backend) and include the summary in
+  `isis-report validate --json` while keeping the existing `checked`/`problems`
+  keys compatible.
+- **MCP diff tool aliases and docs** - expose `diff_payloads` as an alias of the
+  existing MCP `diff` tool (or document the naming parity) and cross-link the
+  inspection tools in the agent skill and MCP guide so agents discover
+  `lint_template`, `inspect_pdf_structure`, `validate_payload` and `diff`.
+
+**Deliberately not proposed**
+- PAdES remains a non-goal; HTML streaming stays deferred after its measured
+  no-gain result; native Excel charts stay limited to openpyxl-supported kinds;
+  Rust-specific WASM/PyO3 bindings and the differential parity harness stay
+  outside the Python package.
+
+**Suggested priority:** histogram charts, MCP `validate_payload`, native XLSX
+chart axis titles/colors, MCP diff alias and agent docs.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
