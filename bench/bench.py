@@ -1,20 +1,22 @@
-"""Benchmarks: shaping, rendering and export phase timings for growing datasets.
+"""Benchmarks: shaping, validation, rendering and export phase timings for growing datasets.
 
 Usage:
 
 - ``python bench/bench.py --rows 100000 --orders 10 --no-pdf`` prints a compact
-  median/min/max table for shaping, HTML rendering and CSV/XLSX export.
+  median/min/max table for shaping, HTML rendering and CSV/Markdown/JSON/JSONL/XLSX
+  export.
 - ``python bench/bench.py --rows 100000 --orders 10 --no-pdf --memory`` prints
   the peak Python heap and RSS per phase instead of timings (tracemalloc adds
   overhead; the numbers are for memory, not latency).
 - ``python bench/bench.py --check`` runs the fixed ``bench_budgets.json``
-  workload and fails when a median exceeds its smoke-level budget (CI perf gate).
+  workload (small mixed workspace plus 100k-row flat exports) and fails when a
+  median exceeds its smoke-level budget (CI perf gate).
 - ``python bench/bench.py --memory-check`` runs the memory workload and fails
   when a phase's peak Python heap exceeds its budget (CI memory gate).
 - ``python bench/bench.py --import-check`` measures cold ``import isis_report_lib``
   in fresh interpreters and fails when the median exceeds its budget.
 
-The phase table is diagnostic only; ``--check`` budgets are unchanged.
+The phase table is diagnostic only; ``--check`` enforces the budgets.
 """
 
 import argparse
@@ -32,11 +34,24 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from isis_report_lib import (  # noqa: E402
     generate_csv,
+    generate_json,
+    generate_jsonl,
+    generate_markdown,
     generate_pdf,
     generate_xlsx,
     render_html,
+    render_text,
+    validate_payload_summary,
 )
-from isis_report_lib.export import build_workbook, collect_tables, render_csv  # noqa: E402
+from isis_report_lib.codes import qr_code  # noqa: E402
+from isis_report_lib.export import (  # noqa: E402
+    build_workbook,
+    collect_tables,
+    render_csv,
+    render_json,
+    render_jsonl,
+    render_markdown,
+)
 from isis_report_lib.rendering import render_report_html  # noqa: E402
 from isis_report_lib.service import prepare_report  # noqa: E402
 
@@ -69,6 +84,26 @@ def make_payload(n_orders: int, items_per_order: int) -> dict:
     }
 
 
+def make_large_payload(rows: int) -> dict:
+    """Flat 100k-style payload used for the large export budgets."""
+    data = [{"id": index, "name": f"item-{index}", "total": index * 0.5} for index in range(rows)]
+    return {
+        "meta": {"title": "Large"},
+        "layout": {
+            "id": {"label": "ID", "format_mask": "int", "alignment": "right"},
+            "name": {"label": "Name", "format_mask": "str"},
+            "total": {"label": "Total", "format_mask": "float", "alignment": "right"},
+        },
+        "data": data,
+    }
+
+
+def validate_and_prepare(payload: dict) -> None:
+    """Validation plus preparation workload (payload validation and shaping)."""
+    validate_payload_summary(payload)
+    prepare_report(payload)
+
+
 def samples(fn, *args, repeats: int = 3) -> list[float]:
     """Run ``fn`` ``repeats`` times and return each wall-clock sample."""
     values = []
@@ -97,38 +132,66 @@ def phase_functions(payload: dict) -> dict[str, Callable[[], object]]:
         tables, summaries = collect_tables(dataset, layout, meta)
         return render_csv(tables, summaries, meta)
 
+    def markdown():
+        tables, summaries = collect_tables(dataset, layout, meta)
+        return render_markdown(tables, summaries, meta)
+
+    def json_html():
+        tables, summaries = collect_tables(dataset, layout, meta)
+        return render_json(tables, summaries, meta)
+
+    def jsonl():
+        tables, summaries = collect_tables(dataset, layout, meta)
+        return render_jsonl(tables, summaries, meta)
+
     def xlsx():
         tables, summaries = collect_tables(dataset, layout, meta)
         return build_workbook(tables, summaries, meta)
 
-    return {"shaping": shaping, "html render": html, "csv export": csv, "xlsx export": xlsx}
+    return {
+        "shaping": shaping,
+        "html render": html,
+        "csv export": csv,
+        "markdown export": markdown,
+        "json export": json_html,
+        "jsonl export": jsonl,
+        "xlsx export": xlsx,
+    }
 
 
 def phase_samples(payload: dict, repeats: int) -> dict[str, list[float]]:
-    """Measure shaping, HTML rendering and CSV/XLSX export on the same payload."""
-    shaping: list[float] = []
-    html: list[float] = []
-    csv: list[float] = []
-    xlsx: list[float] = []
+    """Measure shaping, HTML rendering and CSV/Markdown/JSON/JSONL/XLSX export on the same payload."""
+    timings: dict[str, list[float]] = {
+        "shaping": [],
+        "html render": [],
+        "csv export": [],
+        "markdown export": [],
+        "json export": [],
+        "jsonl export": [],
+        "xlsx export": [],
+    }
+    exporters: tuple[tuple[str, Callable[[list, list, dict], object]], ...] = (
+        ("csv export", render_csv),
+        ("markdown export", render_markdown),
+        ("json export", render_json),
+        ("jsonl export", render_jsonl),
+        ("xlsx export", build_workbook),
+    )
     for _ in range(repeats):
         start = time.perf_counter()
         dataset, layout, meta = prepare_report(payload)
-        shaping.append(time.perf_counter() - start)
+        timings["shaping"].append(time.perf_counter() - start)
 
         start = time.perf_counter()
         render_report_html(dataset, layout, meta)
-        html.append(time.perf_counter() - start)
+        timings["html render"].append(time.perf_counter() - start)
 
-        start = time.perf_counter()
-        tables, summaries = collect_tables(dataset, layout, meta)
-        render_csv(tables, summaries, meta)
-        csv.append(time.perf_counter() - start)
-
-        start = time.perf_counter()
-        tables, summaries = collect_tables(dataset, layout, meta)
-        build_workbook(tables, summaries, meta)
-        xlsx.append(time.perf_counter() - start)
-    return {"shaping": shaping, "html render": html, "csv export": csv, "xlsx export": xlsx}
+        for name, exporter in exporters:
+            start = time.perf_counter()
+            tables, summaries = collect_tables(dataset, layout, meta)
+            exporter(tables, summaries, meta)
+            timings[name].append(time.perf_counter() - start)
+    return timings
 
 
 def measure_memory(fn) -> tuple[float, float | None]:
@@ -167,7 +230,7 @@ def measure_memory(fn) -> tuple[float, float | None]:
 
 
 def print_phase_row(name: str, values: list[float]) -> None:
-    print(f"{name:<12} {statistics.median(values):8.3f}s {min(values):8.3f}s {max(values):8.3f}s")
+    print(f"{name:<16} {statistics.median(values):8.3f}s {min(values):8.3f}s {max(values):8.3f}s")
 
 
 def main() -> int:
@@ -207,25 +270,67 @@ def main() -> int:
     return 0
 
 
+def _budget_result(name: str, elapsed: float, budget: float, failures: list[str]) -> None:
+    status = "OK " if elapsed <= budget else "OVER"
+    print(f"{name:<22} {elapsed:8.3f}s / budget {budget:6.1f}s  [{status}]")
+    if elapsed > budget:
+        failures.append(f"{name}: {elapsed:.3f}s > budget {budget:.1f}s")
+
+
 def check_budgets() -> int:
     """Run the fixed budget workload; return 1 listing every overrun."""
     config = json.loads(Path(__file__).parent.joinpath("bench_budgets.json").read_text(encoding="utf-8"))
     cfg_args = config["args"]
+    repeats = int(cfg_args.get("repeats", 2))
     payload = make_payload(cfg_args["orders"], cfg_args["rows"] // max(cfg_args["orders"], 1))
     steps = [
         ("render_html", render_html),
         ("generate_csv", generate_csv),
+        ("generate_markdown", generate_markdown),
+        ("generate_json", generate_json),
+        ("generate_jsonl", generate_jsonl),
         ("generate_xlsx", generate_xlsx),
+        ("validate_payload", validate_and_prepare),
         ("generate_pdf", generate_pdf),
     ]
-    failures = []
+    failures: list[str] = []
     for name, fn in steps:
-        elapsed = timed(fn, payload, repeats=cfg_args["repeats"])
-        budget = config["budgets"][name]
-        status = "OK " if elapsed <= budget else "OVER"
-        print(f"{name:13} {elapsed:8.3f}s / budget {budget:6.1f}s  [{status}]")
-        if elapsed > budget:
-            failures.append(f"{name}: {elapsed:.3f}s > budget {budget:.1f}s")
+        elapsed = timed(fn, payload, repeats=repeats)
+        _budget_result(name, elapsed, float(config["budgets"][name]), failures)
+
+    try:
+        qr_elapsed = timed(
+            qr_code,
+            "https://example.com/order/42?token=isis-report",
+            4,
+            2,
+            "#0A2F46",
+            "#ffffff",
+            "m",
+            repeats=repeats,
+        )
+    except ImportError:
+        print(f"{'qr_code':<22} skipped ([barcode] extra not installed)")
+    else:
+        _budget_result("qr_code", qr_elapsed, float(config["budgets"]["qr_code"]), failures)
+
+    large_rows = int(cfg_args.get("large_rows", 0))
+    large_repeats = int(cfg_args.get("large_repeats", 1))
+    if large_rows > 0:
+        large = make_large_payload(large_rows)
+        large_steps = [
+            ("large_generate_csv", generate_csv),
+            ("large_generate_markdown", generate_markdown),
+            ("large_generate_json", generate_json),
+            ("large_generate_jsonl", generate_jsonl),
+            ("large_generate_xlsx", generate_xlsx),
+            ("large_html", render_html),
+            ("large_text", render_text),
+        ]
+        for name, fn in large_steps:
+            elapsed = timed(fn, large, repeats=large_repeats)
+            _budget_result(name, elapsed, float(config["budgets"][name]), failures)
+
     if failures:
         print("budget exceeded:\n- " + "\n- ".join(failures))
         return 1

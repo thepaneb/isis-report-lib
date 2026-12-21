@@ -901,14 +901,13 @@ contracts and optional extras unchanged.
   are updated.
 
 **Quality and performance**
-- **Performance gate expansion** - mirror the newer Rust smoke workloads in
-  `bench/bench.py` and `bench_budgets.json`: add `--check` budgets for
-  `generate_markdown`, `generate_json`, `generate_jsonl`,
-  validation/preparation and `qr_code` (when `[barcode]` is installed, skipped
-  with a message otherwise), plus 100k-row budgets for CSV/Markdown/JSON/JSONL/
-  HTML/text and a memory budget where it catches regressions. Keep the
-  local/CI gate fast, optimize only if a budget regresses, and document the
-  expanded workload in the README/performance notes.
+- **Performance gate expansion** - **done (2026-12-21)**:
+  `bench/bench.py --check` adds budgets for `generate_markdown`,
+  `generate_json`, `generate_jsonl`, validation/preparation and optional
+  `qr_code` (skipped with a message without `[barcode]`), plus 100k-row
+  CSV/Markdown/JSON/JSONL/XLSX/HTML/text workloads in `bench_budgets.json`;
+  `--memory-check` adds 100k-row heap budgets for Markdown/JSON/JSONL export,
+  the phase table includes them, and README documents the expanded workload.
 
 **Deliberately not proposed**
 - No vendored QR encoder or base-package dependency for QR codes (stay on the
@@ -920,8 +919,7 @@ contracts and optional extras unchanged.
 - No Python exporter rewrite for parity with Rust micro-optimizations; the
   performance item is a regression gate, not a port.
 
-**Suggested priority:** the performance gate expansion, then cut the 1.7.0
-release after survey 14 is complete.
+**Suggested priority:** survey 14 items are complete; cut the 1.7.0 release.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
