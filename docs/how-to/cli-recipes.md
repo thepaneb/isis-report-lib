@@ -34,6 +34,10 @@ isis-report generate reports/ -o out/ --format csv --verbose   # progress and ti
 isis-report generate reports/ -o out/ --format csv --json      # one JSON event per file (NDJSON)
 ```
 
+XLSX workbooks and DOCX documents carry `meta.title`, `sub_title` (subject),
+`company` (author), `source_note` (description) and `locale` (language) as
+Office document properties (empty values are omitted).
+
 Exit codes: `0` ok, `1` generation failure, `2` bad input/usage. Key files
 should be `0600` (the CLI warns otherwise on POSIX; `--require-key-permissions`
 makes it fail).

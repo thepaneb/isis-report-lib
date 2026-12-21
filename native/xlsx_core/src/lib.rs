@@ -8,8 +8,8 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyAnyMethods, PyBool, PyDict, PyInt, PyList};
 use rust_xlsxwriter::{
-    Color, ConditionalFormatDataBar, ConditionalFormatType, ExcelDateTime, Format, FormatAlign, FormatBorder, Workbook,
-    XlsxError,
+    Color, ConditionalFormatDataBar, ConditionalFormatType, DocProperties, ExcelDateTime, Format, FormatAlign, FormatBorder,
+    Workbook, XlsxError,
 };
 
 /// One cell value crossing the Python/Rust boundary.
@@ -338,7 +338,27 @@ fn column_format(base: &Format, number_format: Option<&String>) -> Format {
     }
 }
 
-fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
+fn properties_from(dict: &Bound<'_, PyDict>) -> PyResult<DocProperties> {
+    let mut properties = DocProperties::new();
+    if let Some(value) = opt_string(dict, "title")? {
+        properties = properties.set_title(value);
+    }
+    if let Some(value) = opt_string(dict, "subject")? {
+        properties = properties.set_subject(value);
+    }
+    if let Some(value) = opt_string(dict, "author")? {
+        properties = properties.set_author(value);
+    }
+    if let Some(value) = opt_string(dict, "description")? {
+        properties = properties.set_comment(value);
+    }
+    if let Some(value) = opt_string(dict, "keywords")? {
+        properties = properties.set_keywords(value);
+    }
+    Ok(properties)
+}
+
+fn write_sheets(specs: &[SheetSpec], properties: Option<&DocProperties>) -> Result<Vec<u8>, XlsxError> {
     let title_format = Format::new().set_bold().set_font_size(14);
     let header_format = Format::new()
         .set_bold()
@@ -352,6 +372,9 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
         .set_align(FormatAlign::VerticalCenter);
 
     let mut workbook = Workbook::new();
+    if let Some(properties) = properties {
+        workbook.set_properties(properties);
+    }
     for spec in specs {
         let worksheet = workbook.add_worksheet();
         worksheet.set_name(&spec.name)?;
@@ -528,9 +551,14 @@ fn write_sheets(specs: &[SheetSpec]) -> Result<Vec<u8>, XlsxError> {
 }
 
 #[pyfunction]
-fn write_workbook(sheets: &Bound<'_, PyList>) -> PyResult<Vec<u8>> {
+#[pyo3(signature = (sheets, properties=None))]
+fn write_workbook(sheets: &Bound<'_, PyList>, properties: Option<&Bound<'_, PyDict>>) -> PyResult<Vec<u8>> {
     let specs = parse_sheets(sheets)?;
-    write_sheets(&specs).map_err(|error| PyValueError::new_err(format!("XLSX write failed: {error}")))
+    let properties = match properties {
+        Some(dict) => Some(properties_from(dict)?),
+        None => None,
+    };
+    write_sheets(&specs, properties.as_ref()).map_err(|error| PyValueError::new_err(format!("XLSX write failed: {error}")))
 }
 
 #[pymodule]
@@ -542,5 +570,6 @@ fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("supports_data_bars", true)?;
     module.add("supports_width_specs", true)?;
     module.add("supports_spanners", true)?;
+    module.add("supports_workbook_properties", true)?;
     Ok(())
 }

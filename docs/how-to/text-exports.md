@@ -21,7 +21,10 @@ composed `sections` in order (text paragraphs, table sections with their
 summary, KPI tables, crosstab tables, chart data tables, TOC bullets and
 sanitized HTML as text) and embeds `meta.logo` and `image` section data URIs
 (PNG/JPEG/GIF) with caption and alt text; tabular payloads keep headings, tables
-and summary.
+and summary. XLSX workbook properties and DOCX core properties follow `meta`:
+`title`, `sub_title` (subject), `company` (creator/author), `source_note`
+(description/comments) and `locale` (language); empty values are omitted and
+`reproducible` still fixes the zip/document dates.
 `Report(payload)` prepares the payload once and reuses it across exports:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv(delimiter=..., bom=...)`,
 `report.export_jsonl()`, `report.export_markdown()`, `report.export_json()`,

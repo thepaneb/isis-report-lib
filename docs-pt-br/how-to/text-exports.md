@@ -21,7 +21,11 @@ Word mantém `sections` na ordem (parágrafos de texto, seções `table` com seu
 resumo, tabelas de KPI, tabelas de crosstab, dados de gráficos em tabela, itens
 do TOC e HTML sanitizado como texto) e embute `meta.logo` e `image` em data URI
 (PNG/JPEG/GIF) com legenda e texto alternativo; payloads tabulares mantêm
-títulos, tabelas e resumo.
+títulos, tabelas e resumo. As propriedades de pasta XLSX e as core properties
+do DOCX seguem `meta`: `title`, `sub_title` (subject), `company`
+(creator/author), `source_note` (description/comments) e `locale` (language);
+valores vazios são omitidos e `reproducible` continua fixando as datas do
+zip/documento.
 `Report(payload)` prepara o payload uma vez e reutiliza em todas as exportações:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv(delimiter=..., bom=...)`,
 `report.export_jsonl()`, `report.export_markdown()`, `report.export_json()`,

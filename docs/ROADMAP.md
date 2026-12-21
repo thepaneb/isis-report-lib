@@ -1008,13 +1008,15 @@ unchanged.
 
 **Documents and Office**
 
-- **Office document properties** - populate XLSX workbook properties and DOCX
-  core properties from `meta` (`title`, `sub_title` as subject, `company` as
-  creator/author, `source_note` as description/comments, `locale` as language
-  where supported; empty values omitted) without changing cell content or
-  existing output; `reproducible` still normalizes zip/document dates (set the
-  properties before the zip rewrite). Tests read the properties with openpyxl
-  and python-docx; README and EN/PT-BR text-export/CLI guides document them.
+- **Office document properties** - **done (2026-12-21)**: XLSX workbook
+  properties and DOCX core properties follow `meta` (`title`, `sub_title` as
+  subject, `company` as creator/author, `source_note` as description/comments
+  and `locale` as language; empty values omitted) without changing cell
+  content, and `reproducible` still normalizes the zip/document dates after the
+  properties are set. The optional native XLSX core 0.5.0 writes the same
+  properties (`supports_workbook_properties`; older cores fall back to
+  openpyxl), with README, EN/PT-BR text-export/CLI guides, native-core docs and
+  openpyxl/python-docx tests.
 - **DOCX styling and table layout** - apply `meta.style` (header/title/subtitle/
   summary colors, bold and italic) and the `meta.theme` brand color to DOCX
   headings, table header rows and summary rows; mark the first table row as a
@@ -1062,8 +1064,8 @@ unchanged.
   importer, HTML streaming, argv passwords or Rust-specific WASM/PyO3/
   differential parity harness (unchanged non-goals).
 
-**Suggested priority:** Office document properties, DOCX styling and table
-layout, `init --from` new inputs, MCP custom template rendering.
+**Suggested priority:** DOCX styling and table layout, `init --from` new inputs,
+MCP custom template rendering.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
