@@ -617,9 +617,11 @@ and the developer experience around the expanded surface.
   base64 PDF bytes, optional password, JSON/text output) and `diff` (payload
   JSON strings, format/context -> unified diff or `identical`), with the same
   `structuredContent.field` error contract as the existing tools.
-- **Update agent docs** - a generated `docs/llms.txt` (nav/toolbox links for
-  LLM crawlers) and cookbook recipes for the survey 8 features (MCP client
-  config, `chart` CLI, CI `diff`, structure inspection and template lint).
+- **Update agent docs** - **done (2026-12-20)**: generated `docs/llms.txt`
+  (`scripts/gen_llms.py --check` in CI tooling) indexes the English and PT-BR
+  navigation links plus every toolbox command for LLM crawlers; the EN/PT-BR
+  cookbook adds recipes for MCP client configuration/tools, `chart` CLI, CI
+  `diff`, PDF `structure` inspection and template `lint`.
 
 **Deliberately not proposed**
 - PAdES remains a non-goal; HTML streaming stays deferred after its measured
