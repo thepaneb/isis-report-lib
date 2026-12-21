@@ -123,3 +123,5 @@ Factur
 ZUGFeRD
 CII
 EN16931
+tzinfo
+tzdata
