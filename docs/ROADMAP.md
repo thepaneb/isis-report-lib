@@ -1079,6 +1079,35 @@ unchanged.
 
 **Suggested priority:** survey 16 items are complete; cut the next release.
 
+### Evolution survey 17 (2026-12-21)
+
+Seventeenth survey after 1.8.0 shipped the survey 15-16 work and issue #429
+(per-page PDF footer content). The footer configuration is now resolved in
+`prepare_report` (`meta.footer` / `layout.$footer`, static text plus an
+optional first-record field formatted with the usual `fmt` rules) but only the
+PDF backends consume it; DOCX and XLSX exports ignore it.
+
+**Document parity**
+
+- **DOCX page footer parity** - render the resolved footer lines in Word
+  section footers (paragraphs, HTML-escaped equivalent plain text with line
+  breaks), keeping the existing document body unchanged and without adding
+  PDF-only branding/page numbers. Reuse the resolved `meta["footer"]` lines so
+  static text and formatted first-record fields behave the same as PDF.
+- **XLSX print footer parity** - emit the resolved footer text as an Excel
+  worksheet print footer (e.g. left/center section text; no PDF branding),
+  keeping workbook metadata and cell content unchanged. Apply it consistently to
+  data/summary sheets where print setup is already configured.
+
+**Deliberately not proposed**
+- No PDF-only page counters/branding injected into DOCX/XLSX, no HTML print
+  `@page` footer injection, and no new footer templating language beyond the
+  existing `text` + formatted field contract.
+- No MCP PDF rendering, no argv passwords, no runtime dependency additions and
+  no Rust-port-specific parity harness.
+
+**Suggested priority:** DOCX page footer parity, XLSX print footer parity.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
