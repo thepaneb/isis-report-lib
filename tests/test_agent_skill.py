@@ -32,6 +32,7 @@ def test_agent_skill_covers_components_validation_migration_facturx_and_diff():
         "qr_code",
         "--scale",
         "isis-report qr",
+        "init my-report --from",
         "FacturX",
         "factur_x",
         "--factur-x",

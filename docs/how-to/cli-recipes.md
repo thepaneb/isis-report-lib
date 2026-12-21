@@ -14,6 +14,7 @@ isis-report schema -o payload.schema.json                 # JSON Schema for edit
 isis-report structure report.pdf --json                    # PDF structure tree (roles/alt/MCIDs)
 isis-report validate payload.json --json                # checked/problems plus consolidated payload reports
 isis-report validate payload.json --template-dir templates --template-name report.jinja --max-rows 10000 --json
+isis-report init sales --from sales.csv --sample-rows 10   # infer payload from CSV/Parquet/Excel
 isis-report chart chart.json -o chart.svg                 # chart spec -> standalone SVG
 isis-report qr "https://example.com/order/42" --error h -o qr.svg   # QR SVG (needs the barcode extra)
 isis-report diff a.json b.json --format csv              # unified diff (exit 0/1)

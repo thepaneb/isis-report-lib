@@ -890,16 +890,15 @@ contracts and optional extras unchanged.
   install hint), `qr_code` raises field-aware `InputError` paths
   (`value`/`scale`/`border`/`dark`/`light`/`error`), and completions/man,
   toolbox/llms, agent skill, cookbook, MCP docs and tests are updated.
-- **Scaffold from real data (`init --from`)** - extend `isis-report init
-  [DIR] --from FILE` to infer `payload.json` from CSV, Parquet or Excel
-  (`.xlsx`/`.xlsm`, `--sheet`, `--delimiter`, `--sample-rows`, default 5)
-  reusing `from_csv`/`from_parquet`/`from_excel` (existing Markdown/JSON loaders
-  may share the detection path if it stays small): title from the filename, a
-  flat layout with labels, inferred masks (`str`/`int`/`float`/`bool`/`date`)
-  and alignment, up to `--sample-rows` rows, and a README noting included/total
-  rows. Reject unsupported extensions, empty data and missing `[arrow]`/`[xlsx]`
-  extras with exit 2 and clear field-aware messages; keep the static scaffold
-  unchanged and update help, docs, toolbox and tests.
+- **Scaffold from real data (`init --from`)** - **done (2026-12-21)**:
+  `isis-report init [DIR] --from FILE` infers `payload.json` from CSV, Parquet
+  (needs `[arrow]`) or Excel (`.xlsx`/`.xlsm`, needs `[xlsx]`) with `--sheet`,
+  `--delimiter` and `--sample-rows` (default 5): title from the filename, flat
+  layout labels/masks/alignment (`str`/`int`/`float`/`bool`/`date`), sampled
+  rows and a README note; unsupported extensions, missing files, empty data and
+  invalid sample rows exit 2, while missing optional extras report the install
+  hint; README, loading-data/CLI recipes, toolbox/llms, agent skill and tests
+  are updated.
 
 **Quality and performance**
 - **Performance gate expansion** - mirror the newer Rust smoke workloads in
@@ -921,8 +920,8 @@ contracts and optional extras unchanged.
 - No Python exporter rewrite for parity with Rust micro-optimizations; the
   performance item is a regression gate, not a port.
 
-**Suggested priority:** `init --from` payload inference, then the performance
-gate expansion; cut the 1.7.0 release after survey 14 is complete.
+**Suggested priority:** the performance gate expansion, then cut the 1.7.0
+release after survey 14 is complete.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

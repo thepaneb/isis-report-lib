@@ -5,7 +5,7 @@
       "id": "init",
       "kind": "cli",
       "command": "isis-report init my-report",
-      "summary": "Scaffold a starter project (payload.json, templates/report.jinja, README.md)."
+      "summary": "Scaffold a starter project (payload.json, templates/report.jinja, README.md); --from FILE infers payload.json from CSV, Parquet or Excel (--sheet, --delimiter, --sample-rows, default 5) with inferred masks/alignment, sample rows and a README note; optional [arrow]/[xlsx] extras."
     },
     {
       "id": "generate",

@@ -1,13 +1,16 @@
 """Command-line interface: ``isis-report generate`` and ``isis-report render``."""
 
 import argparse
+import datetime
 import difflib
 import http.server
 import json
+import math
 import os
 import sys
 import time
 import webbrowser
+from decimal import Decimal
 from html import escape
 from pathlib import Path
 from typing import Any, cast, overload
@@ -234,6 +237,22 @@ def build_parser() -> argparse.ArgumentParser:
     init = sub.add_parser("init", help="Scaffold a starter report project.")
     init.add_argument("directory", type=Path, nargs="?", default=Path("."), help="Target directory (default: .).")
     init.add_argument("--force", action="store_true", help="Overwrite existing files.")
+    init.add_argument(
+        "--from",
+        dest="from_file",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help="Infer payload.json from a data file (CSV, Parquet or Excel).",
+    )
+    init.add_argument("--sheet", default=None, help="Excel sheet name used with --from (default: active sheet).")
+    init.add_argument("--delimiter", default=",", help="CSV delimiter used with --from (default: ',').")
+    init.add_argument(
+        "--sample-rows",
+        type=int,
+        default=5,
+        help="Maximum number of sample rows written into the inferred payload (default: 5).",
+    )
     init.set_defaults(func=_cmd_init)
 
     validate = sub.add_parser("validate", help="Validate payload and template files of a project.")
@@ -1315,12 +1334,129 @@ isis-report serve payload.json --open --watch
 """
 
 
+def _init_title(source: Path) -> str:
+    title = source.stem.replace("_", " ").replace("-", " ").title().strip()
+    return title or "Report"
+
+
+def _init_sample_value(value: Any) -> Any:
+    if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def _infer_init_layout(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    first = next((row for row in rows if isinstance(row, dict)), None)
+    if first is None:
+        return {}
+    layout: dict[str, Any] = {}
+    for key in first:
+        sample = next(
+            (row[key] for row in rows if isinstance(row, dict) and row.get(key) is not None),
+            None,
+        )
+        if isinstance(sample, bool):
+            mask, alignment = "bool", "left"
+        elif isinstance(sample, int):
+            mask, alignment = "int", "right"
+        elif isinstance(sample, (float, Decimal)):
+            mask, alignment = "float", "right"
+        elif isinstance(sample, (datetime.date, datetime.datetime)):
+            mask, alignment = "date", "left"
+        else:
+            mask, alignment = "str", "left"
+        layout[str(key)] = {
+            "label": str(key).replace("_", " ").title(),
+            "format_mask": mask,
+            "alignment": alignment,
+        }
+    return layout
+
+
+def _init_readme_from(source: Path, included: int, total: int) -> str:
+    name = source.name
+    if included == 0:
+        note = "layout inferred; no sample rows included"
+    elif total > included:
+        note = f"{included} of {total} rows included as a preview"
+    else:
+        note = f"{included} rows included"
+    return f"""# My isis-report project
+
+- `payload.json` - a report payload inferred from `{name}` ({note}).
+- `templates/report.jinja` - a custom template extending the bundled one.
+
+Replace `data` with your full dataset (or load it with `from_csv`/`from_parquet`/`from_excel`), then generate a PDF:
+
+```bash
+isis-report generate payload.json -o report.pdf \\
+  --template-dir templates --template-name report.jinja
+```
+
+Live preview while editing:
+
+```bash
+isis-report serve payload.json --open --watch
+```
+"""
+
+
+def _init_payload_from_source(source: Path, args: argparse.Namespace) -> tuple[str, str]:
+    from isis_report_lib.errors import InputError
+    from isis_report_lib.inputs import from_csv, from_excel, from_parquet
+
+    extension = source.suffix.lower().lstrip(".")
+    if extension not in ("csv", "parquet", "xlsx", "xlsm"):
+        raise InputError(
+            f"Unsupported --from extension {extension!r} for {source} (expected csv, parquet or xlsx/xlsm)",
+            field="from",
+        )
+    if isinstance(args.sample_rows, bool) or not isinstance(args.sample_rows, int) or args.sample_rows < 0:
+        raise InputError(
+            f"Invalid sample_rows (must be a non-negative integer): {args.sample_rows!r}",
+            field="sample_rows",
+        )
+    if not source.is_file():
+        raise InputError(f"Data file not found: {source}", field="from")
+    if extension == "csv":
+        data_payload = from_csv(source, delimiter=args.delimiter)
+    elif extension == "parquet":
+        data_payload = from_parquet(source)
+    else:
+        data_payload = from_excel(source, sheet=args.sheet)
+    rows = data_payload.get("data")
+    if not isinstance(rows, list) or not rows:
+        raise InputError(f"No data rows found in {source}", field="from")
+    sample = [
+        {str(key): _init_sample_value(value) for key, value in row.items()} for row in rows[: args.sample_rows] if isinstance(row, dict)
+    ]
+    payload = {
+        "meta": {"title": _init_title(source), "locale": "pt-BR"},
+        "layout": _infer_init_layout(rows),
+        "data": sample,
+    }
+    text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    return text, _init_readme_from(source, len(sample), len(rows))
+
+
 def _cmd_init(args: argparse.Namespace) -> int:
     target = args.directory
+    try:
+        if args.from_file is not None:
+            payload_text, readme_text = _init_payload_from_source(args.from_file, args)
+        else:
+            payload_text, readme_text = _INIT_PAYLOAD, _INIT_README
+    except (OSError, ValueError, ImportError) as error:
+        print(f"isis-report: error: {error}", file=sys.stderr)
+        return 2
     files = {
-        target / "payload.json": _INIT_PAYLOAD,
+        target / "payload.json": payload_text,
         target / "templates" / "report.jinja": _INIT_TEMPLATE,
-        target / "README.md": _INIT_README,
+        target / "README.md": readme_text,
     }
     existing = [str(path) for path in files if path.exists()]
     if existing and not args.force:

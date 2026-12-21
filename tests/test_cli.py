@@ -891,6 +891,125 @@ def test_init_scaffolds_a_project(tmp_path):
     assert main(["init", str(target), "--force"]) == 0
 
 
+def test_init_from_csv_infers_payload_and_samples(tmp_path, capsys):
+    source = tmp_path / "sales_data.csv"
+    source.write_text(
+        "product,qty,total,active\nPen,2,12.5,true\nPencil,4,3.0,false\nNotebook,1,9.75,true\n",
+        encoding="utf-8",
+    )
+    target = tmp_path / "project"
+    assert main(["init", str(target), "--from", str(source), "--sample-rows", "2"]) == 0
+    assert str(target / "payload.json") in capsys.readouterr().out
+    payload = json.loads((target / "payload.json").read_text(encoding="utf-8"))
+    assert payload["meta"] == {"title": "Sales Data", "locale": "pt-BR"}
+    assert payload["layout"] == {
+        "product": {"label": "Product", "format_mask": "str", "alignment": "left"},
+        "qty": {"label": "Qty", "format_mask": "int", "alignment": "right"},
+        "total": {"label": "Total", "format_mask": "float", "alignment": "right"},
+        "active": {"label": "Active", "format_mask": "bool", "alignment": "left"},
+    }
+    assert payload["data"] == [
+        {"product": "Pen", "qty": 2, "total": 12.5, "active": True},
+        {"product": "Pencil", "qty": 4, "total": 3.0, "active": False},
+    ]
+    readme = (target / "README.md").read_text(encoding="utf-8")
+    assert "sales_data.csv" in readme and "2 of 3 rows included as a preview" in readme
+    assert (target / "templates" / "report.jinja").exists()
+    assert main(["validate", str(target / "payload.json"), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["summaries"][0]["summary"]["valid"] is True
+
+    assert main(["init", str(target), "--from", str(source)]) == 2
+    assert "already exists" in capsys.readouterr().err
+    assert main(["init", str(target), "--from", str(source), "--force"]) == 0
+    capsys.readouterr()
+
+    semicolon = tmp_path / "semi.csv"
+    semicolon.write_text("a;b\n1;2\n", encoding="utf-8")
+    zero = tmp_path / "zero"
+    assert main(["init", str(zero), "--from", str(semicolon), "--delimiter", ";", "--sample-rows", "0"]) == 0
+    zero_payload = json.loads((zero / "payload.json").read_text(encoding="utf-8"))
+    assert zero_payload["data"] == []
+    assert zero_payload["layout"]["a"]["format_mask"] == "int"
+    assert "layout inferred; no sample rows included" in (zero / "README.md").read_text(encoding="utf-8")
+
+    bad = tmp_path / "data.txt"
+    bad.write_text("a\n1\n", encoding="utf-8")
+    assert main(["init", str(tmp_path / "unsupported"), "--from", str(bad)]) == 2
+    assert "Unsupported --from extension" in capsys.readouterr().err
+    assert main(["init", str(tmp_path / "missing"), "--from", str(tmp_path / "missing.csv")]) == 2
+    assert "Data file not found" in capsys.readouterr().err
+    empty = tmp_path / "empty.csv"
+    empty.write_text("a,b\n", encoding="utf-8")
+    assert main(["init", str(tmp_path / "empty"), "--from", str(empty)]) == 2
+    assert "No data rows found" in capsys.readouterr().err
+    assert main(["init", str(tmp_path / "negative"), "--from", str(semicolon), "--delimiter", ";", "--sample-rows", "-1"]) == 2
+    assert "sample_rows" in capsys.readouterr().err
+
+
+def test_init_from_excel_infers_payload_and_sheet(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    from datetime import date
+
+    workbook = openpyxl.Workbook()
+    notes = workbook.active
+    notes.title = "Notes"
+    notes.append(["ignored"])
+    sheet = workbook.create_sheet("Orders")
+    sheet.append(["product", "qty", "total", "active", "when"])
+    sheet.append(["Pen", 2, 12.5, True, date(2026, 1, 2)])
+    sheet.append(["Pencil", 4, 3.0, False, date(2026, 2, 3)])
+    source = tmp_path / "ledger.xlsx"
+    workbook.save(source)
+    target = tmp_path / "project"
+    assert main(["init", str(target), "--from", str(source), "--sheet", "Orders", "--sample-rows", "1"]) == 0
+    payload = json.loads((target / "payload.json").read_text(encoding="utf-8"))
+    assert payload["meta"]["title"] == "Ledger"
+    assert payload["layout"]["product"]["format_mask"] == "str"
+    assert payload["layout"]["qty"]["format_mask"] == "int"
+    assert payload["layout"]["total"]["format_mask"] == "float"
+    assert payload["layout"]["active"]["format_mask"] == "bool"
+    assert payload["layout"]["when"]["format_mask"] == "date"
+    assert payload["layout"]["when"]["alignment"] == "left"
+    assert len(payload["data"]) == 1
+    assert payload["data"][0]["product"] == "Pen"
+    assert payload["data"][0]["when"].startswith("2026-01-02")
+    assert "1 of 2 rows included as a preview" in (target / "README.md").read_text(encoding="utf-8")
+
+
+def test_init_from_parquet_infers_payload(tmp_path):
+    pytest.importorskip("pyarrow")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    rows = [{"customer": "ACME", "qty": 2, "active": True}, {"customer": "Beta", "qty": 4, "active": False}]
+    source = tmp_path / "orders.parquet"
+    pq.write_table(pa.Table.from_pylist(rows), source)
+    target = tmp_path / "project"
+    assert main(["init", str(target), "--from", str(source)]) == 0
+    payload = json.loads((target / "payload.json").read_text(encoding="utf-8"))
+    assert payload["meta"]["title"] == "Orders"
+    assert payload["layout"]["customer"]["format_mask"] == "str"
+    assert payload["layout"]["qty"]["format_mask"] == "int"
+    assert payload["layout"]["active"]["format_mask"] == "bool"
+    assert len(payload["data"]) == 2
+
+
+def test_init_from_missing_extras(tmp_path, capsys, monkeypatch):
+    import sys
+
+    parquet = tmp_path / "data.parquet"
+    parquet.write_bytes(b"not parquet")
+    monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
+    assert main(["init", str(tmp_path / "p1"), "--from", str(parquet)]) == 2
+    assert "[arrow]" in capsys.readouterr().err
+
+    excel = tmp_path / "data.xlsx"
+    excel.write_bytes(b"not xlsx")
+    monkeypatch.setitem(sys.modules, "openpyxl", None)
+    assert main(["init", str(tmp_path / "p2"), "--from", str(excel)]) == 2
+    assert "[xlsx]" in capsys.readouterr().err
+
+
 def test_skill_command(tmp_path, capsys):
     assert main(["skill"]) == 0
     out = capsys.readouterr().out
