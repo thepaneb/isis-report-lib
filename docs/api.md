@@ -175,18 +175,37 @@ def generate_csv(payload: dict[str, Any] | isis_report_lib.models.ReportPayload,
 
 Generate CSV text (sync, no browser needed).
 
+### `agenerate_docx`
+
+```python
+async def agenerate_docx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None, docx_options: dict[str, Any] | None = None) -> bytes
+```
+
+Generate a Word (.docx) document (async, no browser needed; needs `[docx]`).
+
+`docx_options={"reproducible": True}` fixes the zip timestamps and
+document dates for byte-stable output.
+
 ### `generate_docx`
 
 ```python
-def generate_docx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None) -> bytes
+def generate_docx(payload: dict[str, Any] | isis_report_lib.models.ReportPayload, limits: dict[str, int] | None = None, docx_options: dict[str, Any] | None = None) -> bytes
 ```
 
 Generate a Word (.docx) document (sync, no browser needed; needs `[docx]`).
 
+### `agenerate_docx_from_toon`
+
+```python
+async def agenerate_docx_from_toon(text: str, limits: dict[str, int] | None = None, docx_options: dict[str, Any] | None = None) -> bytes
+```
+
+Generate a Word (.docx) document (async) from `.toon` text.
+
 ### `generate_docx_from_toon`
 
 ```python
-def generate_docx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes
+def generate_docx_from_toon(text: str, limits: dict[str, int] | None = None, docx_options: dict[str, Any] | None = None) -> bytes
 ```
 
 Generate a Word (.docx) document (sync) from `.toon` text.
@@ -763,7 +782,7 @@ Requires the optional `[barcode]` extra (segno). Also exposed by the
 plain string: emit it unescaped in your own template (`{{ qr | safe }}`)
 or save it as an SVG file.
 
-## Exports (XLSX/CSV)
+## Exports (XLSX/CSV/DOCX)
 
 ### `XlsxOptions`
 
@@ -780,6 +799,17 @@ subtitle across the table columns (it forces the random-access writer);
 `reproducible` rewrites the zip with fixed timestamps and document dates
 for byte-stable output; `native_sparklines` writes real Excel sparklines
 (x14 extension) for `sparkline` columns.
+
+### `DocxOptions`
+
+```python
+class DocxOptions
+```
+
+Options for the DOCX writer.
+
+`reproducible` rewrites the zip with fixed timestamps and document dates
+for byte-stable output.
 
 ### `CsvOptions`
 
@@ -1625,10 +1655,13 @@ Export the tables and summary as JSON Lines (one object per line).
 #### `export_docx`
 
 ```python
-def export_docx(self) -> 'bytes'
+def export_docx(self, docx_options: 'dict[str, Any] | None' = None) -> 'bytes'
 ```
 
 Build a Word (.docx) document (needs the optional `[docx]` extra).
+
+`docx_options={"reproducible": True}` fixes the zip timestamps and
+document dates for byte-stable output.
 
 #### `export_parquet`
 

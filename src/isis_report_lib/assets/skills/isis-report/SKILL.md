@@ -47,6 +47,10 @@ CLI payload inputs: `.json`, `.jsonl`, `.toon`, `.csv`, `.md`/`.markdown`,
 Excel/Parquet need the `[xlsx]`/`[arrow]` extras and missing extras exit 2 with
 the install hint).
 
+DOCX export: `generate_docx`/`agenerate_docx` (and `..._from_toon`) accept
+`docx_options={"reproducible": True}` for byte-stable output; `Report.export_docx`
+takes the same options.
+
 ## Payload contract
 
 - `meta`: title, sub_title, locale, direction, currency, theme, watermark, logo,

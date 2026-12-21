@@ -823,12 +823,8 @@ def _write_report(
         with open(output, "wb") as handle:
             write_parquet(payload, handle, limits=limits)
     elif output_format == "docx":
-        document = generate_docx(payload, limits=limits)
-        if getattr(args, "reproducible", False):
-            from isis_report_lib.exporting.docx import _make_reproducible
-
-            document = _make_reproducible(document)
-        output.write_bytes(document)
+        docx_options = {"reproducible": True} if getattr(args, "reproducible", False) else None
+        output.write_bytes(generate_docx(payload, limits=limits, docx_options=docx_options))
     else:  # html
         output.write_text(
             render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),

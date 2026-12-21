@@ -41,6 +41,8 @@ um pacote instalado sempre carrega a versão correspondente ao código.
   lote/diretório.
 - Exportações binárias MCP (`export_xlsx`, `export_docx` com o extra `[docx]`
   opcional, `write_parquet`) retornam JSON em base64 com dica de instalação.
+- Opções de DOCX (`docx_options={"reproducible": True}`) e wrappers async
+  `agenerate_docx`/`agenerate_docx_from_toon`.
 - Regras de segurança (dados não confiáveis, sem caminhos/URLs/senhas em
   payloads, quotas).
 - Armadilhas (dados crus sem layout, limites do WeasyPrint, Factur-X PDF/A-3b,

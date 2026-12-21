@@ -137,6 +137,7 @@ def test_report_docx_parquet_and_sections_exports():
     docx = pytest.importorskip("docx")
     report = Report(PAYLOAD)
     assert _docx_content(report.export_docx(), docx) == _docx_content(generate_docx(PAYLOAD), docx)
+    assert report.export_docx({"reproducible": True}) == generate_docx(PAYLOAD, docx_options={"reproducible": True})
     composed = {"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}
     assert _docx_content(Report(composed).export_docx(), docx) == _docx_content(generate_docx(composed), docx)
     pytest.importorskip("pyarrow")

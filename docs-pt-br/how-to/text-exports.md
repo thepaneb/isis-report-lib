@@ -13,16 +13,19 @@ Markdown (GitHub-flavored; CLI: `--format markdown` ou saída `.md`).
 e
 `generate_parquet(payload, table=None)` (e o async `agenerate_parquet`) devolve
 uma tabela em bytes Parquet e `write_parquet(payload, stream)` grava os mesmos
-bytes em um stream (precisa do extra `[arrow]`); `generate_docx(payload)` grava
-um documento Word (precisa do extra `[docx]`). A exportação Word mantém `sections` na ordem (parágrafos de texto,
-seções `table` com seu resumo, tabelas de KPI, tabelas de crosstab, dados de
-gráficos em tabela, itens do TOC e HTML sanitizado como texto) e embute
-`meta.logo` e `image` em data URI (PNG/JPEG/GIF) com legenda e texto alternativo;
-payloads tabulares mantêm títulos, tabelas e resumo.
+bytes em um stream (precisa do extra `[arrow]`); `generate_docx(payload)`
+(async `agenerate_docx`; variantes `_from_toon` também) grava um documento Word
+(precisa do extra `[docx]`) e `docx_options={"reproducible": True}` fixa os
+timestamps do zip e as datas do documento para saída byte-estável. A exportação
+Word mantém `sections` na ordem (parágrafos de texto, seções `table` com seu
+resumo, tabelas de KPI, tabelas de crosstab, dados de gráficos em tabela, itens
+do TOC e HTML sanitizado como texto) e embute `meta.logo` e `image` em data URI
+(PNG/JPEG/GIF) com legenda e texto alternativo; payloads tabulares mantêm
+títulos, tabelas e resumo.
 `Report(payload)` prepara o payload uma vez e reutiliza em todas as exportações:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv(delimiter=..., bom=...)`,
 `report.export_jsonl()`, `report.export_markdown()`, `report.export_json()`,
-`report.export_text(sanitize=...)`, `report.export_docx()`,
+`report.export_text(sanitize=...)`, `report.export_docx(docx_options=...)`,
 `report.export_parquet(table=...)` e
 `report.export_pdf(...)`/`await report.aexport_pdf(...)`. Os limites do
 `Report` vêm do construtor (`Report(payload, limits=...)`). No Jupyter o objeto

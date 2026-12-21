@@ -31,7 +31,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Section plugins", "isis_report_lib.sections"),
     ("Charts", "isis_report_lib.charts"),
     ("Codes (barcode/QR)", "isis_report_lib.codes"),
-    ("Exports (XLSX/CSV)", "isis_report_lib.exporting"),
+    ("Exports (XLSX/CSV/DOCX)", "isis_report_lib.exporting"),
     ("Signing", "isis_report_lib.signing"),
     ("PDF processing", "isis_report_lib.pdf_processing"),
     ("PDF options", "isis_report_lib.pdf"),

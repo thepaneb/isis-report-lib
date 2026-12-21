@@ -7,10 +7,39 @@ import io
 import re
 import zipfile
 from functools import partial
-from typing import Any
+from typing import Any, TypedDict
 
 from isis_report_lib.exporting.values import _column_label, _guard_formula
 from isis_report_lib.models import Table
+
+
+class DocxOptions(TypedDict, total=False):
+    """Options for the DOCX writer.
+
+    ``reproducible`` rewrites the zip with fixed timestamps and document dates
+    for byte-stable output.
+    """
+
+    reproducible: bool
+
+
+_DOCX_OPTION_KEYS = {"reproducible"}
+
+
+def _normalize_docx_options(options: dict[str, Any] | None) -> dict[str, Any]:
+    from isis_report_lib.errors import ExportError
+
+    if options is None:
+        return {}
+    if not isinstance(options, dict):
+        raise ExportError("DOCX options must be an object", field="docx_options")
+    unknown = set(options) - _DOCX_OPTION_KEYS
+    if unknown:
+        raise ExportError(f"Unsupported DOCX options: {', '.join(sorted(unknown))}", field=f"docx_options.{sorted(unknown)[0]}")
+    for key in _DOCX_OPTION_KEYS:
+        if key in options and not isinstance(options[key], bool):
+            raise ExportError(f"DOCX {key} must be a boolean", field=f"docx_options.{key}")
+    return dict(options)
 
 
 def _make_reproducible(data: bytes) -> bytes:
@@ -245,10 +274,16 @@ def write_docx(
     meta: dict[str, Any] | None = None,
     stream: Any = None,
     sections: list[dict[str, Any]] | None = None,
+    docx_options: dict[str, Any] | None = None,
 ) -> None:
-    """Write tables + summary (or composed ``sections``) as a Word document to ``stream``."""
+    """Write tables + summary (or composed ``sections``) as a Word document to ``stream``.
+
+    ``docx_options={"reproducible": True}`` rewrites the zip with fixed entry
+    timestamps and core dates for byte-stable output.
+    """
     if stream is None:
         raise ValueError("write_docx requires a binary stream")
+    options = _normalize_docx_options(docx_options)
     docx = _require_docx()
     from isis_report_lib.formatting import format_value
 
@@ -273,4 +308,9 @@ def write_docx(
             document.add_heading(str(table.key), level=2)
             _write_table(document, table, fmt)
         _write_summary(document, summaries, fmt, locale)
-    document.save(stream)
+    if options.get("reproducible"):
+        buffer = io.BytesIO()
+        document.save(buffer)
+        stream.write(_make_reproducible(buffer.getvalue()))
+    else:
+        document.save(stream)

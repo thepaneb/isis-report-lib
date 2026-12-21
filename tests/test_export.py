@@ -5,12 +5,16 @@ import io
 import pytest
 
 from isis_report_lib import (
+    ExportError,
     agenerate_csv,
+    agenerate_docx,
+    agenerate_docx_from_toon,
     agenerate_xlsx,
     collect_tables,
     generate_csv,
     generate_csv_from_toon,
     generate_docx,
+    generate_docx_from_toon,
     generate_xlsx,
     generate_xlsx_from_toon,
 )
@@ -1672,10 +1676,38 @@ def test_docx_missing_extra(monkeypatch):
         _require_docx()
 
 
+async def test_agenerate_docx_and_docx_options():
+    import zipfile
+
+    pytest.importorskip("docx")
+    payload = {
+        "meta": {"title": "Board", "sub_title": "Q1", "locale": "en-US"},
+        "layout": {"name": {"label": "Name"}, "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"}},
+        "data": [{"name": "Pen", "qty": 2}, {"name": "Book", "qty": 3}],
+    }
+    data = await agenerate_docx(payload, docx_options={"reproducible": True})
+    assert data == generate_docx(payload, docx_options={"reproducible": True})
+    assert data != generate_docx(payload)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in archive.infolist())
+        assert b"1970-01-01T00:00:00Z" in archive.read("docProps/core.xml")
+    toon = "meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen\n"
+    assert await agenerate_docx_from_toon(toon) == generate_docx_from_toon(toon)
+    reproducible = {"reproducible": True}
+    assert generate_docx_from_toon(toon, docx_options=reproducible) == await agenerate_docx_from_toon(toon, docx_options=reproducible)
+    for options, field in [
+        ([], "docx_options"),
+        ({"other": True}, "docx_options.other"),
+        ({"reproducible": "yes"}, "docx_options.reproducible"),
+    ]:
+        with pytest.raises(ExportError) as excinfo:
+            generate_docx(payload, docx_options=options)  # type: ignore[arg-type]
+        assert excinfo.value.field == field
+
+
 def test_generate_docx_edges():
     docx = pytest.importorskip("docx")
 
-    from isis_report_lib import generate_docx_from_toon
     from isis_report_lib.exporting.docx import write_docx
 
     toon = "meta:\n  title: T\n  source_note: src\ndata[1]:\n  - v: 1\n"
