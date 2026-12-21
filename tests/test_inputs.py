@@ -372,6 +372,7 @@ def test_payload_schema_examples():
     meta_props = schema["$defs"]["MetaInfo"]["properties"]
     assert "pt-BR" in meta_props["locale"]["examples"]
     assert meta_props["limits"]["examples"][0]["max_rows"] == 1000
+    assert meta_props["footer"]["examples"][0]["field"] == "delivery_date"
     assert "examples" not in meta_props["direction"]  # the enum is its completion list
     # Each call returns an independent schema (no shared mutable example dicts).
     schema["examples"][0]["meta"]["title"] = "changed"

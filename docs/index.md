@@ -73,7 +73,7 @@ Declarative behavior, not rigid templates. See the full parameter table in the p
 
 | Field | What it controls |
 |---|---|
-| `meta` | Title, subtitle, mode, locale, currency, accent color, page size/orientation, quotas (`max_rows`, `max_bytes`) and `printed_at` (auto-filled). |
+| `meta` | Title, subtitle, mode, locale, currency, accent color, page size/orientation, quotas (`max_rows`, `max_bytes`), `printed_at` (auto-filled) and per-page PDF `footer` text/field. |
 | `layout` | Hierarchical field definitions — labels, masks, alignment, visibility. Omit to infer from the data. |
 | `data` | Raw records or the template format with nested groups. |
 | `aggregate` | `sum`, `count`, `avg`, `min`, `max`, `median`, `distinct` — group footers, detail footers and grand summaries. |

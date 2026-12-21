@@ -14,7 +14,8 @@ from __future__ import annotations
 import asyncio
 import os
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from html import escape
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 from urllib.parse import urlsplit
@@ -110,16 +111,40 @@ def footer_labels(locale: str | None) -> tuple[str, str, str]:
     return FOOTER_STRINGS.get(language, FOOTER_STRINGS["en"])
 
 
-def default_footer(printed_at: str | None = None, locale: str = "pt-BR") -> str:
-    """Build the PDF page footer: timestamp left, page count center, brand right."""
+def default_footer(
+    printed_at: str | None = None,
+    locale: str = "pt-BR",
+    footer: str | Iterable[str] | None = None,
+) -> str:
+    """Build the PDF page footer: timestamp left, page count center, brand right.
+
+    ``footer`` adds escaped static lines above the standard row; newlines in a
+    string create separate lines. Without ``footer`` the template is unchanged.
+    """
     printed_label, page_label, of_label = footer_labels(locale)
     date_html = f"<span>{printed_label} {printed_at}</span>" if printed_at else "<span></span>"
-    return (
+    standard = (
         '<div style="width:100%;font-size:10px;display:flex;'
         'justify-content:space-between;align-items:center;padding:0 .4in;">'
         f"{date_html}"
         f"<span>{page_label} <span class='pageNumber'></span> {of_label} <span class='totalPages'></span></span>"
         f"<span>powered by {FOOTER_LOGO}</span></div>"
+    )
+    lines = list(footer.splitlines()) if isinstance(footer, str) else list(footer or [])
+    if not lines:
+        return standard
+    escaped = "<br>".join(escape(str(line), quote=False) for line in lines)
+    extra = (
+        '<div style="width:100%;font-size:10px;line-height:1.35;padding:.1in .4in 0;box-sizing:border-box;">'
+        f'<div style="white-space:pre-wrap;">{escaped}</div></div>'
+    )
+    return (
+        '<div style="width:100%;font-size:10px;padding:0;box-sizing:border-box;">'
+        f"{extra}"
+        '<div style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 .4in;">'
+        f"{date_html}"
+        f"<span>{page_label} <span class='pageNumber'></span> {of_label} <span class='totalPages'></span></span>"
+        f"<span>powered by {FOOTER_LOGO}</span></div></div>"
     )
 
 

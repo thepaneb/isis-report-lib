@@ -64,6 +64,7 @@ class MetaInfo(BaseModel):
     limits: Any = None
     style: Any = None
     theme: Any = None
+    footer: Any = None
 
 
 class ReportPayload(BaseModel):

@@ -60,6 +60,7 @@ class MetaInfo
   field currency
   field direction
   field empty_text
+  field footer
   field limits
   field locale
   field logo

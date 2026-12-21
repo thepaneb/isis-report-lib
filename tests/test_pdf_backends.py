@@ -186,6 +186,12 @@ def test_weasyprint_page_css_width_height():
     assert "background-position: right 24px top" in css
 
 
+def test_weasyprint_page_css_multiline_footer():
+    css = _page_css({"weasyprint_footer_left": "Line 1\nLine 2"})
+    assert 'content: "Line 1\\A Line 2"' in css
+    assert "white-space: pre-wrap" in css
+
+
 def test_weasyprint_missing_dependency(monkeypatch):
     import sys
 

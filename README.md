@@ -368,6 +368,15 @@ generate_pdf(
 
 Via CLI: `--page-format`, `--header-template FILE`, `--footer-template FILE`, `--pdf-a LEVEL`, `--pdf-ua`, `--pdf-ua-2`, `--author`, `--subject`, `--keywords`, repeatable `--attach PATH`, `--factur-x FILE` and `--factur-x-level LEVEL` (Factur-X, PDF only), `--user-password-env VAR`, `--owner-password-env VAR`, `--permissions LIST` (`all`, `none` or comma-separated `print`, `print_high_quality`, `modify`, `copy`, `annotate`, `fill_forms`, `extract_text`, `assemble`; encrypted PDFs only) and `--reproducible` (PDF, XLSX and DOCX). Passwords are read only from environment variables, never argv, and are never logged. The report footer shows `meta.printed_at`, auto-filled with the current timestamp when absent. Footer date/page strings follow `meta.locale` for pt, en, es, fr, de, it and nl (English otherwise).
 
+Add per-page footer content with `meta.footer` (or the tabular layout alias `layout.$footer`): a string or an object `{"text": "...", "field": "..."}`. `text` keeps `\n` as separate lines; the optional `field` is read from the first record and formatted with the field's layout `format_mask`, `timezone`, `rounding`, `substitutions` and `missing_text` (or pass an object `{"name": ..., "format_mask": "dd/MM/yyyy"}` to override them). Use `{value}` (or `{field_name}`) in `text` to place the value; without a placeholder it is appended. When unset, nothing changes; an explicit `pdf_options={"footer_template": ...}` still wins, and PDF/UA disables the page footer. The default bottom margin grows to fit the custom lines unless `meta.page.margins.bottom` or `pdf_options["margin"]` sets it.
+
+```python
+payload["meta"]["footer"] = {
+    "text": "Delivery date: {value}\nSignature: ____________________",
+    "field": "delivery_date",
+}
+```
+
 PDF bookmarks are generated from the document headings by default (`outline=True`, which also produces a tagged PDF). Pass `pdf_options={"outline": False}` to opt out.
 
 `pdf_ua=True` writes `/Lang`, `/MarkInfo`, `/ViewerPreferences`, an XMP packet with `pdfuaid:part=1` and forces `tagged=True`; it disables Chromium's page header/footer because that content is not tagged. It adds the PDF/UA markers, **not a certification**: validate with veraPDF before claiming conformance. `pdf_ua2=True` writes the PDF/UA-2 marker (`pdfuaid:part=2`, `rev=2024`, PDF 2.0) and repairs Chromium's structure tree (PDF 2.0 namespace, content items, `NonStruct` flattening, table rows, `/P` entries, figure `/Alt`, structure destinations); it requires PDF 2.0, so it combines with PDF/A-4 or no PDF/A profile. When `pdf_ua`, `pdf_ua2`, `pdf_a`, `factur_x`, `encryption` or `metadata` is used, metadata defaults come from `meta.title`, `meta.company` (author), `meta.sub_title` (subject) and `meta.locale` (language); the `metadata` option overrides them. `audit_pdf_fonts(pdf_bytes)` lists every font and whether it is embedded; for encrypted PDFs pass `password=` (or use `decrypt_pdf(pdf_bytes, password)` first). `verify_pdf` works on encrypted PDFs without the password because the seal is appended in clear text.

@@ -410,6 +410,7 @@ def prepare_report(payload: dict[str, Any], limits: dict[str, int] | None = None
     ``{}`` disables the operator cap, and a dict sets explicit caps. Payload
     ``meta.limits`` may only tighten the effective values.
     """
+    from isis_report_lib.footer import configure_footer
     from isis_report_lib.layout import (
         assign_report_footnotes,
         build_report,
@@ -425,6 +426,7 @@ def prepare_report(payload: dict[str, Any], limits: dict[str, int] | None = None
     _check_payload_quotas(payload, _effective_limits(operator_limits, meta.get("limits")))
     if "sections" in payload:
         dataset, layout, _meta = _prepare_sections(payload.get("sections", []) or [], meta)
+        configure_footer(meta, layout, dataset)
         assign_report_footnotes(layout, dataset.get("sections", []))
         for section in dataset.get("sections", []):
             stype = section.get("type", "table")
@@ -452,6 +454,7 @@ def prepare_report(payload: dict[str, Any], limits: dict[str, int] | None = None
             }
     except RecursionError as e:
         raise LayoutError("Report layout is nested too deeply to build", field="layout") from e
+    configure_footer(meta, layout, dataset, layout_raw)
     assign_report_footnotes(layout)
     layout["footnotes"] = collect_footnotes(layout)
     return dataset, layout, meta
@@ -707,6 +710,7 @@ class TabularReportService(BaseReportService):
         self._meta_locale: str = "pt-BR"
         self._page: dict[str, Any] = {}
         self._meta: dict[str, Any] = {}
+        self._footer_lines: list[str] = []
         self._pdf_module = _pdf
 
     async def _fetch_data(self, payload: dict[str, Any]) -> Any:
@@ -717,6 +721,8 @@ class TabularReportService(BaseReportService):
         self._printed_at = meta.get("printed_at")
         self._meta_locale = meta.get("locale", "pt-BR")
         self._page = meta.get("page", {}) or {}
+        footer = meta.get("footer")
+        self._footer_lines = list(footer.get("lines", [])) if isinstance(footer, dict) else []
         self._meta = meta
         return {"dataset": dataset, "layout": layout, "meta": meta}
 
@@ -759,12 +765,31 @@ class TabularReportService(BaseReportService):
                     raise PayloadError("PDF metadata must be an object", field="pdf_options.metadata")
                 options["metadata"] = {**metadata, **(existing or {})}
             if not options.get("pdf_ua") and not options.get("pdf_ua2"):
-                options.setdefault("footer_template", default_footer(self._printed_at, locale=self._meta_locale))
+                if self._footer_lines and "footer_template" not in options:
+                    self._expand_footer_margin(options, len(self._footer_lines) + 1)
+                options.setdefault(
+                    "footer_template",
+                    default_footer(self._printed_at, locale=self._meta_locale, footer=self._footer_lines),
+                )
         else:
             label = self._pdf_module.footer_labels(self._meta_locale)[0]
+            left_lines = list(self._footer_lines)
             if self._printed_at:
-                options.setdefault("weasyprint_footer_left", f"{label} {self._printed_at}")
+                left_lines.append(f"{label} {self._printed_at}")
+            if self._footer_lines and "weasyprint_footer_left" not in options:
+                self._expand_footer_margin(options, len(left_lines))
+            if left_lines:
+                options.setdefault("weasyprint_footer_left", "\n".join(left_lines))
         return await self._pdf_module.get_pdf_from_html(html, allowed_hosts=self._allowed_hosts, debug_dir=self._debug_dir, **options)
+
+    def _expand_footer_margin(self, options: dict[str, Any], line_count: int) -> None:
+        """Grow the default bottom margin so the custom footer lines fit."""
+        page_margins = self._page.get("margins") or {}
+        if "margin" in self._pdf_options or (isinstance(page_margins, dict) and "bottom" in page_margins):
+            return
+        margin = options.get("margin")
+        if isinstance(margin, dict):
+            options["margin"] = {**margin, "bottom": f"{0.28 + 0.14 * line_count:.2f}in"}
 
     def _pdf_metadata(self) -> dict[str, str]:
         """Default PDF Info metadata derived from the report's ``meta``."""
