@@ -35,6 +35,8 @@ isis-report validate my-report
 isis-report lint templates/report.jinja --input payload.json
 isis-report diff a.json b.json --format csv
 isis-report chart chart.json -o chart.svg
+isis-report completions bash -o isis-report.bash   # completições de shell (bash/zsh/fish/powershell/elvish)
+isis-report man -o isis-report.1                       # página de manual roff (--format text para texto puro)
 ```
 
 ## Assinar

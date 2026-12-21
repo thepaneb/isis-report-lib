@@ -92,6 +92,18 @@
       "summary": "Dump a PDF structure tree (roles, alt text and MCIDs) as text or JSON; --password-env for encrypted files."
     },
     {
+      "id": "completions",
+      "kind": "cli",
+      "command": "isis-report completions bash -o isis-report.bash",
+      "summary": "Print shell completion code for bash, zsh, fish, PowerShell or elvish, generated from the argparse tree."
+    },
+    {
+      "id": "man",
+      "kind": "cli",
+      "command": "isis-report man -o isis-report.1",
+      "summary": "Print the manual page in roff (default) or plain text, generated from the argparse tree."
+    },
+    {
       "id": "mcp",
       "kind": "cli",
       "command": "isis-report mcp",

@@ -574,11 +574,11 @@ and the developer experience around the expanded surface.
   CSV/XLSX flatten one row per box (Label/Low/Q1/Median/Q3/High/Outliers) and
   no native Excel chart is added; available via sections, `render_chart`,
   `chart` CLI and MCP.
-- **CLI completions and man page** (optional) - Rust generates shell
-  completions (bash/zsh/fish/PowerShell/elvish) and a man page. A small
-  `isis-report completions <shell>` generated from the argparse tree (and a
-  plain `isis-report man` text or roff output) would close the CLI integration
-  gap without adding a dependency.
+- **CLI completions and man page** - **done (2026-12-20)**: `isis-report
+  completions bash|zsh|fish|powershell|elvish [-o FILE]` generates completion
+  scripts from the argparse tree (commands, options and choice values) and
+  `isis-report man [--format roff|text] [-o FILE]` prints a roff or plain-text
+  manual page for every command and option, with no extra dependency.
 
 **API consistency and diagnostics**
 - **Complete the `Report` facade** - **done (2026-12-20)**: `Report` now has

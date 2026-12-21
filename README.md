@@ -147,6 +147,10 @@ isis-report generate input.toon -o report.pdf --json   # machine-readable result
 # Chart spec (JSON) to standalone SVG (file, or - for stdin)
 isis-report chart chart.json -o chart.svg
 
+# Shell completion and manual page (generated from the CLI parser)
+isis-report completions bash > isis-report.bash
+isis-report man > isis-report.1
+
 # Lint a template against the rendering context (exit 1 on unknown names)
 isis-report lint templates/report.jinja --input payload.json
 
