@@ -40,6 +40,9 @@ so an installed package always carries the version matching the code.
   discovery.
 - MCP binary exports (`export_xlsx`, `export_docx` with the optional `[docx]`
   extra, `write_parquet`) return base64 JSON with install hints.
+- MCP custom template rendering: `render_html` accepts trusted local
+  `template_dir`/`template_name`, `inline_css` and `interactive` with
+  field-aware option errors, and the `render_report` prompt mentions them.
 - DOCX options (`docx_options={"reproducible": True}`), async
   `agenerate_docx`/`agenerate_docx_from_toon` wrappers, `meta.style`/theme
   styling, repeating table headers and column widths.

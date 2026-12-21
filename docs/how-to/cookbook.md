@@ -618,7 +618,9 @@ title/locale, per-table row/column counts, `summary` and `sections` counts);
 `diff` (alias `diff_payloads`) compares two payload JSON strings (`format` defaults to `html`);
 `inspect_pdf_structure` accepts in-memory `pdf_base64` bytes and `format`
 `json`/`text`; tools report validation failures with `isError: true` and
-`structuredContent.field`.
+`structuredContent.field`. `render_html` accepts optional `template_dir`/
+`template_name` for trusted local custom templates plus `inline_css` and
+`interactive`; invalid option types report `structuredContent.field`.
 
 ## Chart spec to SVG
 

@@ -41,6 +41,10 @@ um pacote instalado sempre carrega a versão correspondente ao código.
   lote/diretório.
 - Exportações binárias MCP (`export_xlsx`, `export_docx` com o extra `[docx]`
   opcional, `write_parquet`) retornam JSON em base64 com dica de instalação.
+- Renderização MCP com template customizado: `render_html` aceita
+  `template_dir`/`template_name` locais confiáveis, `inline_css` e
+  `interactive` com erros de opção com campo, e o prompt `render_report`
+  menciona essas opções.
 - Opções de DOCX (`docx_options={"reproducible": True}`), wrappers async
   `agenerate_docx`/`agenerate_docx_from_toon`, estilo `meta.style`/tema,
   cabeçalhos de tabela repetidos e larguras de coluna.

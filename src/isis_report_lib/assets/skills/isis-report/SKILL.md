@@ -131,7 +131,11 @@ JSON-RPC for MCP clients: `render_html`, `render_text`, `generate_csv`,
 `inspect_pdf_structure`, `diff` (alias `diff_payloads`), `export_xlsx`,
 `export_docx` (base64 `.docx`, needs `[docx]`) and `write_parquet`. Payloads
 keep the same validation, quotas and sanitization; no network or PDF tool is
-exposed.
+exposed. `render_html` also accepts optional `template_dir` and `template_name`
+for trusted local custom Jinja templates plus `inline_css` (email HTML,
+`[email]` extra) and `interactive` (sort/filter script, HTML only); lint or
+validate the template first and keep template paths as tool arguments, never
+inside the payload.
 
 ## QR codes
 

@@ -476,7 +476,9 @@ generate_pdf(payload, template_dir="my_templates", template_name="invoice.jinja"
 isis-report generate order.toon --template-dir my_templates --template-name invoice.jinja
 ```
 
-The directory is layered over the bundled one, so you can also override `tabular.jinja` or reuse `tabular_sections.jinja` macros. Templates receive `dataset`, `layout`, `meta`, plus the `fmt(value, mask)` formatter and `zip` — see `examples/custom.jinja`.
+The MCP `render_html` tool accepts the same trusted local `template_dir`/`template_name` options plus `inline_css` and `interactive`.
+
+The directory is layered over the bundled one, so you can also override `tabular.jinja` or reuse `tabular_sections.jinja` macros. Templates receive `dataset`, `layout`, `meta`, plus the `fmt(value, mask)` formatter and `zip` - see `examples/custom.jinja`.
 
 Templates extending the bundled ones can fill `{% block head %}` (rendered after the bundled stylesheet) and `{% block content %}`: use `block head` for a data-URI `@font-face` with `:root { --custom-font: 'Brand Sans', Arial, sans-serif; }`, and `block content` for extra body markup.
 

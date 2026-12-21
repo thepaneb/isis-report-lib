@@ -70,6 +70,7 @@ def test_resources_and_prompts():
     text = prompt["messages"][0]["content"]["text"]
     assert "isis-report://skill" in text and "isis-report://payload-schema" in text
     assert "requested html output" in text
+    assert "template_dir" in text and "render_html" in text and "custom template" in text
     csv_prompt = handle(
         {
             "jsonrpc": "2.0",
@@ -108,6 +109,13 @@ def test_tools_list_and_jsonrpc_errors():
     }
     by_name = {tool["name"]: tool for tool in tools}
     assert by_name["render_html"]["inputSchema"]["required"] == ["payload"]
+    assert set(by_name["render_html"]["inputSchema"]["properties"]) == {
+        "payload",
+        "template_dir",
+        "template_name",
+        "inline_css",
+        "interactive",
+    }
     assert by_name["render_chart"]["inputSchema"]["required"] == ["spec"]
     assert by_name["qr_code"]["inputSchema"]["required"] == ["value"]
     assert set(by_name["qr_code"]["inputSchema"]["properties"]) == {
@@ -165,6 +173,60 @@ def test_tools_wrap_the_library_exports():
     chart_text = _call("render_chart", {"spec": json.dumps({"kind": "line", "labels": ["A"], "values": [3]})})
     assert chart_text["isError"] is False
     assert "<polyline" in chart_text["content"][0]["text"]
+
+
+def test_render_html_custom_template_options(tmp_path):
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "custom.jinja").write_text(
+        "custom:{{ meta.title }}:{{ interactive }}:{{ dataset.groups | length }}",
+        encoding="utf-8",
+    )
+    result = _call(
+        "render_html",
+        {
+            "payload": PAYLOAD_TEXT,
+            "template_dir": str(templates),
+            "template_name": "custom.jinja",
+            "interactive": True,
+        },
+    )
+    assert result["isError"] is False
+    assert result["content"][0]["text"] == "custom:Hi:True:1"
+
+    interactive = _call("render_html", {"payload": PAYLOAD_TEXT, "interactive": True})
+    assert interactive["isError"] is False
+    assert "Filter table rows" in interactive["content"][0]["text"]
+
+    defaults = _call("render_html", {"payload": PAYLOAD_TEXT, "template_dir": "  ", "template_name": "  "})
+    assert defaults["isError"] is False and "<html" in defaults["content"][0]["text"]
+
+
+def test_render_html_inline_css_option():
+    pytest.importorskip("css_inline")
+    result = _call("render_html", {"payload": PAYLOAD_TEXT, "inline_css": True})
+    assert result["isError"] is False
+    assert "var(" not in result["content"][0]["text"]
+
+
+def test_render_html_option_errors_are_field_aware(tmp_path):
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "broken.jinja").write_text("{% if %}", encoding="utf-8")
+    for arguments, field in [
+        ({"payload": PAYLOAD_TEXT, "template_name": 1}, "template_name"),
+        ({"payload": PAYLOAD_TEXT, "template_dir": 1}, "template_dir"),
+        ({"payload": PAYLOAD_TEXT, "inline_css": "yes"}, "inline_css"),
+        ({"payload": PAYLOAD_TEXT, "inline_css": 1}, "inline_css"),
+        ({"payload": PAYLOAD_TEXT, "interactive": "yes"}, "interactive"),
+        ({"payload": PAYLOAD_TEXT, "interactive": 1}, "interactive"),
+        ({"payload": PAYLOAD_TEXT, "template_dir": str(templates / "missing")}, "template_dir"),
+        ({"payload": PAYLOAD_TEXT, "template_dir": str(templates), "template_name": "missing.jinja"}, "template_name"),
+        ({"payload": PAYLOAD_TEXT, "template_dir": str(templates), "template_name": "broken.jinja"}, "template_name"),
+    ]:
+        result = _call("render_html", arguments)
+        assert result["isError"] is True, arguments
+        assert result["structuredContent"]["field"] == field, (arguments, result)
 
 
 def test_tool_errors_are_reported_without_crashing():
