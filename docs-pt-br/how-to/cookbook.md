@@ -436,7 +436,7 @@ Aponte um cliente MCP para o servidor stdio; as ferramentas reutilizam a
 validação, quotas e sanitização da biblioteca (`render_html`,
 `render_text`, `generate_csv`, `generate_markdown`, `generate_json`,
 `generate_jsonl`, `render_chart`, `validate_payload`, `payload_schema`,
-`lint_template`, `inspect_pdf_structure`, `diff`).
+`lint_template`, `inspect_pdf_structure`, `diff` (alias `diff_payloads`)).
 
 ```json
 {
@@ -450,8 +450,8 @@ validação, quotas e sanitização da biblioteca (`render_html`,
 
 `validate_payload` valida um payload e devolve um resumo JSON (`valid`,
 título/locale, contagens de linhas/colunas por tabela e contagens `summary` e
-`sections`); `diff` compara duas strings JSON de payload (`format` padrão
-`html`); `inspect_pdf_structure` aceita bytes `pdf_base64` em memória e
+`sections`); `diff` (alias `diff_payloads`) compara duas strings JSON de payload
+(`format` padrão `html`); `inspect_pdf_structure` aceita bytes `pdf_base64` em memória e
 `format` `json`/`text`; as ferramentas reportam falhas de validação com
 `isError: true` e `structuredContent.field`.
 

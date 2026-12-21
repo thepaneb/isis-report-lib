@@ -99,6 +99,7 @@ def test_tools_list_and_jsonrpc_errors():
         "lint_template",
         "inspect_pdf_structure",
         "diff",
+        "diff_payloads",
         "write_parquet",
         "export_xlsx",
     }
@@ -110,6 +111,7 @@ def test_tools_list_and_jsonrpc_errors():
     assert by_name["lint_template"]["inputSchema"]["required"] == ["template"]
     assert by_name["inspect_pdf_structure"]["inputSchema"]["required"] == ["pdf_base64"]
     assert by_name["diff"]["inputSchema"]["required"] == ["left", "right"]
+    assert by_name["diff_payloads"]["inputSchema"] == by_name["diff"]["inputSchema"]
     assert by_name["export_xlsx"]["inputSchema"]["required"] == ["payload"]
     assert by_name["write_parquet"]["inputSchema"]["required"] == ["payload"]
     unknown = handle({"jsonrpc": "2.0", "id": 4, "method": "nope"})
@@ -329,6 +331,17 @@ def test_diff_tool_formats_identical_and_errors():
     assert bad_format["isError"] is True and bad_format["structuredContent"]["field"] == "format"
     bad_context = _call("diff", {"left": PAYLOAD_TEXT, "right": PAYLOAD_TEXT, "context": -1})
     assert bad_context["isError"] is True and bad_context["structuredContent"]["field"] == "context"
+
+
+def test_diff_payloads_alias_matches_diff():
+    changed = json.dumps({**PAYLOAD, "data": [{"a": 2}]})
+    assert _call("diff_payloads", {"left": PAYLOAD_TEXT, "right": PAYLOAD_TEXT})["content"][0]["text"] == "identical"
+    alias = _call("diff_payloads", {"left": PAYLOAD_TEXT, "right": changed, "format": "csv", "context": 1})
+    direct = _call("diff", {"left": PAYLOAD_TEXT, "right": changed, "format": "csv", "context": 1})
+    assert alias["isError"] is False
+    assert alias["content"][0]["text"] == direct["content"][0]["text"]
+    bad_left = _call("diff_payloads", {"left": "{broken", "right": PAYLOAD_TEXT})
+    assert bad_left["isError"] is True and bad_left["structuredContent"]["field"] == "left"
 
 
 def test_export_xlsx_tool_returns_base64_workbook():
