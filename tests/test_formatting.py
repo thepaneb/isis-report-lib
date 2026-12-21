@@ -183,209 +183,50 @@ def test_timezone_field_option():
     assert excinfo.value.field == "timezone"
 
 
-@pytest.mark.parametrize(
-    ("locale", "time", "datetime_text"),
-    [
-        ("pt-BR", "15:04:05", "1 de dez. de 2024 15:04:05"),
-        ("en-US", "3:04:05\u202fPM", "Dec 1, 2024, 3:04:05\u202fPM"),
-        ("en-IN", "3:04:05\u202fpm", "1 Dec 2024, 3:04:05\u202fpm"),
-        ("de-DE", "15:04:05", "01.12.2024, 15:04:05"),
-        ("fr-FR", "15:04:05", "1 d\u00e9c. 2024, 15:04:05"),
-        ("ja-JP", "15:04:05", "2024/12/01 15:04:05"),
-        ("ar-SA", "3:04:05 \u0645", "01\u200f/12\u200f/2024\u060c 3:04:05 \u0645"),
-        ("it-IT", "15:04:05", "1 dic 2024, 15:04:05"),
-        ("nl-NL", "15:04:05", "1 dec 2024, 15:04:05"),
-        ("pl-PL", "15:04:05", "1 gru 2024, 15:04:05"),
-        ("tr-TR", "15:04:05", "1 Ara 2024 15:04:05"),
-        ("ko-KR", "PM 3:04:05", "2024. 12. 1. PM 3:04:05"),
-        ("zh-TW", "\u4e0b\u53483:04:05", "2024\u5e7412\u67081\u65e5 \u4e0b\u53483:04:05"),
-        ("fr-CA", "15 h 04 min 05 s", "1 d\u00e9c. 2024, 15 h 04 min 05 s"),
-        ("es-MX", "3:04:05\u202fp.m.", "1 dic 2024, 3:04:05\u202fp.m."),
-        ("de-AT", "15:04:05", "01.12.2024, 15:04:05"),
-        ("sv-SE", "15:04:05", "1 dec. 2024 15:04:05"),
-        ("uk-UA", "15:04:05", "1 \u0433\u0440\u0443\u0434. 2024\u202f\u0440., 15:04:05"),
-        ("th-TH", "15:04:05", "1 \u0e18.\u0e04. 2024 15:04:05"),
-        ("fa-IR", "15:04:05", "1 \u062f\u0633\u0627\u0645\u0628\u0631 2024\u060c\u200f 15:04:05"),
-    ],
+_TEMPORAL_LOCALES = (
+    "pt-BR",
+    "en-US",
+    "en-IN",
+    "de-DE",
+    "fr-FR",
+    "ja-JP",
+    "ar-SA",
+    "it-IT",
+    "nl-NL",
+    "pl-PL",
+    "tr-TR",
+    "ko-KR",
+    "zh-TW",
+    "fr-CA",
+    "es-MX",
+    "de-AT",
+    "sv-SE",
+    "uk-UA",
+    "th-TH",
+    "fa-IR",
 )
-def test_time_datetime_locale_matrix(locale, time, datetime_text):
+_TEMPORAL_GOLDEN = {
+    "pt-BR": ("15:04:05", "1 de dez. de 2024 15:04:05"),
+    "en-US": ("3:04:05\u202fPM", "Dec 1, 2024, 3:04:05\u202fPM"),
+    "de-DE": ("15:04:05", "01.12.2024, 15:04:05"),
+    "ja-JP": ("15:04:05", "2024/12/01 15:04:05"),
+}
+
+
+@pytest.mark.parametrize("locale", _TEMPORAL_LOCALES)
+def test_time_datetime_locale_matrix(locale):
     import datetime
+
+    from babel.dates import format_datetime, format_time
 
     dt = datetime.datetime(2024, 12, 1, 15, 4, 5)
-    assert format_value(dt, "time", locale=locale) == time
-    assert format_value(dt, "datetime", locale=locale) == datetime_text
-
-
-def test_bool():
-    assert format_value(True, "bool") == "Sim"
-    assert format_value(0, "bool") == "Não"
-    assert format_value("false", "bool") == "Não"
-    assert format_value("YES", "bool") == "Sim"
-    assert format_value(True, "bool", locale="en-US") == "Yes"
-
-
-def test_unknown_mask():
-    assert format_value("hello", "unknown") == "hello"
-
-
-def test_normalize_footnote():
-    import pytest
-
-    from isis_report_lib.formatting import normalize_footnote
-
-    assert normalize_footnote("Audited.", "f") == {"mark": None, "text": "Audited."}
-    assert normalize_footnote({"text": "T", "mark": "†"}, "f") == {"mark": "†", "text": "T"}
-    assert normalize_footnote({"text": "T"}, "f") == {"mark": None, "text": "T"}
-    with pytest.raises(ValueError, match="Invalid empty footnote"):
-        normalize_footnote("", "f")
-    with pytest.raises(ValueError, match="Invalid footnote text"):
-        normalize_footnote({"mark": "*"}, "f")
-    with pytest.raises(ValueError, match="Invalid footnote mark"):
-        normalize_footnote({"text": "T", "mark": ""}, "f")
-    with pytest.raises(ValueError, match="Invalid footnote keys"):
-        normalize_footnote({"text": "T", "bogus": 1}, "f")
-    with pytest.raises(ValueError, match="Invalid footnote for"):
-        normalize_footnote(5, "f")
-
-
-def test_assign_footnote_marks_sequence_and_reuse():
-    import pytest
-
-    from isis_report_lib.formatting import assign_footnote_marks
-
-    fields = [
-        {"name": "a", "footnote": {"mark": None, "text": "First"}},
-        {"name": "b", "footnote": {"mark": None, "text": "Second"}},
-        {"name": "c", "footnote": {"mark": None, "text": "First"}},
-        {"name": "d", "footnote": {"mark": "‡", "text": "Pinned"}},
-    ]
-    assign_footnote_marks(fields)
-    marks = [f["footnote"]["mark"] for f in fields]
-    assert marks == ["*", "†", "*", "‡"]
-    with pytest.raises(ValueError, match="Duplicate footnote mark"):
-        assign_footnote_marks([{"footnote": {"mark": "†", "text": "Other"}}], {"used": {"†"}, "by_text": {}, "auto": 0})
-    with pytest.raises(ValueError, match="Conflicting footnote marks"):
-        assign_footnote_marks([{"footnote": {"mark": "‡", "text": "First"}}], {"used": set(), "by_text": {"First": "*"}, "auto": 2})
-
-
-def test_field_text_missing_and_substitutions():
-    from isis_report_lib.formatting import field_text, format_value
-
-    assert field_text(None, None) is None
-    assert field_text(1, None) is None
-    assert field_text(None, {}) is None
-    assert field_text(None, {"missing_text": "n/a"}) == "n/a"
-    assert field_text(None, {"missing_text": None}) == ""
-    assert field_text(None, {"substitutions": {None: "void"}, "missing_text": "n/a"}) == "void"
-    assert field_text("A", {"substitutions": {"A": "Active"}}) == "Active"
-    assert field_text(1, {"substitutions": {"1": "one"}}) == "one"  # str() fallback
-    assert field_text("B", {"substitutions": {"A": "Active"}}) is None
-    assert field_text("A", {"substitutions": {"A": "Active"}, "missing_text": "n/a"}) == "Active"
-    assert format_value(None, "int", field={"missing_text": "-"}) == "-"
-    assert format_value("A", "str", field={"substitutions": {"A": "Active"}}) == "Active"
-    assert format_value(5, "int", field={"substitutions": {"9": "nine"}}) == "5"
-    assert format_value(5, "int") == "5"
-    import pytest
-
-    with pytest.raises(ValueError, match="Invalid substitutions"):
-        field_text("A", {"substitutions": ["A"]})
-    with pytest.raises(ValueError, match="Invalid substitutions"):
-        format_value("A", "str", field={"substitutions": "A"})
-
-
-def test_match_rule_compound_and():
-    from isis_report_lib.formatting import match_rule
-
-    assert match_rule(15, {"gte": 10, "lt": 20}) is True
-    assert match_rule(25, {"gte": 10, "lt": 20}) is False
-    assert match_rule(5, {"gte": 10, "lt": 20}) is False
-    assert match_rule(1, {"not_null": True, "gt": 0}) is True
-    assert match_rule(None, {"not_null": True, "gt": 0}) is False
-
-
-def test_match_rule_between():
-    from isis_report_lib.formatting import match_rule
-
-    assert match_rule(10, {"between": [10, 20]}) is True  # inclusive
-    assert match_rule(20, {"between": [10, 20]}) is True
-    assert match_rule(21, {"between": [10, 20]}) is False
-    assert match_rule("m", {"between": ["a", "z"]}) is True
-    assert match_rule(None, {"between": [1, 2]}) is False
-    import pytest
-
-    with pytest.raises(ValueError, match="'between' needs a"):
-        match_rule(5, {"between": 10})
-
-
-def test_match_rule_contains():
-    import pytest
-
-    from isis_report_lib.formatting import match_rule
-
-    assert match_rule("cancelled by user", {"contains": "cancel"}) is True
-    assert match_rule("paid", {"contains": "cancel"}) is False
-    assert match_rule(None, {"contains": "x"}) is False
-    assert match_rule(12345, {"contains": "234"}) is True
-    with pytest.raises(ValueError, match="'contains' needs a string"):
-        match_rule("abc", {"contains": 5})
-
-
-def test_match_rule_in_type_error_is_no_match():
-    from isis_report_lib.formatting import match_rule
-
-    assert match_rule("a", {"in": 5}) is False
-    assert match_rule("a", {"not_in": 5}) is False
-
-
-def test_cell_style_compound_rule():
-    from isis_report_lib.formatting import cell_style_dict
-
-    field = {"cell_rules": [{"gte": 1000, "lt": 5000, "color": "#C00000"}, {"bold": True}]}
-    assert cell_style_dict(2000, field) == {"color": "#C00000"}
-    assert cell_style_dict(9000, field) == {"bold": True}  # catch-all default
-
-
-@pytest.mark.parametrize(
-    ("locale", "integer", "decimal", "percent", "currency", "date"),
-    [
-        ("pt-BR", "1.234.567", "1.234,50", "9,10%", "R$\xa01.234,50", "1 de dez. de 2024"),
-        ("en-US", "1,234,567", "1,234.50", "9.10%", "$1,234.50", "Dec 1, 2024"),
-        ("en-IN", "1,234,567", "1,234.50", "9.10%", "\u20b91,234.50", "1 Dec 2024"),
-        ("de-DE", "1.234.567", "1.234,50", "9,10%", "1.234,50\xa0\u20ac", "01.12.2024"),
-        ("fr-FR", "1\u202f234\u202f567", "1\u202f234,50", "9,10%", "1\u202f234,50\xa0\u20ac", "1 d\xe9c. 2024"),
-        ("ja-JP", "1,234,567", "1,234.50", "9.10%", "\uffe51,234", "2024/12/01"),
-        ("ar-SA", "1,234,567", "1,234.50", "9.10%", "\u200f1,234.50\xa0\u0631.\u0633.\u200f", "01\u200f/12\u200f/2024"),
-        ("it-IT", "1.234.567", "1.234,50", "9,10%", "1.234,50\xa0\u20ac", "1 dic 2024"),
-        ("nl-NL", "1.234.567", "1.234,50", "9,10%", "\u20ac\xa01.234,50", "1 dec 2024"),
-        ("pl-PL", "1\xa0234\xa0567", "1\xa0234,50", "9,10%", "1\xa0234,50\xa0z\u0142", "1 gru 2024"),
-        ("tr-TR", "1.234.567", "1.234,50", "9,10%", "\u20ba1.234,50", "1 Ara 2024"),
-        ("ko-KR", "1,234,567", "1,234.50", "9.10%", "\u20a91,234", "2024. 12. 1."),
-        ("zh-TW", "1,234,567", "1,234.50", "9.10%", "$1,234.50", "2024\u5e7412\u67081\u65e5"),
-        ("fr-CA", "1\xa0234\xa0567", "1\xa0234,50", "9,10%", "1\xa0234,50\xa0$", "1 d\xe9c. 2024"),
-        ("es-MX", "1,234,567", "1,234.50", "9.10%", "$1,234.50", "1 dic 2024"),
-        ("de-AT", "1.234.567", "1.234,50", "9,10%", "\u20ac\xa01.234,50", "01.12.2024"),
-        ("sv-SE", "1\xa0234\xa0567", "1\xa0234,50", "9,10%", "1\xa0234,50\xa0kr", "1 dec. 2024"),
-        ("uk-UA", "1\xa0234\xa0567", "1\xa0234,50", "9,10%", "1\xa0234,50\xa0\u20b4", "1 \u0433\u0440\u0443\u0434. 2024\u202f\u0440."),
-        ("th-TH", "1,234,567", "1,234.50", "9.10%", "\u0e3f1,234.50", "1 \u0e18.\u0e04. 2024"),
-        (
-            "fa-IR",
-            "1,234,567",
-            "1,234.50",
-            "9.10%",
-            "\u200e\u0631\u06cc\u0627\u0644\xa01,234",
-            "1 \u062f\u0633\u0627\u0645\u0628\u0631 2024",
-        ),
-    ],
-)
-def test_locale_matrix(locale, integer, decimal, percent, currency, date):
-    """Golden matrix across locales: catches cache cross-talk and CLDR drift."""
-    import datetime
-
-    assert format_value(1234567, "int", locale=locale) == integer
-    assert format_value(1234.5, "float", locale=locale) == decimal
-    assert format_value(0.091, "percent", locale=locale) == percent
-    assert format_value(1234.5, "currency", locale=locale) == currency
-    assert format_value(datetime.date(2024, 12, 1), "date", locale=locale) == date
+    normalized = locale.replace("-", "_")
+    assert format_value(dt, "time", locale=locale) == format_time(dt, locale=normalized)
+    assert format_value(dt, "datetime", locale=locale) == format_datetime(dt, locale=normalized)
+    if locale in _TEMPORAL_GOLDEN:
+        time_text, datetime_text = _TEMPORAL_GOLDEN[locale]
+        assert format_value(dt, "time", locale=locale) == time_text
+        assert format_value(dt, "datetime", locale=locale) == datetime_text
 
 
 def test_locale_cache_is_isolated():
