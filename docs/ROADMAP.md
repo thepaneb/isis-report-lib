@@ -653,11 +653,11 @@ Babel/CLDR, Chromium and standard-library contracts intact.
   unknown tables.
 
 **CLI and Python API parity**
-- **XLSX option flags in the CLI** - `generate` currently exposes no XLSX
-  options; add `--excel-table`, `--totals-formula`, `--merge-title` and
-  `--native-sparklines` (wired to `xlsx_options` for single and batch
-  `generate --format xlsx`), update shell completions/man output through the
-  parser and document the CLI recipes.
+- **XLSX option flags in the CLI** - **done (2026-12-20)**: `generate` accepts
+  `--excel-table`, `--totals-formula`, `--merge-title` and
+  `--native-sparklines`, wired to `xlsx_options` for single and batch
+  `--format xlsx` (exit 2 with a clear error for other formats); the parser-driven
+  shell completions and man page include them and the CLI recipes document them.
 - **`generate_parquet` public helper** - the Rust port exposes both
   `write_parquet` and `generate_parquet`; Python only has the stream writer.
   Add `generate_parquet(payload, table=None, limits=None) -> bytes` (and an

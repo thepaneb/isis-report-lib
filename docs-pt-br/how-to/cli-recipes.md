@@ -4,6 +4,7 @@
 isis-report generate order.toon -o report.pdf --page-format Letter
 isis-report generate data.csv --delimiter ";" -o report.xlsx
 isis-report generate payload.json --format csv --bom -o report.csv
+isis-report generate payload.json -o report.xlsx --excel-table --totals-formula --merge-title --native-sparklines
 isis-report generate payload.json --format text -o report.txt
 isis-report render payload.json --format text -o report.txt
 isis-report render order.toon --inline-css -o email.html   # precisa do extra email
