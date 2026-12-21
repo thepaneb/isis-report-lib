@@ -86,7 +86,7 @@ def _validate_weasyprint_options(options: Mapping[str, Any]) -> None:
 
 
 def _css_string(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"')
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "").replace("\n", "\\A ")
 
 
 def _footer_logo_css() -> str:
@@ -112,7 +112,7 @@ def _page_css(options: Mapping[str, Any]) -> str:
     else:
         raise PdfOptionError("Invalid PDF margin for WeasyPrint (expected a CSS string or a side mapping)", field="margin")
     footer_left = options.get("weasyprint_footer_left")
-    footer_style = "font-family: sans-serif; font-size: 10px; color: #6b7280; vertical-align: top;"
+    footer_style = "font-family: sans-serif; font-size: 10px; color: #6b7280; vertical-align: top; white-space: pre-wrap;"
     footer = (
         f'@bottom-center {{ content: "Page " counter(page) " of " counter(pages); {footer_style} }} '
         '@bottom-right { content: "powered by"; '

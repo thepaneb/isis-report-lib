@@ -95,6 +95,37 @@ async def test_pdf_ua_metadata_and_font_audit():
 
 
 @needs_chromium
+async def test_pdf_custom_footer_on_every_page():
+    import io
+    from datetime import date
+
+    from pypdf import PdfReader
+
+    payload = {
+        "meta": {
+            "title": "Delivery receipt",
+            "locale": "en-US",
+            "printed_at": "2026-12-21 10:00",
+            "footer": {
+                "text": "Delivery date: {value}\nSignature: ____________________",
+                "field": "delivery_date",
+            },
+        },
+        "layout": {
+            "delivery_date": {"label": "Delivery date", "format_mask": "dd/MM/yyyy"},
+            "item": {"label": "Item"},
+        },
+        "data": [{"delivery_date": date(2026, 12, 21), "item": f"Item {index}"} for index in range(120)],
+    }
+    reader = PdfReader(io.BytesIO(await agenerate_pdf(payload)))
+    assert len(reader.pages) > 1
+    for page in reader.pages:
+        text = page.extract_text() or ""
+        assert "Delivery date: 21/12/2026" in text
+        assert "Signature: ____________________" in text
+
+
+@needs_chromium
 async def test_pdf_metadata_without_pdf_ua():
     import io
 
