@@ -11,7 +11,7 @@
       "id": "generate",
       "kind": "cli",
       "command": "isis-report generate payload.json -o report.pdf",
-      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV or Markdown table input; XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF flags: --pdf-a, --pdf-ua, --pdf-ua-2, --author, --subject, --keywords, --attach, --factur-x, --factur-x-level, --user-password-env, --owner-password-env, --permissions (passwords from env only); --reproducible for PDF/XLSX/DOCX (recipes: how-to/cookbook.md#factur-x-hybrid-invoice)."
+      "summary": "Generate a report in any format (pdf, xlsx, csv, html, text, markdown, json, jsonl, parquet, docx) from JSON, JSONL, TOON, CSV, Markdown table, Excel (.xlsx/.xlsm with --sheet), Parquet or XML input (--input-format overrides detection; Excel/Parquet need [xlsx]/[arrow]); XLSX flags: --excel-table, --totals-formula, --merge-title, --native-sparklines; PDF flags: --pdf-a, --pdf-ua, --pdf-ua-2, --author, --subject, --keywords, --attach, --factur-x, --factur-x-level, --user-password-env, --owner-password-env, --permissions (passwords from env only); --reproducible for PDF/XLSX/DOCX (recipes: how-to/cookbook.md#factur-x-hybrid-invoice)."
     },
     {
       "id": "render",
@@ -41,7 +41,7 @@
       "id": "validate",
       "kind": "cli",
       "command": "isis-report validate my-report",
-      "summary": "Validate payloads, templates and quotas (recursively; JSON/JSONL/TOON/CSV/Markdown input with --input-format/--delimiter; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors; CI gate recipe: how-to/cookbook.md#ci-validation-gate)."
+      "summary": "Validate payloads, templates and quotas (recursively; JSON/JSONL/TOON/CSV/Markdown/Excel/Parquet/XML input with --input-format/--delimiter/--sheet; --template-dir/--template-name/--max-rows/--max-bytes/--unlimited; --json keeps checked/problems and adds consolidated per-payload reports with limits, template variables/unknowns and errors; CI gate recipe: how-to/cookbook.md#ci-validation-gate)."
     },
     {
       "id": "python-migration",

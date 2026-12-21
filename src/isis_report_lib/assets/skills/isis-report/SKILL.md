@@ -39,6 +39,14 @@ The CLI can scaffold a project and infer a starter payload from data:
 `isis-report init my-report --from sales.csv --sample-rows 10` creates
 `payload.json`, `templates/report.jinja` and `README.md`.
 
+CLI payload inputs: `.json`, `.jsonl`, `.toon`, `.csv`, `.md`/`.markdown`,
+`.xlsx`/`.xlsm` (`--sheet`), `.parquet` and `.xml`, with `--input-format xlsx`
+(or `parquet`/`xml`/...) to override extension detection. `generate`, `render`,
+`serve`, `diff` and `validate` all accept them; batch `generate` and directory
+`validate` discover them (XML keeps DOCTYPE/entity rejection and the byte cap;
+Excel/Parquet need the `[xlsx]`/`[arrow]` extras and missing extras exit 2 with
+the install hint).
+
 ## Payload contract
 
 - `meta`: title, sub_title, locale, direction, currency, theme, watermark, logo,

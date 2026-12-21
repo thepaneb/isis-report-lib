@@ -34,6 +34,10 @@ so an installed package always carries the version matching the code.
   and PDF structure inspection.
 - QR generation through `qr_code`, `isis-report qr`/`barcode` and MCP
   `qr_code` (optional `[barcode]` extra/segno).
+- CLI payload inputs across `generate`/`render`/`serve`/`diff`/`validate`:
+  JSON, JSONL, TOON, CSV, Markdown, Excel (`.xlsx`/`.xlsm` + `--sheet`),
+  Parquet and XML, with `--input-format` overrides and batch/directory
+  discovery.
 - Security rules (untrusted data, no paths/URLs/passwords in payloads, quotas).
 - Pitfalls (raw data without a layout, WeasyPrint limits, Factur-X PDF/A-3b,
   sign after encrypt).

@@ -35,6 +35,10 @@ um pacote instalado sempre carrega a versão correspondente ao código.
   e inspeção da árvore de estrutura do PDF.
 - Geração de QR por `qr_code`, `isis-report qr`/`barcode` e MCP `qr_code`
   (extra opcional `[barcode]`/segno).
+- Entradas de payload do CLI em `generate`/`render`/`serve`/`diff`/`validate`:
+  JSON, JSONL, TOON, CSV, Markdown, Excel (`.xlsx`/`.xlsm` + `--sheet`),
+  Parquet e XML, com sobrescrita por `--input-format` e descoberta em
+  lote/diretório.
 - Regras de segurança (dados não confiáveis, sem caminhos/URLs/senhas em
   payloads, quotas).
 - Armadilhas (dados crus sem layout, limites do WeasyPrint, Factur-X PDF/A-3b,
