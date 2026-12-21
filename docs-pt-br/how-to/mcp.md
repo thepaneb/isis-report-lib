@@ -35,6 +35,8 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `lint_template` | `template` (nome ou arquivo), `template_dir` opcional, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, `password` opcional, `format` (`json` ou `text`) | árvore de estrutura JSON ou texto indentado |
 | `diff` | `left`, `right` (strings JSON de payload), `format` e `context` opcionais | diff unificado ou `identical` |
+| `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` da pasta `.xlsx` (precisa do extra `[xlsx]`) |
+| `write_parquet` | `payload`, `table` opcional | JSON `{mime_type, size, base64}` de uma tabela Parquet (precisa do extra `[arrow]`) |
 
 O servidor implementa `initialize`, `ping`, `tools/list`, `tools/call`,
 `resources/list`, `resources/read`, `prompts/list` e `prompts/get`;
@@ -69,7 +71,8 @@ busca também informam o campo (`payload`, `spec` ou `name`).
   quotas e sanitização da biblioteca, e um payload inválido retorna
   `isError: true` com mensagem clara em vez de derrubar o servidor.
 - O servidor não acessa a rede e nunca expõe o backend Chromium de PDF; as
-  ferramentas retornam apenas texto.
+  ferramentas de texto retornam texto e as de exportação binária retornam
+  bytes em memória em base64 (`mime_type`, `size`, `base64`).
 - Caminhos, URLs, senhas e chaves no payload nunca são lidos; imagens são
   data URIs apenas. `inspect_pdf_structure` decodifica bytes PDF em base64 na
   memória (`password` opcional na requisição) e nunca lê caminho ou URL.

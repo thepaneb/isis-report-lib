@@ -35,6 +35,8 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `lint_template` | `template` (name or file), optional `template_dir`, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, optional `password`, `format` (`json` or `text`) | JSON structure tree or indented text |
 | `diff` | `left`, `right` (payload JSON strings), optional `format`, `context` | unified diff or `identical` |
+| `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` of the `.xlsx` workbook (needs `[xlsx]` extra) |
+| `write_parquet` | `payload`, optional `table` | JSON `{mime_type, size, base64}` of one Parquet table (needs `[arrow]` extra) |
 
 The server implements `initialize`, `ping`, `tools/list`, `tools/call`,
 `resources/list`, `resources/read`, `prompts/list` and `prompts/get`;
@@ -69,7 +71,8 @@ also report their field (`payload`, `spec` or `name`).
   and sanitization as the library, and a bad payload returns `isError: true`
   with a clear message instead of crashing the server.
 - The server performs no network access and never exposes the Chromium PDF
-  backend; the tools return text only.
+  backend; text tools return text and the binary export tools return
+  base64-encoded in-memory bytes (`mime_type`, `size`, `base64`).
 - Payload paths, URLs, passwords and keys are never read from payloads; images
   are data URIs only. `inspect_pdf_structure` decodes in-memory base64 PDF bytes
   (optional `password` in the request) and never reads a path or URL.
