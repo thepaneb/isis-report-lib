@@ -418,6 +418,12 @@ options = (
 generate_pdf(payload, pdf_options=options)
 ```
 
+```bash
+isis-report generate payload.json -o archive.pdf --pdf-a 2b --author ACME --reproducible
+PDF_PASSWORD=... isis-report generate payload.json -o locked.pdf --user-password-env PDF_PASSWORD --permissions print,copy
+isis-report generate payload.json -o report.docx --reproducible
+```
+
 ## Nota híbrida Factur-X {#factur-x-hybrid-invoice}
 
 Factur-X/ZUGFeRD embute o XML CII fornecido pela aplicação em um PDF PDF/A-3b.

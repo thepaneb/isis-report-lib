@@ -46,6 +46,9 @@ Following [STANDARDS §3.1](STANDARDS.md):
 
 The **operator/host application is trusted**: it supplies templates, keys,
 network policy and limits. A compromised operator process is out of scope.
+CLI PDF flags are operator-trusted; `generate` reads encryption passwords only
+from the environment variables named by `--user-password-env`/`--owner-password-env`
+(never argv) and never logs them.
 
 ## Threats and controls
 
@@ -58,9 +61,9 @@ network policy and limits. A compromised operator process is out of scope.
 | 5 | Path traversal / file inclusion | Payloads never name paths: templates come from `template_dir`, images are data URIs, attachments are bytes; `FileSystemLoader` rejects `..` and absolute names | Operator-provided paths |
 | 6 | Resource exhaustion (DoS) | Operator quotas (1M records / 64 MiB by default, payload may only tighten), nesting depth limits, 64 MiB attachment cap, 1024 attachment cap, 2 MiB image cap, PDF timeout | A payload under the quota but slow to render |
 | 7 | Malicious PDF input (reading, decrypting, attachments) | pypdf parses in-process; size/name-tree depth caps; passwords are never echoed; `decrypt_pdf` returns unprotected bytes explicitly | Bugs in third-party parsers (pypdf, pyarrow, openpyxl) |
-| 8 | Secret leakage through logs or errors | Single-line log encoding (`log_value`), no payload values in validation errors, passwords never interpolated; CodeQL/Semgrep in CI | Host application logging the payload itself |
+| 8 | Secret leakage through logs or errors | Single-line log encoding (`log_value`), no payload values in validation errors, passwords never interpolated, CLI encryption passwords come only from environment variables (never argv); CodeQL/Semgrep in CI | Host application logging the payload itself |
 | 9 | Prompt injection when a report is fed to an LLM | Documented: reports are data, not instructions; `render_text` wraps the content in `REPORT DATA` delimiters and strips invisible characters | The downstream agent ignoring the boundary |
-| 10 | PDF metadata/attachment abuse | Metadata and attachments come only from operator options, never from the payload | An operator embedding sensitive data on purpose |
+| 10 | PDF metadata/attachment abuse | Metadata and attachments come only from operator options, never from the payload; CLI `--attach` paths are operator-supplied and keep the attachment caps | An operator embedding sensitive data on purpose |
 | 11 | Seal forgery or replay | HMAC-SHA256 with `compare_digest` or Ed25519; key ids for rotation; canonical JSON body; short legacy keys warn | Key theft, and it is a seal, not PAdES |
 | 12 | Overstated conformance (PDF/A, PDF/UA) | Outputs are markers, are validated with veraPDF in CI (11 PDF/A profiles, PDF/UA-1/2 and the 4e/4f + UA-2 combinations) and are documented as not a certification | A validator gap or an unusual document |
 | 13 | Supply-chain compromise | Hash-pinned locks, GuardDog, CodeQL/Semgrep/gitleaks, CycloneDX SBOM, Sigstore provenance, Trusted Publishing, pinned GitHub Actions, `cargo-deny` for the core | A new, unreviewed dependency bump |

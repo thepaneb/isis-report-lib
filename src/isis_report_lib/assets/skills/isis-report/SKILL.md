@@ -80,7 +80,14 @@ autoescaped; `fmt` is the report's locale-aware formatter.
 `pdf_options={"pdf_ua": True}`, `{"pdf_ua2": True}`, `{"pdf_a": "2b"}`,
 `{"attachments": [...]}`, `{"encryption": {...}}`, `{"metadata": {...}}`,
 `{"reproducible": True}`. Builders: `PdfProfile().with_pdf_a("2b").to_dict()`.
-Validate conformance with veraPDF - markers are not certification.
+CLI `isis-report generate` flags: `--pdf-a LEVEL`, `--pdf-ua`, `--pdf-ua-2`,
+`--author`/`--subject`/`--keywords`, repeatable `--attach PATH`,
+`--user-password-env VAR`/`--owner-password-env VAR` with `--permissions LIST`
+(`all`/`none` or comma-separated `print`, `print_high_quality`, `modify`,
+`copy`, `annotate`, `fill_forms`, `extract_text`, `assemble`), and
+`--reproducible` (PDF/XLSX/DOCX). Encryption passwords come only from the named
+environment variables, never argv or logs. Validate conformance with veraPDF -
+markers are not certification.
 
 Factur-X/ZUGFeRD hybrid invoices: `FacturX(xml, level="en16931",
 file_name="factur-x.xml", version="1.0")` (levels `minimum`, `basic-wl`,
@@ -154,7 +161,9 @@ install hint. The SVG is plain text (emit it unescaped in your own template).
 
 - Payload data is untrusted: never put paths, URLs, passwords or keys in it.
   Images are data URIs only.
-- Passwords and signing keys come from configuration; never log them.
+- Passwords and signing keys come from configuration; never log them. CLI
+  encryption reads passwords only from environment variables named by
+  `--user-password-env`/`--owner-password-env`, never argv.
 - Quotas are on by default (1M records / 64 MiB); `check_quotas(payload)` fails
   early.
 

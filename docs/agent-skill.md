@@ -26,7 +26,9 @@ so an installed package always carries the version matching the code.
 - Templates and the `components.jinja` macros (`cover`, `kpi_grid`,
   `signature_block`, `disclaimer`).
 - PDF options (PDF/A, PDF/UA, attachments, encryption, metadata, reproducible
-  and Factur-X/ZUGFeRD hybrid invoices).
+  and Factur-X/ZUGFeRD hybrid invoices), including the `isis-report generate`
+  CLI flags (`--pdf-a`, `--pdf-ua-2`, `--attach`, env-only encryption and
+  `--reproducible`).
 - Consolidated validation (`validate_payload`, `validate_project_summary`, CLI
   `validate --json`), `lint_template`, `migrate jrxml`, `diff`/`diff_payloads`
   and PDF structure inspection.

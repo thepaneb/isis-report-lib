@@ -27,7 +27,9 @@ um pacote instalado sempre carrega a versão correspondente ao código.
 - Templates e as macros de `components.jinja` (`cover`, `kpi_grid`,
   `signature_block`, `disclaimer`).
 - Opções de PDF (PDF/A, PDF/UA, anexos, criptografia, metadados,
-  reproduzível e notas híbridas Factur-X/ZUGFeRD).
+  reproduzível e notas híbridas Factur-X/ZUGFeRD), incluindo as flags do
+  `isis-report generate` (`--pdf-a`, `--pdf-ua-2`, `--attach`, criptografia só
+  via ambiente e `--reproducible`).
 - Validação consolidada (`validate_payload`, `validate_project_summary`, CLI
   `validate --json`), `lint_template`, `migrate jrxml`, `diff`/`diff_payloads`
   e inspeção da árvore de estrutura do PDF.

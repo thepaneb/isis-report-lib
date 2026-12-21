@@ -4,11 +4,37 @@ from __future__ import annotations
 
 import base64
 import io
+import re
+import zipfile
 from functools import partial
 from typing import Any
 
 from isis_report_lib.exporting.values import _column_label, _guard_formula
 from isis_report_lib.models import Table
+
+
+def _make_reproducible(data: bytes) -> bytes:
+    """Rewrite a DOCX zip with fixed entry timestamps and document dates."""
+    fixed = (1980, 1, 1, 0, 0, 0)
+    stamp = b"1970-01-01T00:00:00Z"
+    source = zipfile.ZipFile(io.BytesIO(data))
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in source.infolist():
+            content = source.read(info.filename)
+            if info.filename == "docProps/core.xml":
+                for tag in (b"created", b"modified"):
+                    content = re.sub(
+                        rb"(<dcterms:" + tag + rb"[^>]*>)[^<]*(</dcterms:" + tag + rb">)",
+                        rb"\g<1>" + stamp + rb"\g<2>",
+                        content,
+                    )
+            entry = zipfile.ZipInfo(info.filename, date_time=fixed)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.external_attr = info.external_attr
+            target.writestr(entry, content)
+    source.close()
+    return output.getvalue()
 
 
 def _require_docx():

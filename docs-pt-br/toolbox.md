@@ -18,6 +18,10 @@ isis-report serve payload.json --open --watch
 ```bash
 isis-report generate payload.json -o report.pdf
 isis-report generate payload.json -o invoice.pdf --factur-x factur-x.xml --factur-x-level en16931
+isis-report generate payload.json -o archive.pdf --pdf-a 2b --author ACME --reproducible
+isis-report generate payload.json -o report.pdf --attach data.csv --pdf-a 3b --keywords "sales,2026"
+PDF_PASSWORD=... isis-report generate payload.json -o locked.pdf --user-password-env PDF_PASSWORD --permissions print,copy
+isis-report generate payload.json -o report.docx --reproducible
 isis-report generate table.md -o report.pdf
 isis-report generate payload.json -o report.xlsx
 isis-report generate payload.json -o report.html --interactive

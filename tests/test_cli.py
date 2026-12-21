@@ -1477,3 +1477,329 @@ def test_generate_xlsx_flags_are_forwarded(tmp_path, monkeypatch, capsys):
     capsys.readouterr()
     assert main(["generate", str(src), "-o", str(tmp_path / "out.csv"), "--format", "csv", "--excel-table"]) == 2
     assert "--excel-table" in capsys.readouterr().err
+
+
+def test_generate_pdf_options_are_forwarded(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    attachment = tmp_path / "data.csv"
+    attachment.write_bytes(b"a,b\n1,2\n")
+    seen = {}
+
+    def fake_generate(payload, opts, *args, **kwargs):
+        seen.update(opts)
+        return b"%PDF-mock"
+
+    monkeypatch.setattr(cli, "generate_pdf", fake_generate)
+    out = tmp_path / "out.pdf"
+    assert (
+        main(
+            [
+                "generate",
+                str(src),
+                "-o",
+                str(out),
+                "--pdf-a",
+                "3b",
+                "--author",
+                "Ada",
+                "--subject",
+                "Q1",
+                "--keywords",
+                "orders,q1",
+                "--attach",
+                str(attachment),
+                "--reproducible",
+            ]
+        )
+        == 0
+    )
+    assert out.read_bytes() == b"%PDF-mock"
+    assert seen["pdf_a"] == "3b"
+    assert seen["metadata"] == {"author": "Ada", "subject": "Q1", "keywords": "orders,q1"}
+    assert seen["attachments"] == [{"name": "data.csv", "data": b"a,b\n1,2\n", "mime_type": "text/csv"}]
+    assert seen["reproducible"] is True
+    assert seen["format"] == "A4"
+    capsys.readouterr()
+
+
+def test_generate_pdf_attachment_mime_fallback(tmp_path, monkeypatch):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    attachment = tmp_path / "blob.unknown"
+    attachment.write_bytes(b"\x00\x01")
+    seen = {}
+
+    def fake_generate(payload, opts, *args, **kwargs):
+        seen.update(opts)
+        return b"%PDF-mock"
+
+    monkeypatch.setattr(cli, "generate_pdf", fake_generate)
+    assert main(["generate", str(src), "-o", str(tmp_path / "out.pdf"), "--attach", str(attachment)]) == 0
+    assert seen["attachments"][0]["mime_type"] == "application/octet-stream"
+
+
+def test_generate_pdf_batch_forwards_options(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    source = tmp_path / "reports"
+    source.mkdir()
+    (source / "a.json").write_text(json.dumps(PAYLOAD), encoding="utf-8")
+    attachment = tmp_path / "data.csv"
+    attachment.write_text("a,b\n", encoding="utf-8")
+    calls = []
+
+    def fake_generate(payload, opts, *args, **kwargs):
+        calls.append(dict(opts))
+        return b"%PDF-mock"
+
+    monkeypatch.setattr(cli, "generate_pdf", fake_generate)
+    out = tmp_path / "out"
+    assert (
+        main(
+            [
+                "generate",
+                str(source),
+                "-o",
+                str(out),
+                "--format",
+                "pdf",
+                "--pdf-a",
+                "3b",
+                "--author",
+                "Ada",
+                "--attach",
+                str(attachment),
+                "--reproducible",
+            ]
+        )
+        == 0
+    )
+    assert len(calls) == 1
+    assert calls[0]["pdf_a"] == "3b"
+    assert calls[0]["metadata"] == {"author": "Ada"}
+    assert calls[0]["attachments"][0]["name"] == "data.csv"
+    assert calls[0]["reproducible"] is True
+    assert (out / "a.pdf").read_bytes() == b"%PDF-mock"
+    capsys.readouterr()
+
+
+def test_generate_pdf_ua_flags_forwarded(tmp_path, monkeypatch):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    seen = []
+
+    def fake_generate(payload, opts, *args, **kwargs):
+        seen.append(dict(opts))
+        return b"%PDF-mock"
+
+    monkeypatch.setattr(cli, "generate_pdf", fake_generate)
+    out = tmp_path / "out.pdf"
+    assert main(["generate", str(src), "-o", str(out), "--pdf-ua"]) == 0
+    assert seen[-1]["pdf_ua"] is True and "pdf_ua2" not in seen[-1]
+    assert main(["generate", str(src), "-o", str(out), "--pdf-ua-2"]) == 0
+    assert seen[-1]["pdf_ua2"] is True and "pdf_ua" not in seen[-1]
+
+
+def test_generate_cli_encryption_from_env(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    monkeypatch.setenv("PDF_USER", "user-secret")
+    monkeypatch.setenv("PDF_OWNER", "owner-secret")
+    seen = []
+
+    def fake_generate(payload, opts, *args, **kwargs):
+        seen.append(dict(opts))
+        return b"%PDF-mock"
+
+    monkeypatch.setattr(cli, "generate_pdf", fake_generate)
+    out = tmp_path / "out.pdf"
+    assert (
+        main(
+            [
+                "generate",
+                str(src),
+                "-o",
+                str(out),
+                "--user-password-env",
+                "PDF_USER",
+                "--owner-password-env",
+                "PDF_OWNER",
+                "--permissions",
+                "print, copy, fill-forms, high-quality-print",
+            ]
+        )
+        == 0
+    )
+    assert seen[-1]["encryption"] == {
+        "user_password": "user-secret",
+        "owner_password": "owner-secret",
+        "permissions": {
+            "print": True,
+            "print_high_quality": True,
+            "modify": False,
+            "copy": True,
+            "annotate": False,
+            "fill_forms": True,
+            "extract_text": False,
+            "assemble": False,
+        },
+    }
+    capsys.readouterr()
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "PDF_USER", "--permissions", "none"]) == 0
+    assert seen[-1]["encryption"]["user_password"] == "user-secret"  # noqa: S105 - test fixture password
+    assert "owner_password" not in seen[-1]["encryption"]
+    assert all(value is False for value in seen[-1]["encryption"]["permissions"].values())
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "PDF_USER", "--permissions", "all"]) == 0
+    assert all(value is True for value in seen[-1]["encryption"]["permissions"].values())
+    assert "user-secret" not in capsys.readouterr().err
+
+
+def test_generate_cli_encryption_errors(tmp_path, monkeypatch, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    out = tmp_path / "out.pdf"
+    assert main(["generate", str(src), "-o", str(out), "--permissions", "print"]) == 2
+    assert "--permissions requires" in capsys.readouterr().err
+
+    monkeypatch.delenv("MISSING_PDF_PW", raising=False)
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "MISSING_PDF_PW"]) == 2
+    err = capsys.readouterr().err
+    assert "MISSING_PDF_PW" in err and "not set" in err
+
+    monkeypatch.setenv("EMPTY_PDF_PW", "")
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "EMPTY_PDF_PW"]) == 2
+    assert "empty" in capsys.readouterr().err
+
+    monkeypatch.setenv("PDF_PW", "super-secret")
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "PDF_PW", "--permissions", "print,nope"]) == 2
+    err = capsys.readouterr().err
+    assert "Unsupported --permissions" in err and "super-secret" not in err
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "PDF_PW", "--permissions", "all,print"]) == 2
+    assert "cannot be combined" in capsys.readouterr().err
+    assert main(["generate", str(src), "-o", str(out), "--user-password-env", "PDF_PW", "--permissions", ","]) == 2
+    assert "Invalid --permissions" in capsys.readouterr().err
+
+
+def test_generate_pdf_only_flags_rejected_for_non_pdf(tmp_path, capsys):
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    attachment = tmp_path / "data.csv"
+    attachment.write_text("a,b\n", encoding="utf-8")
+    out = tmp_path / "out.csv"
+    cases = [
+        ["--pdf-a", "2b"],
+        ["--pdf-ua"],
+        ["--pdf-ua-2"],
+        ["--author", "Ada"],
+        ["--subject", "Q1"],
+        ["--keywords", "orders"],
+        ["--attach", str(attachment)],
+        ["--user-password-env", "PDF_PW"],
+        ["--owner-password-env", "PDF_PW"],
+        ["--permissions", "print"],
+    ]
+    for extra in cases:
+        assert main(["generate", str(src), "-o", str(out), "--format", "csv", *extra]) == 2
+        err = capsys.readouterr().err
+        assert "only apply to PDF output" in err and extra[0] in err
+    assert main(["generate", str(src), "-o", str(out), "--format", "csv", "--reproducible"]) == 2
+    err = capsys.readouterr().err
+    assert "--reproducible" in err and "PDF, XLSX or DOCX" in err
+
+
+def test_generate_reproducible_xlsx_and_docx(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    seen = []
+
+    def fake_xlsx(payload, limits=None, xlsx_options=None):
+        seen.append(xlsx_options)
+        return b"PK-mock"
+
+    monkeypatch.setattr(cli, "generate_xlsx", fake_xlsx)
+    assert main(["generate", str(src), "-o", str(tmp_path / "out.xlsx"), "--reproducible"]) == 0
+    assert seen == [{"reproducible": True}]
+    capsys.readouterr()
+
+    pytest.importorskip("docx")
+    import zipfile
+
+    first = tmp_path / "first.docx"
+    second = tmp_path / "second.docx"
+    assert main(["generate", str(src), "-o", str(first), "--format", "docx", "--reproducible"]) == 0
+    assert main(["generate", str(src), "-o", str(second), "--format", "docx", "--reproducible"]) == 0
+    assert first.read_bytes() == second.read_bytes()
+    with zipfile.ZipFile(first) as archive:
+        assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in archive.infolist())
+        assert b"1970-01-01T00:00:00Z" in archive.read("docProps/core.xml")
+    capsys.readouterr()
+
+
+def test_generate_pdf_conflicts_fail_early(tmp_path, monkeypatch, capsys):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "in.json", json.dumps(PAYLOAD))
+    attachment = tmp_path / "data.csv"
+    attachment.write_text("a,b\n", encoding="utf-8")
+    xml = _write(tmp_path, "invoice.xml", "<Invoice/>")
+    monkeypatch.setenv("PDF_USER", "secret")
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(1)
+        raise AssertionError("generate_pdf must not be called for conflicting options")
+
+    monkeypatch.setattr(cli, "generate_pdf", fail)
+    cases = [
+        (["--pdf-ua", "--pdf-ua-2"], "PDF/UA-1 and PDF/UA-2"),
+        (["--pdf-a", "4", "--pdf-ua"], "cannot be combined with PDF/UA-1"),
+        (["--pdf-a", "2b", "--pdf-ua-2"], "PDF/UA-2 requires PDF 2.0"),
+        (["--pdf-a", "4f"], "requires at least one embedded file"),
+        (["--pdf-a", "2b", "--attach", str(attachment)], "does not allow embedded files"),
+        (["--user-password-env", "PDF_USER", "--pdf-a", "3b"], "cannot be combined with PDF/A or PDF/UA"),
+        (["--user-password-env", "PDF_USER", "--reproducible"], "not reproducible"),
+        (["--factur-x", str(xml), "--pdf-a", "2b"], "Factur-X requires PDF/A-3b"),
+        (["--factur-x", str(xml), "--user-password-env", "PDF_USER"], "does not allow encryption"),
+        (["--attach", str(tmp_path / "missing.csv")], "Attachment file not found"),
+    ]
+    out = tmp_path / "out.pdf"
+    for extra, message in cases:
+        assert main(["generate", str(src), "-o", str(out), *extra]) == 2
+        assert message in capsys.readouterr().err
+    assert calls == []
+
+    batch = tmp_path / "batch"
+    batch.mkdir()
+    (batch / "a.json").write_text(json.dumps(PAYLOAD), encoding="utf-8")
+    assert main(["generate", str(batch), "-o", str(tmp_path / "out"), "--format", "pdf", "--pdf-ua", "--pdf-ua-2"]) == 2
+    assert "PDF/UA-1 and PDF/UA-2" in capsys.readouterr().err
+    assert calls == []
+
+
+def test_completions_and_man_include_pdf_flags():
+    from isis_report_lib.cli import build_parser
+    from isis_report_lib.completions import render_completions, render_man_page
+
+    parser = build_parser()
+    bash = render_completions("bash", parser)
+    for flag in (
+        "--pdf-a",
+        "--pdf-ua",
+        "--pdf-ua-2",
+        "--author",
+        "--subject",
+        "--keywords",
+        "--attach",
+        "--user-password-env",
+        "--owner-password-env",
+        "--permissions",
+        "--reproducible",
+    ):
+        assert flag in bash, flag
+    man = render_man_page(parser, format="text")
+    for flag in ("--pdf-a", "--attach", "--user-password-env", "--permissions", "--reproducible"):
+        assert flag in man, flag

@@ -29,6 +29,7 @@ from isis_report_lib.api import (
     write_parquet,
 )
 from isis_report_lib.completions import SHELLS
+from isis_report_lib.errors import PdfOptionError
 from isis_report_lib.inputs import from_csv, from_jsonl, from_markdown
 from isis_report_lib.pdf_options import FacturX
 from isis_report_lib.service import DEFAULT_LIMITS
@@ -118,6 +119,49 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument("--totals-formula", action="store_true", help="XLSX: write live SUBTOTAL formulas in total rows.")
     gen.add_argument("--merge-title", action="store_true", help="XLSX: merge the title and subtitle across table columns.")
     gen.add_argument("--native-sparklines", action="store_true", help="XLSX: write sparkline columns as native Excel sparklines.")
+    gen.add_argument(
+        "--reproducible",
+        action="store_true",
+        help="Make PDF, XLSX or DOCX output byte-stable (fixed timestamps and document dates).",
+    )
+    gen.add_argument(
+        "--pdf-a",
+        choices=["1a", "1b", "2a", "2b", "2u", "3a", "3b", "3u", "4", "4e", "4f"],
+        default=None,
+        metavar="LEVEL",
+        help="PDF/A conformance level (PDF only).",
+    )
+    gen.add_argument("--pdf-ua", action="store_true", help="Write PDF/UA-1 markers (PDF only).")
+    gen.add_argument("--pdf-ua-2", action="store_true", help="Write PDF/UA-2 markers for PDF 2.0 (PDF only).")
+    gen.add_argument("--author", default=None, help="Override the PDF author (PDF only).")
+    gen.add_argument("--subject", default=None, help="Override the PDF subject (PDF only).")
+    gen.add_argument("--keywords", default=None, help="Override the PDF keywords (PDF only).")
+    gen.add_argument(
+        "--attach",
+        action="append",
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help="Attach a file to the PDF (repeatable; PDF only).",
+    )
+    gen.add_argument(
+        "--user-password-env",
+        default=None,
+        metavar="VAR",
+        help="Read the AES-256 user password from this environment variable (PDF only).",
+    )
+    gen.add_argument(
+        "--owner-password-env",
+        default=None,
+        metavar="VAR",
+        help="Read the AES-256 owner password from this environment variable (PDF only).",
+    )
+    gen.add_argument(
+        "--permissions",
+        default=None,
+        metavar="LIST",
+        help="Allowed operations for encrypted PDFs: all, none or comma-separated print, print_high_quality, modify, copy, annotate, fill_forms, extract_text, assemble.",
+    )
     gen.add_argument("--json", action="store_true", help="Print the result (or error) as JSON.")
     gen.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes (email-friendly HTML).")
     gen.add_argument("--delimiter", default=",", help="CSV delimiter for input and output (default: ',').")
@@ -466,10 +510,227 @@ def _xlsx_options_from_args(args: argparse.Namespace) -> dict[str, Any]:
 
 def _factur_x_from_args(args: argparse.Namespace) -> FacturX | None:
     """Load the Factur-X invoice XML from ``--factur-x`` when given."""
-    if args.factur_x is None:
+    if getattr(args, "factur_x", None) is None:
         return None
     xml = cast(str, _read_text_file(args.factur_x, "Factur-X XML"))
-    return FacturX(xml, level=args.factur_x_level or "en16931")
+    return FacturX(xml, level=getattr(args, "factur_x_level", None) or "en16931")
+
+
+_PDF_ONLY_OPTIONS = (
+    ("pdf_a", "--pdf-a"),
+    ("pdf_ua", "--pdf-ua"),
+    ("pdf_ua_2", "--pdf-ua-2"),
+    ("author", "--author"),
+    ("subject", "--subject"),
+    ("keywords", "--keywords"),
+    ("attach", "--attach"),
+    ("user_password_env", "--user-password-env"),
+    ("owner_password_env", "--owner-password-env"),
+    ("permissions", "--permissions"),
+)
+_PDF_PERMISSION_NAMES = (
+    "print",
+    "print_high_quality",
+    "modify",
+    "copy",
+    "annotate",
+    "fill_forms",
+    "extract_text",
+    "assemble",
+)
+_PDF_PERMISSION_ALIASES = {"high_quality_print": "print_high_quality"}
+_ATTACHMENT_MIME_TYPES = {
+    "pdf": "application/pdf",
+    "txt": "text/plain",
+    "md": "text/markdown",
+    "csv": "text/csv",
+    "json": "application/json",
+    "jsonl": "application/x-ndjson",
+    "xml": "application/xml",
+    "html": "text/html",
+    "htm": "text/html",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "zip": "application/zip",
+    "parquet": "application/vnd.apache.parquet",
+}
+
+
+def _pdf_option_flags(args: argparse.Namespace) -> list[str]:
+    """PDF-only flags present on the parsed ``generate`` arguments."""
+    requested: list[str] = []
+    for attribute, flag in _PDF_ONLY_OPTIONS:
+        value = getattr(args, attribute, None)
+        active = bool(value) if attribute in ("pdf_ua", "pdf_ua_2", "attach") else value is not None
+        if active:
+            requested.append(flag)
+    return requested
+
+
+def _read_env_password(variable: str, label: str) -> str:
+    value = os.environ.get(variable)
+    if value is None:
+        raise ValueError(f"{label} password environment variable {variable!r} is not set")
+    if not value:
+        raise ValueError(f"{label} password environment variable {variable!r} is empty")
+    return value
+
+
+def _permissions_from_args(raw: str | None) -> dict[str, bool] | None:
+    if raw is None:
+        return None
+    tokens: list[str] = []
+    for part in raw.split(","):
+        token = part.strip().lower().replace("-", "_")
+        if not token:
+            continue
+        token = _PDF_PERMISSION_ALIASES.get(token, token)
+        if token not in tokens:
+            tokens.append(token)
+    if not tokens:
+        raise ValueError("Invalid --permissions list (expected all, none or comma-separated: " + ", ".join(_PDF_PERMISSION_NAMES) + ")")
+    known = set(_PDF_PERMISSION_NAMES)
+    unknown = sorted({token for token in tokens if token not in known and token not in ("all", "none")})
+    if unknown:
+        raise ValueError(f"Unsupported --permissions value(s): {', '.join(unknown)}")
+    if "all" in tokens and "none" in tokens:
+        raise ValueError("--permissions cannot combine 'all' and 'none'")
+    if ("all" in tokens or "none" in tokens) and len(tokens) > 1:
+        raise ValueError("--permissions 'all'/'none' cannot be combined with other operations")
+    if "all" in tokens:
+        return {name: True for name in _PDF_PERMISSION_NAMES}
+    if "none" in tokens:
+        return {name: False for name in _PDF_PERMISSION_NAMES}
+    allowed = set(tokens)
+    return {name: name in allowed for name in _PDF_PERMISSION_NAMES}
+
+
+def _attachments_from_args(paths: list[Path] | None) -> list[dict[str, Any]] | None:
+    if not paths:
+        return None
+    attachments: list[dict[str, Any]] = []
+    for path in paths:
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError:
+            raise FileNotFoundError(f"Attachment file not found: {path!r}") from None
+        except OSError as error:
+            raise ValueError(f"Cannot read attachment file {path!r}: {error}") from None
+        mime_type = _ATTACHMENT_MIME_TYPES.get(path.suffix.lower().lstrip("."), "application/octet-stream")
+        attachments.append({"name": path.name, "data": data, "mime_type": mime_type})
+    return attachments
+
+
+def _metadata_from_args(args: argparse.Namespace) -> dict[str, str] | None:
+    metadata: dict[str, str] = {}
+    for name in ("author", "subject", "keywords"):
+        value = getattr(args, name, None)
+        if value is not None:
+            metadata[name] = value
+    return metadata or None
+
+
+def _encryption_from_args(args: argparse.Namespace) -> dict[str, Any] | None:
+    user_env = getattr(args, "user_password_env", None)
+    owner_env = getattr(args, "owner_password_env", None)
+    permissions_raw = getattr(args, "permissions", None)
+    if user_env is None and owner_env is None:
+        if permissions_raw is not None:
+            raise ValueError("--permissions requires --user-password-env or --owner-password-env")
+        return None
+    spec: dict[str, Any] = {"user_password": ""}
+    if user_env is not None:
+        spec["user_password"] = _read_env_password(user_env, "user")
+    if owner_env is not None:
+        spec["owner_password"] = _read_env_password(owner_env, "owner")
+    permissions = _permissions_from_args(permissions_raw)
+    if permissions is not None:
+        spec["permissions"] = permissions
+    return spec
+
+
+def _validate_pdf_option_conflicts(options: dict[str, Any]) -> None:
+    """Validate PDF option combinations early (before batch generation)."""
+    from isis_report_lib.pdf_processing.attachments import _normalize_attachments
+    from isis_report_lib.pdf_processing.encryption import _normalize_encryption
+    from isis_report_lib.pdf_processing.metadata import _normalize_metadata
+
+    pdf_ua = bool(options.get("pdf_ua"))
+    pdf_ua2 = bool(options.get("pdf_ua2"))
+    pdf_a = options.get("pdf_a")
+    encryption = _normalize_encryption(options.get("encryption"))
+    _normalize_metadata(options.get("metadata"))
+    attachments = _normalize_attachments(options.get("attachments"))
+    reproducible = bool(options.get("reproducible"))
+    factur_x = options.get("factur_x")
+    if pdf_ua and pdf_ua2:
+        raise PdfOptionError("PDF/UA-1 and PDF/UA-2 cannot be combined", field="pdf_ua2")
+    if factur_x is not None:
+        if pdf_a not in (None, "3b"):
+            raise PdfOptionError("Factur-X requires PDF/A-3b; omit pdf_a or use pdf_a='3b'", field="pdf_a")
+        if encryption:
+            raise PdfOptionError("Factur-X requires PDF/A-3b, which does not allow encryption", field="encryption")
+        file_name = factur_x.to_dict()["file_name"] if isinstance(factur_x, FacturX) else "factur-x.xml"
+        if any(spec["name"] == file_name for spec in attachments):
+            raise PdfOptionError(f"Factur-X is already attached as {file_name!r}", field="attachments")
+        effective_pdf_a = "3b" if pdf_a is None else pdf_a
+    else:
+        effective_pdf_a = pdf_a
+    if effective_pdf_a in ("4", "4e", "4f") and pdf_ua:
+        raise PdfOptionError(f"PDF/A-{effective_pdf_a.upper()} cannot be combined with PDF/UA-1; use PDF/UA-2", field="pdf_a")
+    if effective_pdf_a in ("1a", "1b") and pdf_ua:
+        raise PdfOptionError("PDF/A-1 (PDF 1.4) cannot be combined with PDF/UA-1", field="pdf_a")
+    if effective_pdf_a and effective_pdf_a not in ("4", "4e", "4f") and pdf_ua2:
+        raise PdfOptionError("PDF/UA-2 requires PDF 2.0; combine it with PDF/A-4 or no PDF/A profile", field="pdf_ua2")
+    if effective_pdf_a in ("1a", "1b", "2a", "2b", "2u") and attachments:
+        raise PdfOptionError(f"PDF/A-{effective_pdf_a.upper()} does not allow embedded files; use PDF/A-3", field="attachments")
+    if effective_pdf_a == "4" and attachments:
+        raise PdfOptionError(
+            "PDF/A-4 only allows PDF/A-compliant embedded files; use PDF/A-4e or PDF/A-4f",
+            field="attachments",
+        )
+    if effective_pdf_a == "4f" and not attachments:
+        raise PdfOptionError("PDF/A-4f requires at least one embedded file", field="attachments")
+    if encryption and (effective_pdf_a or pdf_ua or pdf_ua2):
+        raise PdfOptionError("PDF encryption cannot be combined with PDF/A or PDF/UA", field="encryption")
+    if encryption and reproducible:
+        raise PdfOptionError("PDF encryption is not reproducible (random keys); drop reproducible=True", field="reproducible")
+
+
+def _pdf_options_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    options: dict[str, Any] = {"format": args.page_format}
+    if getattr(args, "pdf_a", None) is not None:
+        options["pdf_a"] = args.pdf_a
+    if getattr(args, "pdf_ua", False):
+        options["pdf_ua"] = True
+    if getattr(args, "pdf_ua_2", False):
+        options["pdf_ua2"] = True
+    metadata = _metadata_from_args(args)
+    if metadata is not None:
+        options["metadata"] = metadata
+    attachments = _attachments_from_args(getattr(args, "attach", None))
+    if attachments is not None:
+        options["attachments"] = attachments
+    encryption = _encryption_from_args(args)
+    if encryption is not None:
+        options["encryption"] = encryption
+    if getattr(args, "reproducible", False):
+        options["reproducible"] = True
+    factur_x = _factur_x_from_args(args)
+    if factur_x is not None:
+        options["factur_x"] = factur_x
+    header = _read_text_file(getattr(args, "header_template", None), "Header template")
+    if header is not None:
+        options["header_template"] = header
+    footer = _read_text_file(getattr(args, "footer_template", None), "Footer template")
+    if footer is not None:
+        options["footer_template"] = footer
+    _validate_pdf_option_conflicts(options)
+    return options
 
 
 def _write_report(
@@ -494,7 +755,10 @@ def _write_report(
         )
         output.write_bytes(result)
     elif output_format == "xlsx":
-        output.write_bytes(generate_xlsx(payload, limits=limits, xlsx_options=_xlsx_options_from_args(args)))
+        xlsx_options = _xlsx_options_from_args(args)
+        if getattr(args, "reproducible", False):
+            xlsx_options["reproducible"] = True
+        output.write_bytes(generate_xlsx(payload, limits=limits, xlsx_options=xlsx_options))
     elif output_format == "csv":
         output.write_text(generate_csv(payload, delimiter=args.delimiter, bom=args.bom, limits=limits), encoding="utf-8")
     elif output_format == "text":
@@ -509,7 +773,12 @@ def _write_report(
         with open(output, "wb") as handle:
             write_parquet(payload, handle, limits=limits)
     elif output_format == "docx":
-        output.write_bytes(generate_docx(payload, limits=limits))
+        document = generate_docx(payload, limits=limits)
+        if getattr(args, "reproducible", False):
+            from isis_report_lib.exporting.docx import _make_reproducible
+
+            document = _make_reproducible(document)
+        output.write_bytes(document)
     else:  # html
         output.write_text(
             render_html(payload, args.template_dir, args.template_name, args.inline_css, limits=limits),
@@ -610,6 +879,19 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 2
+        if getattr(args, "reproducible", False) and output_format not in ("pdf", "xlsx", "docx"):
+            print(
+                "isis-report: error: --reproducible only applies to PDF, XLSX or DOCX output",
+                file=sys.stderr,
+            )
+            return 2
+        pdf_flags = _pdf_option_flags(args)
+        if output_format != "pdf" and pdf_flags:
+            print(
+                f"isis-report: error: PDF options ({'/'.join(pdf_flags)}) only apply to PDF output",
+                file=sys.stderr,
+            )
+            return 2
         if args.debug_dir is not None and output_format != "pdf":
             print("isis-report: error: --debug-dir only applies to PDF output", file=sys.stderr)
             return 2
@@ -618,16 +900,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 "warning: the PDF debug dump may contain report data; protect or delete it.",
                 file=sys.stderr,
             )
-        pdf_options: dict[str, Any] = {"format": args.page_format}
-        factur_x = _factur_x_from_args(args)
-        if factur_x is not None:
-            pdf_options["factur_x"] = factur_x
-        header = _read_text_file(args.header_template, "Header template")
-        if header is not None:
-            pdf_options["header_template"] = header
-        footer = _read_text_file(args.footer_template, "Footer template")
-        if footer is not None:
-            pdf_options["footer_template"] = footer
+        pdf_options = _pdf_options_from_args(args)
         if args.input.is_dir():
             return _generate_batch(args, output_format, pdf_options, limits)
         fmt = _detect_format(args.input, args.input_format)
