@@ -32,6 +32,9 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `generate_jsonl` | `payload` | one JSON object per line |
 | `render_chart` | `spec` (chart spec object or JSON string) | the chart SVG |
 | `payload_schema` | - | the payload JSON Schema |
+| `lint_template` | `template` (name or file), optional `template_dir`, `payload` | JSON `{template, variables, unknown_variables}` |
+| `inspect_pdf_structure` | `pdf_base64`, optional `password`, `format` (`json` or `text`) | JSON structure tree or indented text |
+| `diff` | `left`, `right` (payload JSON strings), optional `format`, `context` | unified diff or `identical` |
 
 The server implements `initialize`, `ping`, `tools/list` and `tools/call`;
 notifications such as `notifications/initialized` are ignored, unknown methods
@@ -54,8 +57,9 @@ also report their field (`payload`, `spec` or `name`).
   with a clear message instead of crashing the server.
 - The server performs no network access and never exposes the Chromium PDF
   backend; the tools return text only.
-- Payload paths, URLs, passwords and keys are never read; images are data URIs
-  only.
+- Payload paths, URLs, passwords and keys are never read from payloads; images
+  are data URIs only. `inspect_pdf_structure` decodes in-memory base64 PDF bytes
+  (optional `password` in the request) and never reads a path or URL.
 
 ## In-process use
 

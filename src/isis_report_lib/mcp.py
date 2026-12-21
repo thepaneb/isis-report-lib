@@ -70,6 +70,45 @@ TOOLS: tuple[dict[str, Any], ...] = (
         ["spec"],
     ),
     _tool("payload_schema", "Return the JSON Schema of the report payload."),
+    _tool(
+        "lint_template",
+        "Lint a Jinja template against the rendering context (variables and unknown names).",
+        {
+            "template": {"type": "string", "description": "Template file or bundled template name (e.g. tabular.jinja)."},
+            "template_dir": {"type": "string", "description": "Custom template directory layered over the bundled ones."},
+            "payload": {"type": "string", "description": "Optional report payload JSON string used to bind metadata."},
+        },
+        ["template"],
+    ),
+    _tool(
+        "inspect_pdf_structure",
+        "Inspect a PDF structure tree from base64-encoded PDF bytes.",
+        {
+            "pdf_base64": {"type": "string", "description": "Base64-encoded PDF bytes."},
+            "password": {"type": "string", "description": "Password for an encrypted PDF."},
+            "format": {
+                "type": "string",
+                "enum": ["json", "text"],
+                "description": "Output format (default: json).",
+            },
+        },
+        ["pdf_base64"],
+    ),
+    _tool(
+        "diff",
+        "Compare the rendered outputs of two report payloads as a unified diff.",
+        {
+            "left": {"type": "string", "description": "First report payload as a JSON string."},
+            "right": {"type": "string", "description": "Second report payload as a JSON string."},
+            "format": {
+                "type": "string",
+                "enum": ["html", "csv", "text", "markdown", "json", "jsonl"],
+                "description": "Output format to compare (default: html).",
+            },
+            "context": {"type": "integer", "description": "Context lines around each change (default: 3)."},
+        },
+        ["left", "right"],
+    ),
 )
 
 
@@ -81,18 +120,90 @@ def _error(ident: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": ident, "error": {"code": code, "message": message}}
 
 
-def _parse_payload(text: str) -> dict[str, Any]:
+def _parse_payload(text: str, field: str = "payload") -> dict[str, Any]:
     if not text.strip():
-        raise PayloadError("Missing payload (a JSON document is required)", field="payload")
+        raise PayloadError("Missing payload (a JSON document is required)", field=field)
     try:
         loaded = json.loads(text)
     except json.JSONDecodeError as error:
-        raise PayloadError(f"Invalid payload JSON: {error.msg}", field="payload") from None
+        raise PayloadError(f"Invalid payload JSON: {error.msg}", field=field) from None
     if not isinstance(loaded, list):
         if not isinstance(loaded, dict):
-            raise PayloadError("Invalid payload JSON (must be an object or an array)", field="payload")
+            raise PayloadError("Invalid payload JSON (must be an object or an array)", field=field)
         return loaded
     return {"data": loaded}
+
+
+def _render_for_diff(payload: dict[str, Any], output_format: str) -> str:
+    from isis_report_lib.api import (
+        generate_csv,
+        generate_json,
+        generate_jsonl,
+        generate_markdown,
+        render_html,
+        render_text,
+    )
+
+    if output_format == "html":
+        return render_html(payload)
+    if output_format == "csv":
+        return generate_csv(payload)
+    if output_format == "text":
+        return render_text(payload)
+    if output_format == "markdown":
+        return generate_markdown(payload)
+    if output_format == "json":
+        return generate_json(payload)
+    if output_format == "jsonl":
+        return generate_jsonl(payload)
+    raise PayloadError(f"Unknown diff format: {output_format!r} (expected html, csv, text, markdown, json or jsonl)", field="format")
+
+
+def _parse_pdf_base64(value: Any) -> bytes:
+    import base64
+    import binascii
+
+    if not isinstance(value, str) or not value.strip():
+        raise PayloadError("Missing pdf_base64 (base64 PDF bytes are required)", field="pdf_base64")
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except (binascii.Error, ValueError):
+        raise PayloadError("Invalid pdf_base64 (malformed base64)", field="pdf_base64") from None
+    if not raw:
+        raise PayloadError("Invalid pdf_base64 (decoded bytes are empty)", field="pdf_base64")
+    return raw
+
+
+def _diff_tool(arguments: dict[str, Any]) -> str:
+    import difflib
+
+    raw_left = arguments.get("left")
+    raw_right = arguments.get("right")
+    left = _parse_payload(raw_left if isinstance(raw_left, str) else "", "left")
+    right = _parse_payload(raw_right if isinstance(raw_right, str) else "", "right")
+    output_format = arguments.get("format", "html")
+    if not isinstance(output_format, str) or output_format not in ("html", "csv", "text", "markdown", "json", "jsonl"):
+        raise PayloadError("Unknown diff format (expected html, csv, text, markdown, json or jsonl)", field="format")
+    context = arguments.get("context", 3)
+    if isinstance(context, bool) or not isinstance(context, int) or context < 0:
+        raise PayloadError("Invalid context (expected a non-negative integer)", field="context")
+    left_text = _render_for_diff(left, output_format)
+    right_text = _render_for_diff(right, output_format)
+    if left_text == right_text:
+        return "identical"
+    lines = list(
+        difflib.unified_diff(
+            left_text.splitlines(),
+            right_text.splitlines(),
+            fromfile="left",
+            tofile="right",
+            n=context,
+            lineterm="",
+        )
+    )
+    if not lines:
+        lines = ["--- left", "+++ right", "@@ -1 +1 @@", f"-{left_text!r}", f"+{right_text!r}"]
+    return "\n".join(lines)
 
 
 def _call_tool(params: Any) -> dict[str, Any]:
@@ -107,6 +218,50 @@ def _call_tool(params: Any) -> dict[str, Any]:
             from isis_report_lib.inputs import payload_schema
 
             return _tool_result(json.dumps(payload_schema(), indent=2, ensure_ascii=False))
+        if name == "lint_template":
+            from isis_report_lib.rendering import lint_template
+
+            template = arguments.get("template")
+            if not isinstance(template, str) or not template.strip():
+                raise PayloadError("Missing template (a template name or file is required)", field="template")
+            template_dir = arguments.get("template_dir")
+            if template_dir is not None and not isinstance(template_dir, str):
+                raise PayloadError("Invalid template_dir (must be a string)", field="template_dir")
+            meta: dict[str, Any] = {}
+            raw_payload = arguments.get("payload")
+            if raw_payload is not None:
+                payload = _parse_payload(raw_payload if isinstance(raw_payload, str) else "")
+                raw_meta = payload.get("meta")
+                if isinstance(raw_meta, dict):
+                    meta = raw_meta
+            lint = lint_template(template, template_dir, meta)
+            return _tool_result(
+                json.dumps(
+                    {
+                        "template": template,
+                        "variables": lint.variables,
+                        "unknown_variables": lint.unknown_variables,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+        if name == "inspect_pdf_structure":
+            from isis_report_lib.pdf_processing.structure import inspect_pdf_structure, structure_text
+
+            pdf = _parse_pdf_base64(arguments.get("pdf_base64"))
+            password = arguments.get("password")
+            if password is not None and not isinstance(password, str):
+                raise PayloadError("Invalid password (must be a string)", field="password")
+            output_format = arguments.get("format", "json")
+            if output_format not in ("json", "text"):
+                raise PayloadError("Unknown structure format (expected json or text)", field="format")
+            tree = inspect_pdf_structure(pdf, password=password)
+            if output_format == "text":
+                return _tool_result(structure_text(tree))
+            return _tool_result(json.dumps(tree, ensure_ascii=False, indent=2))
+        if name == "diff":
+            return _tool_result(_diff_tool(arguments))
         if name == "render_chart":
             spec = arguments.get("spec")
             if isinstance(spec, str):

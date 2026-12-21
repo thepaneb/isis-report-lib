@@ -1,5 +1,6 @@
 """MCP stdio server tests (stdlib JSON-RPC, no browser)."""
 
+import base64
 import io
 import json
 
@@ -48,11 +49,17 @@ def test_tools_list_and_jsonrpc_errors():
         "generate_jsonl",
         "render_chart",
         "payload_schema",
+        "lint_template",
+        "inspect_pdf_structure",
+        "diff",
     }
     by_name = {tool["name"]: tool for tool in tools}
     assert by_name["render_html"]["inputSchema"]["required"] == ["payload"]
     assert by_name["render_chart"]["inputSchema"]["required"] == ["spec"]
     assert by_name["payload_schema"]["inputSchema"]["required"] == []
+    assert by_name["lint_template"]["inputSchema"]["required"] == ["template"]
+    assert by_name["inspect_pdf_structure"]["inputSchema"]["required"] == ["pdf_base64"]
+    assert by_name["diff"]["inputSchema"]["required"] == ["left", "right"]
     unknown = handle({"jsonrpc": "2.0", "id": 4, "method": "nope"})
     assert unknown["error"]["code"] == -32601
     assert handle({"jsonrpc": "2.0", "id": 5})["error"]["code"] == -32600
@@ -185,3 +192,59 @@ def test_tool_error_payload_includes_structured_field():
     assert chart["structuredContent"]["field"] == "kind"
     missing = _call("render_html", {})
     assert missing["structuredContent"]["field"] == "payload"
+
+
+def test_lint_template_and_inspect_pdf_structure_tools(tmp_path):
+    template = tmp_path / "report.jinja"
+    template.write_text("{% extends 'tabular.jinja' %}{% block content %}{{ missing_variable }}{% endblock %}", encoding="utf-8")
+    lint = _call("lint_template", {"template": "report.jinja", "template_dir": str(tmp_path)})
+    assert lint["isError"] is False
+    report = json.loads(lint["content"][0]["text"])
+    assert report["template"] == "report.jinja"
+    assert "missing_variable" in report["unknown_variables"]
+    bound = _call(
+        "lint_template",
+        {"template": "tabular.jinja", "payload": json.dumps({"meta": {"title": "T"}, "data": []})},
+    )
+    assert bound["isError"] is False
+    assert json.loads(bound["content"][0]["text"])["unknown_variables"] == []
+    missing = _call("lint_template", {})
+    assert missing["isError"] is True and missing["structuredContent"]["field"] == "template"
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    structure = _call("inspect_pdf_structure", {"pdf_base64": encoded})
+    assert structure["isError"] is False
+    assert json.loads(structure["content"][0]["text"]) == []
+    structure_text = _call("inspect_pdf_structure", {"pdf_base64": encoded, "format": "text"})
+    assert structure_text["isError"] is False and structure_text["content"][0]["text"] == ""
+    bad_pdf = _call("inspect_pdf_structure", {"pdf_base64": "not-base64!"})
+    assert bad_pdf["isError"] is True and bad_pdf["structuredContent"]["field"] == "pdf_base64"
+    bad_format = _call("inspect_pdf_structure", {"pdf_base64": encoded, "format": "xml"})
+    assert bad_format["isError"] is True and bad_format["structuredContent"]["field"] == "format"
+    bad_password = _call("inspect_pdf_structure", {"pdf_base64": encoded, "password": 1})
+    assert bad_password["isError"] is True and bad_password["structuredContent"]["field"] == "password"
+
+
+def test_diff_tool_formats_identical_and_errors():
+    changed = {**PAYLOAD, "data": [{"a": 2}]}
+    same = _call("diff", {"left": PAYLOAD_TEXT, "right": PAYLOAD_TEXT})
+    assert same["isError"] is False and same["content"][0]["text"] == "identical"
+    for output_format in ("html", "csv", "text", "markdown", "json", "jsonl"):
+        result = _call("diff", {"left": PAYLOAD_TEXT, "right": json.dumps(changed), "format": output_format, "context": 0})
+        assert result["isError"] is False, output_format
+        text = result["content"][0]["text"]
+        assert text.startswith("--- left\n+++ right\n@@"), (output_format, text[:200])
+    bad_left = _call("diff", {"left": "{broken", "right": PAYLOAD_TEXT})
+    assert bad_left["isError"] is True and bad_left["structuredContent"]["field"] == "left"
+    missing_right = _call("diff", {"left": PAYLOAD_TEXT})
+    assert missing_right["isError"] is True and missing_right["structuredContent"]["field"] == "right"
+    bad_format = _call("diff", {"left": PAYLOAD_TEXT, "right": PAYLOAD_TEXT, "format": "xml"})
+    assert bad_format["isError"] is True and bad_format["structuredContent"]["field"] == "format"
+    bad_context = _call("diff", {"left": PAYLOAD_TEXT, "right": PAYLOAD_TEXT, "context": -1})
+    assert bad_context["isError"] is True and bad_context["structuredContent"]["field"] == "context"
