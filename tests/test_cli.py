@@ -59,6 +59,101 @@ def test_generate_csv_input(tmp_path, capsys):
 @pytest.mark.parametrize("command", ["generate", "render"])
 @pytest.mark.parametrize(
     ("filename", "options"),
+    [("in.md", []), ("in.markdown", []), ("in.txt", ["--input-format", "markdown"])],
+)
+def test_cli_markdown_input(tmp_path, command, filename, options):
+    src = _write(
+        tmp_path,
+        filename,
+        "# Sales\n\n| Product | Qty |\n| --- | ---: |\n| Pen | 2 |\n| Book | 1 |\n\n| Other | Value |\n| --- | --- |\n| Ignored | 9 |\n",
+    )
+    dst = tmp_path / "out.html"
+    assert main([command, str(src), "-o", str(dst), *options]) == 0
+    html = dst.read_text(encoding="utf-8")
+    assert "<html" in html and "Pen" in html and "Book" in html
+    assert "Ignored" not in html
+
+
+def test_cli_markdown_missing_and_invalid(tmp_path, capsys):
+    assert main(["render", str(tmp_path / "missing.md")]) == 2
+    assert "not found" in capsys.readouterr().err
+    plain = _write(tmp_path, "plain.md", "# Notes\n\nNo table here.\n")
+    assert main(["render", str(plain)]) == 2
+    assert "No Markdown table found" in capsys.readouterr().err
+
+
+def test_cli_diff_and_batch_markdown_input(tmp_path, capsys):
+    left = _write(tmp_path, "left.md", "| Name | Qty |\n| --- | ---: |\n| Pen | 1 |\n")
+    right = _write(tmp_path, "right.md", "| Name | Qty |\n| --- | ---: |\n| Pen | 2 |\n")
+    assert main(["diff", str(left), str(left), "--format", "csv"]) == 0
+    assert capsys.readouterr().out.strip() == "identical"
+    assert main(["diff", str(left), str(right), "--format", "csv"]) == 1
+    assert "-Name,Qty" not in capsys.readouterr().out
+    txt = _write(tmp_path, "data.txt", left.read_text(encoding="utf-8"))
+    assert main(["diff", str(txt), str(right), "--format", "csv", "--input-format", "markdown"]) == 1
+    capsys.readouterr()
+
+    batch = tmp_path / "reports"
+    batch.mkdir()
+    (batch / "a.md").write_text(left.read_text(encoding="utf-8"), encoding="utf-8")
+    (batch / "b.markdown").write_text(right.read_text(encoding="utf-8"), encoding="utf-8")
+    out = tmp_path / "out"
+    assert main(["generate", str(batch), "-o", str(out), "--format", "csv"]) == 0
+    assert "Pen,1" in (out / "a.csv").read_text(encoding="utf-8")
+    assert "Pen,2" in (out / "b.csv").read_text(encoding="utf-8")
+
+
+def test_cmd_serve_accepts_markdown(tmp_path, monkeypatch):
+    from isis_report_lib import cli
+
+    src = _write(tmp_path, "table.md", "| Name | Qty |\n| --- | ---: |\n| Pen | 2 |\n")
+    captured = {}
+
+    class Server:
+        server_address = ("127.0.0.1", 9999)
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            pass
+
+    def factory(host, port, render, version=None):
+        captured["render"] = render
+        return Server()
+
+    monkeypatch.setattr(cli, "_make_preview_server", factory)
+    args = cli.build_parser().parse_args(["serve", str(src)])
+    assert cli._cmd_serve(args) == 0
+    assert b"Pen" in captured["render"]()
+
+
+def test_validate_markdown_and_delimiter_options(tmp_path, capsys):
+    project = tmp_path / "docs"
+    project.mkdir()
+    (project / "README.md").write_text("# Notes\n\nNo table here.\n", encoding="utf-8")
+    table = project / "table.md"
+    table.write_text("| Name | Qty |\n| --- | ---: |\n| Pen | 2 |\n", encoding="utf-8")
+    assert main(["validate", str(project), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["checked"] == 1 and report["problems"] == []
+    assert [entry["path"] for entry in report["summaries"]] == [str(table)]
+    assert report["summaries"][0]["summary"]["tables"][0]["rows"] == 1
+    plain = _write(tmp_path, "plain.md", "# Notes\n\nNo table here.\n")
+    assert main(["validate", str(plain)]) == 1
+    assert "No Markdown table found" in capsys.readouterr().err
+    renamed = _write(tmp_path, "table.txt", table.read_text(encoding="utf-8"))
+    assert main(["validate", str(renamed), "--input-format", "markdown", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["summaries"][0]["summary"]["title"] is None
+    semicolon = _write(tmp_path, "semi.csv", "name;qty\nPen;2\n")
+    assert main(["validate", str(semicolon), "--delimiter", ";", "--json"]) == 0
+    errors = json.loads(capsys.readouterr().out)
+    assert errors["summaries"][0]["summary"]["tables"][0]["columns"] == ["name", "qty"]
+
+
+@pytest.mark.parametrize("command", ["generate", "render"])
+@pytest.mark.parametrize(
+    ("filename", "options"),
     [("in.jsonl", []), ("in.txt", ["--input-format", "jsonl"])],
 )
 def test_cli_jsonl_input(tmp_path, command, filename, options):

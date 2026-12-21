@@ -16,6 +16,7 @@ isis-report serve payload.json --open --watch
 
 ```bash
 isis-report generate payload.json -o report.pdf
+isis-report generate table.md -o report.pdf
 isis-report generate payload.json -o report.xlsx
 isis-report generate payload.json -o report.html --interactive
 isis-report generate payload.json -o report.md
@@ -32,6 +33,7 @@ isis-report inspect report.pdf --json
 isis-report inspect report.pdf --extract data.csv -o data.csv
 isis-report structure report.pdf --json
 isis-report validate my-report
+isis-report validate payload.json --template-dir templates --template-name report.jinja --max-rows 10000 --json
 isis-report lint templates/report.jinja --input payload.json
 isis-report diff a.json b.json --format csv
 isis-report chart chart.json -o chart.svg

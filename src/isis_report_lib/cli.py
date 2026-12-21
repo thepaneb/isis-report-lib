@@ -26,7 +26,7 @@ from isis_report_lib.api import (
     write_parquet,
 )
 from isis_report_lib.completions import SHELLS
-from isis_report_lib.inputs import from_csv, from_jsonl
+from isis_report_lib.inputs import from_csv, from_jsonl, from_markdown
 from isis_report_lib.service import DEFAULT_LIMITS
 from isis_report_lib.toon import parse_toon
 
@@ -93,11 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     gen = sub.add_parser("generate", help="Generate a report (PDF, XLSX, CSV, HTML or text).")
-    gen.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
+    gen.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon, .csv or .md).")
     gen.add_argument("-o", "--output", type=Path, default=None, help="Output path (default: <input>.<format>).")
     gen.add_argument(
         "--input-format",
-        choices=["auto", "json", "jsonl", "toon", "csv"],
+        choices=["auto", "json", "jsonl", "toon", "csv", "markdown"],
         default="auto",
         help="Input format (default: guessed from the file extension).",
     )
@@ -138,11 +138,11 @@ def build_parser() -> argparse.ArgumentParser:
     gen.set_defaults(func=_cmd_generate)
 
     ren = sub.add_parser("render", help="Render HTML or plain text (no browser needed).")
-    ren.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
+    ren.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon, .csv or .md).")
     ren.add_argument("-o", "--output", type=Path, default=None, help="Output path (default: stdout).")
     ren.add_argument(
         "--input-format",
-        choices=["auto", "json", "jsonl", "toon", "csv"],
+        choices=["auto", "json", "jsonl", "toon", "csv", "markdown"],
         default="auto",
         help="Input format (default: guessed from the file extension).",
     )
@@ -172,8 +172,8 @@ def build_parser() -> argparse.ArgumentParser:
     chart.set_defaults(func=_cmd_chart)
 
     diff = sub.add_parser("diff", help="Compare rendered outputs of two payloads (exit 0 identical, 1 different).")
-    diff.add_argument("left", type=Path, help="First input file (.json, .jsonl, .toon or .csv).")
-    diff.add_argument("right", type=Path, help="Second input file (.json, .jsonl, .toon or .csv).")
+    diff.add_argument("left", type=Path, help="First input file (.json, .jsonl, .toon, .csv or .md).")
+    diff.add_argument("right", type=Path, help="Second input file (.json, .jsonl, .toon, .csv or .md).")
     diff.add_argument(
         "--format",
         choices=["auto", "html", "csv", "text", "markdown", "json", "jsonl"],
@@ -182,7 +182,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     diff.add_argument(
         "--input-format",
-        choices=["auto", "json", "jsonl", "toon", "csv"],
+        choices=["auto", "json", "jsonl", "toon", "csv", "markdown"],
         default="auto",
         help="Input format for both files (default: guessed from each extension).",
     )
@@ -193,12 +193,12 @@ def build_parser() -> argparse.ArgumentParser:
     diff.set_defaults(func=_cmd_diff)
 
     serve = sub.add_parser("serve", help="Serve a live HTML preview of a report on localhost.")
-    serve.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon or .csv).")
+    serve.add_argument("input", type=Path, help="Input file (.json, .jsonl, .toon, .csv or .md).")
     serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1, local only).")
     serve.add_argument("-p", "--port", type=int, default=8000, help="Port (default: 8000; 0 picks a free one).")
     serve.add_argument("--open", action="store_true", help="Open the preview in the default browser.")
     serve.add_argument("--watch", action="store_true", help="Reload the preview when the input or templates change.")
-    serve.add_argument("--input-format", choices=["auto", "json", "jsonl", "toon", "csv"], default="auto")
+    serve.add_argument("--input-format", choices=["auto", "json", "jsonl", "toon", "csv", "markdown"], default="auto")
     serve.add_argument("--locale", default=None, help="Override meta locale (e.g. en-US, pt-BR).")
     serve.add_argument("--inline-css", action="store_true", help="Inline CSS into style attributes.")
     serve.add_argument("--delimiter", default=",", help="CSV delimiter for input (default: ',').")
@@ -215,6 +215,13 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="Validate payload and template files of a project.")
     validate.add_argument("paths", nargs="*", type=Path, help="Files or directories (default: the current directory).")
     validate.add_argument("--json", action="store_true", help="Print the report as JSON.")
+    validate.add_argument(
+        "--input-format",
+        choices=["auto", "json", "jsonl", "toon", "csv", "markdown"],
+        default="auto",
+        help="Input format for payload files (default: guessed from each extension).",
+    )
+    validate.add_argument("--delimiter", default=",", help="CSV delimiter for input CSV files (default: ',').")
     validate.add_argument(
         "--template-dir",
         type=Path,
@@ -337,6 +344,8 @@ def _detect_format(path: Path, explicit: str) -> str:
         return "toon"
     if suffix == ".csv":
         return "csv"
+    if suffix in (".md", ".markdown"):
+        return "markdown"
     raise ValueError(f"Cannot guess input format from extension {path.suffix!r}; use --input-format.")
 
 
@@ -384,10 +393,12 @@ def _limits_from_args(args: argparse.Namespace) -> dict[str, int]:
 
 def _load_payload(path: Path, fmt: str, delimiter: str = ",") -> tuple[dict[str, Any], bool]:
     """Return (payload dict, True). Raises FileNotFoundError / ValueError with friendly messages."""
-    if fmt in ("csv", "jsonl"):
+    if fmt in ("csv", "jsonl", "markdown"):
         try:
             if fmt == "jsonl":
                 return from_jsonl(path), True
+            if fmt == "markdown":
+                return from_markdown(path), True
             return from_csv(path, delimiter=delimiter), True
         except FileNotFoundError:
             raise FileNotFoundError(f"Input file not found: {path!r}") from None
@@ -473,10 +484,12 @@ def _generate_batch(
     else:
         output_dir = args.output
     sources = sorted(
-        path for path in args.input.iterdir() if path.is_file() and path.suffix.lower() in (".json", ".jsonl", ".toon", ".csv")
+        path
+        for path in args.input.iterdir()
+        if path.is_file() and path.suffix.lower() in (".json", ".jsonl", ".toon", ".csv", ".md", ".markdown")
     )
     if not sources:
-        print(f"isis-report: error: no .json/.jsonl/.toon/.csv files in {args.input}", file=sys.stderr)
+        print(f"isis-report: error: no .json/.jsonl/.toon/.csv/.md/.markdown files in {args.input}", file=sys.stderr)
         return 2
     output_dir.mkdir(parents=True, exist_ok=True)
     suffix = {"text": "txt", "markdown": "md"}.get(output_format, output_format)
@@ -1299,22 +1312,34 @@ def _cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
-_VALIDATE_SUFFIXES = {".json", ".jsonl", ".toon", ".csv", ".jinja"}
+_VALIDATE_SUFFIXES = {".json", ".jsonl", ".toon", ".csv", ".md", ".markdown", ".jinja"}
 
 
-def _load_any_payload(path: Path) -> dict[str, Any]:
-    """Load a payload from a JSON, JSONL, TOON or CSV file."""
-    from isis_report_lib.inputs import from_csv, from_json, from_jsonl
+def _load_any_payload(path: Path, input_format: str = "auto", delimiter: str = ",") -> dict[str, Any]:
+    """Load a payload from a JSON, JSONL, TOON, CSV or Markdown table file."""
+    from isis_report_lib.inputs import from_csv, from_json, from_jsonl, from_markdown
     from isis_report_lib.toon import parse_toon
 
-    suffix = path.suffix.lower()
-    if suffix == ".json":
+    fmt = _detect_format(path, input_format)
+    if fmt == "json":
         return from_json(path)
-    if suffix == ".jsonl":
+    if fmt == "jsonl":
         return from_jsonl(path)
-    if suffix == ".toon":
+    if fmt == "toon":
         return parse_toon(path.read_text(encoding="utf-8"))
-    return from_csv(path)
+    if fmt == "markdown":
+        return from_markdown(path)
+    return from_csv(path, delimiter=delimiter)
+
+
+def _markdown_has_table(path: Path) -> bool:
+    """True when a discovered Markdown file contains a GFM table (docs without tables are skipped)."""
+    from isis_report_lib.inputs import _markdown_tables
+
+    try:
+        return bool(_markdown_tables(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError):
+        return True
 
 
 def _validate_file(
@@ -1323,6 +1348,8 @@ def _validate_file(
     template_name: str = "tabular.jinja",
     template_dir: Path | None = None,
     limits: dict[str, int] | None = None,
+    input_format: str = "auto",
+    delimiter: str = ",",
 ) -> tuple[list[str], dict[str, Any] | None]:
     """Validate one payload or template file; return (problem messages, payload report)."""
     from isis_report_lib.rendering import get_jinja_env
@@ -1335,7 +1362,7 @@ def _validate_file(
             for dependency in _template_dependencies(env.parse(path.read_text(encoding="utf-8"))):
                 env.get_template(dependency)
             return [], None
-        payload = _load_any_payload(path)
+        payload = _load_any_payload(path, input_format, delimiter)
     except Exception as error:  # noqa: BLE001 - report every validation failure
         return [f"{path}: {error}"], None
     report = validate_project_summary(payload, template_name=template_name, template_dir=template_dir, limits=limits)
@@ -1370,7 +1397,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     files: list[Path] = []
     for root in roots:
         if root.is_dir():
-            files.extend(sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in _VALIDATE_SUFFIXES))
+            discovered = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in _VALIDATE_SUFFIXES)
+            files.extend(p for p in discovered if p.suffix.lower() not in (".md", ".markdown") or _markdown_has_table(p))
         elif root.is_file():
             files.append(root)
         else:
@@ -1385,6 +1413,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             template_name=args.template_name,
             template_dir=args.template_dir,
             limits=limits,
+            input_format=args.input_format,
+            delimiter=args.delimiter,
         )
         problems.extend(file_problems)
         if report is not None:

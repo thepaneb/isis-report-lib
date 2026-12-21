@@ -1,6 +1,6 @@
 # Loading data
 
-Payloads also come from `.toon` text, CSV, JSON, dataframes and SQL — every
+Payloads also come from `.toon` text, CSV, JSON, Markdown tables, dataframes and SQL — every
 builder returns the same payload dict, so everything below applies equally:
 
 ```python
@@ -22,6 +22,12 @@ generate_pdf(from_arrow(table, meta={"title": "Sales"}))   # needs the arrow ext
 generate_pdf(from_duckdb(conn, "SELECT * FROM sales"))     # needs the duckdb extra
 generate_pdf(from_dbapi(db_conn, "SELECT * FROM sales"))   # any DB-API driver
 ```
+
+The CLI accepts the same payload inputs: `.json`, `.jsonl`, `.toon`, `.csv` and
+Markdown tables (`.md`/`.markdown` or `--input-format markdown`, first GFM
+table). Batch `generate` and directory `validate` discover Markdown files (the
+latter skips Markdown documents without a table); `validate` also accepts
+`--input-format` and `--delimiter`.
 
 `.toon` is the compact authoring format (`data[n]` holds the records):
 

@@ -44,7 +44,7 @@ One payload, four document outputs (+ plain text for AI/RAG):
 
 **5-minute demo:** [demo/](https://github.com/thepaneb/isis-report-lib/tree/main/demo) — one payload, four outputs.
 
-- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL or CSV; `from_dataframe`/`from_polars`/`from_arrow`/`from_duckdb`/`from_dbapi` add pandas/Polars/Arrow/DuckDB/DB-API input
+- Input: `dict`/`ReportPayload` (`meta` + optional `layout` + `data`), **`.toon`**, JSONL, CSV or Markdown tables; `from_dataframe`/`from_polars`/`from_arrow`/`from_duckdb`/`from_dbapi` add pandas/Polars/Arrow/DuckDB/DB-API input
 - Rendering: Jinja2 (templates bundled in the package)
 - RTL: `meta.direction="rtl"` flips the document direction and logical table alignment (default `ltr`)
 - PDF: optional Playwright (Chromium) via the `[pdf]` extra
@@ -123,11 +123,13 @@ pdf = await agenerate_pdf_from_toon(toon_text)
 # Scaffold a starter project (payload, template, README)
 isis-report init my-report
 
-# PDF from .toon, .json, .jsonl or .csv (format guessed from extension)
+# PDF from .toon, .json, .jsonl, .csv or Markdown tables (format guessed from extension)
 isis-report generate examples/sales_order.toon -o report.pdf
 isis-report generate payload.json --page-format Letter
 isis-report generate data.csv --delimiter ";" -o report.pdf
 isis-report generate data.jsonl -o report.pdf
+isis-report generate table.md -o report.pdf
+isis-report generate table.txt --input-format markdown -o report.pdf
 
 # Installed version
 isis-report --version
@@ -163,7 +165,7 @@ isis-report migrate jrxml legacy.jrxml -o payload.json
 isis-report validate payload.json --json
 isis-report validate payload.json --template-dir templates --template-name report.jinja --max-rows 10000 --json
 
-# Batch: every .json/.jsonl/.toon/.csv in a directory into one output directory
+# Batch: every .json/.jsonl/.toon/.csv/.md/.markdown in a directory into one output directory
 isis-report generate reports/ -o out/ --format pdf
 isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr
 isis-report generate reports/ -o out/ --format csv --json      # one JSON event per file
