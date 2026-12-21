@@ -670,11 +670,12 @@ The `Docs/wiki drift` workflow runs the same check weekly and on demand.
 
 ```bash
 python bench/bench.py --rows 100000 --orders 10 --no-pdf   # phase table: shaping/render/export
-python bench/bench.py --check                              # CI smoke budgets
+python bench/bench.py --check                              # CI smoke budgets (small + 100k rows)
+python bench/bench.py --memory-check                       # 100k-row peak heap budgets
 python bench/bench.py --import-check                       # cold package import budget
 ```
 
-The phase table prints median/min/max for shaping (`prepare_report`), HTML rendering and CSV/XLSX export; `--check` keeps the fixed budgets in `bench/bench_budgets.json` unchanged. The package root lazily resolves public exports, so a cold `import isis_report_lib` stays light; `--import-check` enforces that startup budget.
+The phase table prints median/min/max for shaping (`prepare_report`), HTML rendering and CSV/Markdown/JSON/JSONL/XLSX export; `--check` enforces the fixed budgets in `bench/bench_budgets.json` (HTML, CSV, Markdown, JSON, JSONL, XLSX, validation/preparation and PDF, optional `qr_code` when the `[barcode]` extra is installed, plus 100k-row CSV/Markdown/JSON/JSONL/XLSX/HTML/text workloads; QR is skipped with a message when the extra is absent); `--memory-check` enforces 100k-row peak-heap budgets for shaping, HTML, CSV, Markdown, JSON, JSONL and XLSX. The package root lazily resolves public exports, so a cold `import isis_report_lib` stays light; `--import-check` enforces that startup budget.
 
 ## Contributing
 

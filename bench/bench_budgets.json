@@ -1,12 +1,37 @@
 {
-  "comment": "Smoke-level perf budgets for `bench.py --check` (CI gate). Generous headroom for shared-runner noise: they catch pathological regressions, not small drifts. Tune from e2e logs when hardware changes.",
-  "args": { "rows": 300, "orders": 5, "repeats": 2 },
-  "budgets": { "render_html": 2.0, "generate_csv": 1.0, "generate_xlsx": 3.0, "generate_pdf": 12.0 },
+  "comment": "Smoke-level perf budgets for `bench.py --check` (CI gate). Generous headroom for shared-runner noise: they catch pathological regressions, not small drifts. Tune from e2e logs when hardware changes. QR is skipped with a message when the optional [barcode] extra is absent.",
+  "args": { "rows": 300, "orders": 5, "repeats": 2, "large_rows": 100000, "large_repeats": 1 },
+  "budgets": {
+    "render_html": 2.0,
+    "generate_csv": 1.0,
+    "generate_markdown": 1.0,
+    "generate_json": 1.0,
+    "generate_jsonl": 1.0,
+    "generate_xlsx": 3.0,
+    "validate_payload": 1.0,
+    "qr_code": 1.0,
+    "generate_pdf": 12.0,
+    "large_generate_csv": 20.0,
+    "large_generate_markdown": 20.0,
+    "large_generate_json": 20.0,
+    "large_generate_jsonl": 20.0,
+    "large_generate_xlsx": 30.0,
+    "large_html": 60.0,
+    "large_text": 30.0
+  },
   "importComment": "Cold `import isis_report_lib` in a fresh interpreter: median of `runs` in milliseconds for `bench.py --import-check`. The lazy package root stays well below the generous threshold; eagerly importing api/Babel/pydantic measured about 335 ms locally.",
   "import": { "budget_ms": 150, "runs": 5 },
-  "memoryComment": "Peak Python heap (tracemalloc, MiB) per phase at 100k detail rows for `bench.py --memory-check`. Measured 2026-12-15 on Windows/Python 3.14: shaping 11.6, HTML 104, CSV 31, XLSX 30 (write-only openpyxl) or 53 (native core). The budgets leave headroom but catch a return to random-access XLSX (~255 MiB) or a 2x HTML regression.",
+  "memoryComment": "Peak Python heap (tracemalloc, MiB) per phase at 100k detail rows for `bench.py --memory-check`. Measured 2026-12-21 on Windows/Python 3.14: shaping 11.6, HTML 104, CSV 31, markdown 48, JSON 62, JSONL 70, XLSX 30 (write-only openpyxl) or 53 (native core). The budgets leave headroom but catch a return to random-access XLSX (~255 MiB) or a 2x regression.",
   "memory": {
     "args": { "rows": 100000, "orders": 10 },
-    "budgets": { "shaping": 40.0, "html render": 170.0, "csv export": 60.0, "xlsx export": 100.0 }
+    "budgets": {
+      "shaping": 40.0,
+      "html render": 170.0,
+      "csv export": 60.0,
+      "markdown export": 90.0,
+      "json export": 110.0,
+      "jsonl export": 120.0,
+      "xlsx export": 100.0
+    }
   }
 }
