@@ -180,6 +180,20 @@ def test_scatter_chart_with_numeric_x():
         scatter_chart(["A"], [1, 2], x_values=[1, 2])
 
 
+def test_build_chart_axis_title_validation():
+    from isis_report_lib import PayloadError, render_html
+
+    spec = {"kind": "bar", "labels": ["A"], "values": [1]}
+    assert build_chart({**spec, "x_title": "Month", "y_title": "Sales"}).startswith("<svg")
+    for key in ("x_title", "y_title"):
+        with pytest.raises(PayloadError, match=key) as exc:
+            build_chart({**spec, key: 123})
+        assert exc.value.field == key
+    with pytest.raises(PayloadError, match="x_title") as exc:
+        render_html({"meta": {"title": "T"}, "sections": [{"type": "chart", "chart": {**spec, "x_title": 1}}]})
+    assert exc.value.field == "sections.0.chart.x_title"
+
+
 def test_build_chart_scatter_numeric_x_and_validation():
     svg = build_chart({"kind": "scatter", "x": [1, 2], "values": [3, 4]})
     assert svg.count("<circle") == 2
