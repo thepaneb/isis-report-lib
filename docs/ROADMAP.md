@@ -868,6 +868,63 @@ unchanged.
 
 **Suggested priority:** survey 13 items are complete; cut the 1.7.0 release.
 
+### Evolution survey 14 (2026-12-21)
+
+Fourteenth survey after survey 13 completed the Factur-X hybrid invoices and
+the agent skill/cookbook refresh. The Rust port has since closed its own Python
+parity gaps (`Report` Markdown/JSON/JSONL exports, `formatter_for` and root
+`match_rule`/`sparkline_text` helpers, `meta.style` validation and XLSX
+rendering, Excel/XML input options) and added three capabilities Python does
+not expose yet: QR generation in the CLI/MCP, `init --from` payload inference
+and a broader performance smoke gate. Python already matches the behavioral
+parity items above (including `components.jinja`, `meta.style`, the Excel/XML
+input options and `Report` exports), so the gaps below keep the Python
+contracts and optional extras unchanged.
+
+**Rust parity**
+- **QR generation in the CLI and MCP** - expose the existing `qr_code` helper
+  as `isis-report qr VALUE` (alias `barcode`) with `--scale`, `--border`,
+  `--dark`, `--light`, `--error l|m|q|h`, `-o FILE` and `VALUE=-` reading stdin
+  (trimming the trailing newline), and as an MCP `qr_code` tool taking `value`
+  plus the same optional options and returning SVG text. Keep `[barcode]`
+  (segno) optional: a missing extra returns exit 2 / `isError: true` with the
+  install hint; validate options with field-aware errors (`value`, `scale`,
+  `border`, `dark`, `light`, `error`); update the generated completions/man
+  (automatic), toolbox, `llms.txt`, agent skill, cookbook and CLI/MCP tests.
+- **Scaffold from real data (`init --from`)** - extend `isis-report init
+  [DIR] --from FILE` to infer `payload.json` from CSV, Parquet or Excel
+  (`.xlsx`/`.xlsm`, `--sheet`, `--delimiter`, `--sample-rows`, default 5)
+  reusing `from_csv`/`from_parquet`/`from_excel` (existing Markdown/JSON loaders
+  may share the detection path if it stays small): title from the filename, a
+  flat layout with labels, inferred masks (`str`/`int`/`float`/`bool`/`date`)
+  and alignment, up to `--sample-rows` rows, and a README noting included/total
+  rows. Reject unsupported extensions, empty data and missing `[arrow]`/`[xlsx]`
+  extras with exit 2 and clear field-aware messages; keep the static scaffold
+  unchanged and update help, docs, toolbox and tests.
+
+**Quality and performance**
+- **Performance gate expansion** - mirror the newer Rust smoke workloads in
+  `bench/bench.py` and `bench_budgets.json`: add `--check` budgets for
+  `generate_markdown`, `generate_json`, `generate_jsonl`,
+  validation/preparation and `qr_code` (when `[barcode]` is installed, skipped
+  with a message otherwise), plus 100k-row budgets for CSV/Markdown/JSON/JSONL/
+  HTML/text and a memory budget where it catches regressions. Keep the
+  local/CI gate fast, optimize only if a budget regresses, and document the
+  expanded workload in the README/performance notes.
+
+**Deliberately not proposed**
+- No vendored QR encoder or base-package dependency for QR codes (stay on the
+  optional `[barcode]` extra/segno); no new required Parquet/Excel dependencies
+  for `init --from` (reuse the optional adapters and fail clearly).
+- No PAdES, bundled CII XML schema/Schematron validator, arbitrary HTML/CSS
+  importer, HTML streaming or Rust-specific WASM/PyO3/differential harness
+  items (unchanged non-goals).
+- No Python exporter rewrite for parity with Rust micro-optimizations; the
+  performance item is a regression gate, not a port.
+
+**Suggested priority:** QR CLI/MCP exposure, then `init --from`, then the
+performance gate expansion; cut the 1.7.0 release after survey 14 is complete.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
