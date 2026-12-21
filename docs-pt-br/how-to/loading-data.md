@@ -29,6 +29,12 @@ tabela GFM). O `generate` em lote e o `validate` de diretório descobrem arquivo
 Markdown (o `validate` ignora documentos Markdown sem tabela); o `validate`
 também aceita `--input-format` e `--delimiter`.
 
+Para criar um projeto a partir de um arquivo de dados real em vez do payload de
+exemplo, `isis-report init sales --from data.csv` (ou `.parquet`/`.xlsx`/`.xlsm`,
+com `--sheet`, `--delimiter` e `--sample-rows`) infere `payload.json` com um
+layout plano (rótulos, máscaras e alinhamento), linhas de amostra e uma nota no
+README; Parquet e Excel usam os extras opcionais `[arrow]`/`[xlsx]`.
+
 `.toon` é o formato compacto de autoria (`data[n]` guarda os registros):
 
 ```toon

@@ -122,6 +122,8 @@ pdf = await agenerate_pdf_from_toon(toon_text)
 ```bash
 # Scaffold a starter project (payload, template, README)
 isis-report init my-report
+isis-report init sales --from sales.csv --sample-rows 10   # infer payload from CSV, Parquet or Excel
+isis-report init ledger --from ledger.xlsx --sheet Orders   # needs [xlsx] for Excel, [arrow] for Parquet
 
 # PDF from .toon, .json, .jsonl, .csv or Markdown tables (format guessed from extension)
 isis-report generate examples/sales_order.toon -o report.pdf
@@ -197,7 +199,7 @@ isis-report mcp
 
 JSONL accepts one JSON object per line and skips blank lines.
 
-`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path). `validate --json` keeps `checked` and `problems` and adds `summaries` (`path` plus each payload's consolidated validation report with effective limits, template variables/unknown variables and errors).
+`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path). `validate --json` keeps `checked` and `problems` and adds `summaries` (`path` plus each payload's consolidated validation report with effective limits, template variables/unknown variables and errors). `init --from data.csv` (or `.parquet`/`.xlsx`/`.xlsm`, with `--sheet`, `--delimiter` and `--sample-rows`, default 5) infers `payload.json` from a real data file: title from the filename, a flat layout with labels, inferred masks (`str`/`int`/`float`/`bool`/`date`) and alignment, sample rows and a README note; Excel and Parquet need the optional `[xlsx]`/`[arrow]` extras.
 
 ## Plain text for AI/RAG
 

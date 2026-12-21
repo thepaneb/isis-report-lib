@@ -29,6 +29,12 @@ table). Batch `generate` and directory `validate` discover Markdown files (the
 latter skips Markdown documents without a table); `validate` also accepts
 `--input-format` and `--delimiter`.
 
+To scaffold a project from a real data file instead of the example payload,
+`isis-report init sales --from data.csv` (or `.parquet`/`.xlsx`/`.xlsm`, with
+`--sheet`, `--delimiter` and `--sample-rows`) infers `payload.json` with a flat
+layout (labels, masks and alignment), sample rows and a README note; Parquet
+and Excel use the optional `[arrow]`/`[xlsx]` extras.
+
 `.toon` is the compact authoring format (`data[n]` holds the records):
 
 ```toon

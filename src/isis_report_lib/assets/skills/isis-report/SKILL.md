@@ -35,6 +35,10 @@ report.render_html()
 report.export_xlsx({"excel_table": True})
 ```
 
+The CLI can scaffold a project and infer a starter payload from data:
+`isis-report init my-report --from sales.csv --sample-rows 10` creates
+`payload.json`, `templates/report.jinja` and `README.md`.
+
 ## Payload contract
 
 - `meta`: title, sub_title, locale, direction, currency, theme, watermark, logo,
