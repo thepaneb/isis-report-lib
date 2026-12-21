@@ -108,8 +108,11 @@ A step-by-step playbook for moving one report at a time.
 6. **Port the extras**: images as data URIs (`image` section), charts
    (`chart`), crosstabs (`crosstab`) and barcodes (generate the data URI
    outside, or `qr_code()` for QR).
-7. **Compare side by side**: render the HTML and diff it against the Jasper
-   output for a few pages, then generate the PDF.
+7. **Compare side by side**: render the PDF and compare it with the legacy
+   Jasper PDF using
+   `python scripts/compare_migration_pdfs.py legacy.pdf report.pdf --out .jev/jasper-migration`
+   (page counts, text similarity and optional pixel similarity/images; see
+   [Verify the migration](python-migration.md#verify-the-migration)).
 8. **Validate conformance** when you archive or need accessibility: run
    veraPDF against the PDF/A and PDF/UA profiles you claim.
 9. **Automate** the new report: the CLI (or `isis-report serve` while

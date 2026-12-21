@@ -27,6 +27,7 @@ MARKERS = {
     "api": "from isis_report_lib import Report",
     "action": "uses: thepaneb/isis-report-lib",
     "docker": "docker run",
+    "python-migration": "compare_migration_pdfs.py",
 }
 
 

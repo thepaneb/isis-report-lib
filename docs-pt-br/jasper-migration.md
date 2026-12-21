@@ -100,7 +100,10 @@ Um playbook passo a passo para migrar um relatório de cada vez.
 4. **Mapeie a forma**: bandas viram grupos/detalhes, parâmetros viram `meta`, variáveis viram campos `aggregate` (com `decimal: true` para dinheiro) e subreports viram `sections` extras.
 5. **Porte os campos**: `pattern` vira `format_mask` literal (mais `rounding`), estilos condicionais viram `cell_rules`/`$row_rules`, larguras de coluna viram `width` e quebras de página por grupo viram `$page_break`.
 6. **Porte os extras**: imagens como data URIs (seção `image`), gráficos (`chart`), crosstabs (`crosstab`) e códigos de barras (gere o data URI fora, ou `qr_code()` para QR).
-7. **Compare lado a lado**: renderize o HTML e compare com a saída do Jasper por algumas páginas, depois gere o PDF.
+7. **Compare lado a lado**: gere o PDF e compare com o PDF legado do Jasper usando
+   `python scripts/compare_migration_pdfs.py legacy.pdf report.pdf --out .jev/jasper-migration`
+   (páginas, similaridade de texto e similaridade de pixels/imagens opcional; veja
+   [Verifique a migração](python-migration.md)).
 8. **Valide conformidade** quando arquivar ou precisar de acessibilidade: rode o veraPDF contra os perfis PDF/A e PDF/UA que você alegar.
 9. **Automatize** o novo relatório: CLI (ou `isis-report serve` durante a iteração), cron/timer do systemd ou a GitHub Action, e `sign_pdf` se o documento precisar de selo.
 10. **Desative**: mantenha o JRXML original arquivado como somente leitura e remova o servidor Jasper, seus drivers e seu agendamento quando a nova saída for aceita.

@@ -42,6 +42,7 @@ Start with the [first report tutorial](tutorials/first-report.md).
 - [CI and Docker](how-to/ci-docker.md) - the GitHub Action and the Docker image.
 - [Troubleshooting](how-to/troubleshooting.md) - common errors and fixes.
 - [JasperReports migration](jasper-migration.md) - porting a Jasper report.
+- [Python report-library migration](python-migration.md) - moving from ReportLab, WeasyPrint or fpdf2, with the PDF comparison helper.
 - [Agent skill](agent-skill.md) - the bundled `SKILL.md` for coding agents.
 - [MCP server](how-to/mcp.md) - stdio JSON-RPC server (`isis-report mcp` / `isis-report-mcp`) for agent clients.
 

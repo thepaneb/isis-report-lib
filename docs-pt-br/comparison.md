@@ -52,6 +52,13 @@ modelo principal.
 para scripts, etiquetas e relatórios simples; suporte básico de HTML, mas muito
 menos CSS que Chromium ou WeasyPrint. Você monta o documento célula a célula.
 
+## Migrando
+
+Migrando um relatório existente? O [guia de migração de bibliotecas
+Python](python-migration.md) mapeia conceitos de ReportLab, WeasyPrint e fpdf2,
+mostra exemplos antes/depois e documenta o helper de comparação de PDFs; o
+[guia de migração do JasperReports](jasper-migration.md) cobre JRXML.
+
 ## Notas sobre a comparação
 
 - "Assinatura" significa um selo de origem/integridade no nível da aplicação. O
