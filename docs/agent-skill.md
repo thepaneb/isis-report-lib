@@ -30,6 +30,8 @@ so an installed package always carries the version matching the code.
 - Consolidated validation (`validate_payload`, `validate_project_summary`, CLI
   `validate --json`), `lint_template`, `migrate jrxml`, `diff`/`diff_payloads`
   and PDF structure inspection.
+- QR generation through `qr_code`, `isis-report qr`/`barcode` and MCP
+  `qr_code` (optional `[barcode]` extra/segno).
 - Security rules (untrusted data, no paths/URLs/passwords in payloads, quotas).
 - Pitfalls (raw data without a layout, WeasyPrint limits, Factur-X PDF/A-3b,
   sign after encrypt).

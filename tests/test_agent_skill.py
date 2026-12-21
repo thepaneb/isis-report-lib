@@ -29,6 +29,9 @@ def test_agent_skill_covers_components_validation_migration_facturx_and_diff():
         "--unlimited",
         "isis-report migrate jrxml",
         "diff_payloads",
+        "qr_code",
+        "--scale",
+        "isis-report qr",
         "FacturX",
         "factur_x",
         "--factur-x",
@@ -56,6 +59,7 @@ def test_agent_skill_docs_describe_new_coverage():
         "validate_project_summary",
         "migrate jrxml",
         "diff_payloads",
+        "qr_code",
         "Factur-X",
     )
     for path in ("docs/agent-skill.md", "docs-pt-br/agent-skill.md"):

@@ -54,6 +54,14 @@ _DIFF_PROPERTIES = {
     },
     "context": {"type": "integer", "description": "Context lines around each change (default: 3)."},
 }
+_QR_PROPERTIES = {
+    "value": {"type": "string", "description": "Value to encode in the QR code."},
+    "scale": {"type": "integer", "description": "Pixel size of each module (positive integer, default: 4)."},
+    "border": {"type": "integer", "description": "Quiet zone in modules (non-negative integer, default: 2)."},
+    "dark": {"type": "string", "description": "Foreground color (#rgb/#rrggbb or CSS color name, default: #0A2F46)."},
+    "light": {"type": "string", "description": "Background color (#rgb/#rrggbb or CSS color name, default: #ffffff)."},
+    "error": {"type": "string", "enum": ["l", "m", "q", "h"], "description": "Error-correction level (default: m)."},
+}
 
 
 def _schema(properties: dict[str, Any] | None = None, required: list[str] | None = None) -> dict[str, Any]:
@@ -94,6 +102,12 @@ TOOLS: tuple[dict[str, Any], ...] = (
         "Render an SVG chart from a chart spec object (kind, labels, values, ...).",
         {"spec": {"type": "object", "description": "Chart spec (or a JSON string with the spec object)."}},
         ["spec"],
+    ),
+    _tool(
+        "qr_code",
+        "Generate a QR code as an SVG string from a value and optional scale, border, colors and error-correction level.",
+        _QR_PROPERTIES,
+        ["value"],
     ),
     _tool(
         "validate_payload",
@@ -343,6 +357,22 @@ def _call_tool(params: Any) -> dict[str, Any]:
             from isis_report_lib.charts import render_chart
 
             return _tool_result(render_chart(spec))
+        if name == "qr_code":
+            from isis_report_lib.codes import qr_code
+
+            value = arguments.get("value")
+            if not isinstance(value, str) or not value.strip():
+                raise PayloadError("Missing QR value (a non-empty string is required)", field="value")
+            return _tool_result(
+                qr_code(
+                    value,
+                    scale=arguments.get("scale", 4),
+                    border=arguments.get("border", 2),
+                    dark=arguments.get("dark", "#0A2F46"),
+                    light=arguments.get("light", "#ffffff"),
+                    error=arguments.get("error", "m"),
+                )
+            )
         raw_payload = arguments.get("payload")
         payload = _parse_payload(raw_payload if isinstance(raw_payload, str) else "")
         if name == "validate_payload":

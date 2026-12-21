@@ -102,10 +102,20 @@ def test_tools_list_and_jsonrpc_errors():
         "diff_payloads",
         "write_parquet",
         "export_xlsx",
+        "qr_code",
     }
     by_name = {tool["name"]: tool for tool in tools}
     assert by_name["render_html"]["inputSchema"]["required"] == ["payload"]
     assert by_name["render_chart"]["inputSchema"]["required"] == ["spec"]
+    assert by_name["qr_code"]["inputSchema"]["required"] == ["value"]
+    assert set(by_name["qr_code"]["inputSchema"]["properties"]) == {
+        "value",
+        "scale",
+        "border",
+        "dark",
+        "light",
+        "error",
+    }
     assert by_name["validate_payload"]["inputSchema"]["required"] == ["payload"]
     assert set(by_name["validate_payload"]["inputSchema"]["properties"]) == {
         "payload",
@@ -175,6 +185,40 @@ def test_tool_errors_are_reported_without_crashing():
     result = _call("render_html", {"payload": json.dumps(limited)})
     assert result["isError"] is True
     assert "max_rows" in result["content"][0]["text"]
+
+
+def test_qr_code_tool_renders_svg_and_validates_options(monkeypatch):
+    import sys
+
+    pytest.importorskip("segno")
+    from isis_report_lib import qr_code
+
+    arguments = {"value": "hello", "scale": 2, "border": 1, "dark": "#123456", "light": "#ffffff", "error": "h"}
+    result = _call("qr_code", arguments)
+    assert result["isError"] is False
+    text = result["content"][0]["text"]
+    assert text == qr_code("hello", scale=2, border=1, dark="#123456", light="#ffffff", error="h")
+    assert text.startswith("<svg") and "#123456" in text
+
+    for bad_arguments, field in [
+        ({}, "value"),
+        ({"value": ""}, "value"),
+        ({"value": 3}, "value"),
+        ({"value": "hello", "scale": 0}, "scale"),
+        ({"value": "hello", "scale": True}, "scale"),
+        ({"value": "hello", "border": -1}, "border"),
+        ({"value": "hello", "error": "x"}, "error"),
+        ({"value": "hello", "dark": "bad color;"}, "dark"),
+        ({"value": "hello", "light": "not a color"}, "light"),
+    ]:
+        failure = _call("qr_code", bad_arguments)
+        assert failure["isError"] is True, bad_arguments
+        assert failure["structuredContent"]["field"] == field, (bad_arguments, failure)
+
+    monkeypatch.setitem(sys.modules, "segno", None)
+    missing = _call("qr_code", {"value": "hello"})
+    assert missing["isError"] is True
+    assert "barcode" in missing["content"][0]["text"]
 
 
 def test_validate_payload_tool_summarizes_and_reports_fields(tmp_path):

@@ -595,8 +595,9 @@ O que não mapeia diretamente:
 Aponte um cliente MCP para o servidor stdio; as ferramentas reutilizam a
 validação, quotas e sanitização da biblioteca (`render_html`,
 `render_text`, `generate_csv`, `generate_markdown`, `generate_json`,
-`generate_jsonl`, `render_chart`, `validate_payload`, `payload_schema`,
-`lint_template`, `inspect_pdf_structure`, `diff` (alias `diff_payloads`)).
+`generate_jsonl`, `render_chart`, `qr_code`, `validate_payload`,
+`payload_schema`, `lint_template`, `inspect_pdf_structure`, `diff` (alias
+`diff_payloads`)).
 
 ```json
 {
@@ -625,6 +626,47 @@ ferramenta MCP.
 isis-report chart chart.json -o chart.svg
 printf '{"kind":"bar","labels":["A","B"],"values":[3,5]}' | isis-report chart - > chart.svg
 ```
+
+## QR code em SVG
+
+`qr_code(value, scale=4, border=2, dark="#0A2F46", light="#ffffff", error="m")`
+devolve uma string SVG inline; precisa do extra opcional `[barcode]` (segno).
+Opções inválidas de `value`/`scale`/`border`/`dark`/`light`/`error` levantam
+erros com campo. O CLI e o MCP expõem o mesmo helper.
+
+```python
+from pathlib import Path
+
+from isis_report_lib import qr_code
+
+Path("qr.svg").write_text(
+    qr_code("https://example.com/order/42", scale=4, border=2, dark="#0A2F46", light="#ffffff", error="h"),
+    encoding="utf-8",
+)
+```
+
+```bash
+isis-report qr "https://example.com/order/42" --scale 4 --border 2 --error h -o qr.svg
+isis-report barcode "hello" -o hello.svg          # alias
+printf 'https://example.com/order/42\n' | isis-report qr - > qr.svg
+```
+
+```python
+from isis_report_lib.mcp import handle
+
+response = handle(
+    {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "qr_code", "arguments": {"value": "https://example.com/order/42", "error": "h"}},
+    }
+)
+svg = response["result"]["content"][0]["text"]
+```
+
+A ausência do extra `[barcode]` retorna saída `2` / `isError: true` com a dica
+de instalação; argumentos MCP inválidos reportam `structuredContent.field`.
 
 ## Comparar dois relatórios no CI
 

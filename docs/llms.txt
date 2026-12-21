@@ -96,6 +96,7 @@
 - **sign**: isis-report sign report.pdf --key-file private.pem --alg ed25519 -o report.signed.pdf - Append a tamper-evident seal to a PDF.
 - **verify**: isis-report verify report.signed.pdf --key-file public.pem --alg ed25519 - Verify a seal (exit 0 = valid).
 - **chart**: isis-report chart chart.json -o chart.svg - Render any chart spec (JSON object, from a file or stdin) to standalone SVG.
+- **qr**: isis-report qr "https://example.com/order/42" -o qr.svg - Generate a QR code as standalone SVG (needs the optional [barcode] extra/segno); --scale, --border, --dark, --light, --error l|m|q|h and '-' reads the value from stdin; alias barcode; MCP tool qr_code.
 - **diff**: isis-report diff a.json b.json --format csv - Compare the rendered HTML, CSV, text, Markdown, JSON or JSONL of two payloads with a unified diff (exit 0 identical, 1 different).
 - **lint**: isis-report lint templates/report.jinja --input payload.json - Lint a template against the rendering context (variables read and unknown names; --json for a report).
 - **structure**: isis-report structure report.pdf --json - Dump a PDF structure tree (roles, alt text and MCIDs) as text or JSON; --password-env for encrypted files.

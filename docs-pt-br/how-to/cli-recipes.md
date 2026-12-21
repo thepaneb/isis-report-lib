@@ -15,6 +15,7 @@ isis-report structure report.pdf --json                    # árvore de estrutur
 isis-report validate payload.json --json                # checked/problems mais relatórios consolidados
 isis-report validate payload.json --template-dir templates --template-name report.jinja --max-rows 10000 --json
 isis-report chart chart.json -o chart.svg                 # spec de gráfico -> SVG standalone
+isis-report qr "https://example.com/order/42" --error h -o qr.svg   # QR SVG (precisa do extra barcode)
 isis-report diff a.json b.json --format csv              # diff unificado (exit 0/1)
 isis-report lint templates/report.jinja --input payload.json  # variáveis desconhecidas
 isis-report generate reports/ -o out/ --format csv --quiet     # sem saída de status (erros continuam em stderr)

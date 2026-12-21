@@ -593,8 +593,8 @@ What does not map directly:
 Point an MCP client at the stdio server; the tools reuse library validation,
 quotas and sanitization (`render_html`, `render_text`, `generate_csv`,
 `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
-`validate_payload`, `payload_schema`, `lint_template`, `inspect_pdf_structure`,
-`diff` (alias `diff_payloads`)).
+`qr_code`, `validate_payload`, `payload_schema`, `lint_template`,
+`inspect_pdf_structure`, `diff` (alias `diff_payloads`)).
 
 ```json
 {
@@ -622,6 +622,47 @@ same escaping and validation as chart sections and the MCP tool.
 isis-report chart chart.json -o chart.svg
 printf '{"kind":"bar","labels":["A","B"],"values":[3,5]}' | isis-report chart - > chart.svg
 ```
+
+## QR code SVG
+
+`qr_code(value, scale=4, border=2, dark="#0A2F46", light="#ffffff", error="m")`
+returns an inline SVG string; it needs the optional `[barcode]` extra (segno).
+Invalid `value`/`scale`/`border`/`dark`/`light`/`error` options raise field-aware
+errors. The CLI and MCP expose the same helper.
+
+```python
+from pathlib import Path
+
+from isis_report_lib import qr_code
+
+Path("qr.svg").write_text(
+    qr_code("https://example.com/order/42", scale=4, border=2, dark="#0A2F46", light="#ffffff", error="h"),
+    encoding="utf-8",
+)
+```
+
+```bash
+isis-report qr "https://example.com/order/42" --scale 4 --border 2 --error h -o qr.svg
+isis-report barcode "hello" -o hello.svg          # alias
+printf 'https://example.com/order/42\n' | isis-report qr - > qr.svg
+```
+
+```python
+from isis_report_lib.mcp import handle
+
+response = handle(
+    {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "qr_code", "arguments": {"value": "https://example.com/order/42", "error": "h"}},
+    }
+)
+svg = response["result"]["content"][0]["text"]
+```
+
+A missing `[barcode]` extra returns exit `2` / `isError: true` with the install
+hint; invalid MCP arguments report `structuredContent.field`.
 
 ## Compare two reports in CI
 

@@ -1190,6 +1190,70 @@ def test_chart_command_file_stdin_and_errors(tmp_path, capsys, monkeypatch):
     assert "failed to render chart: boom" in capsys.readouterr().err
 
 
+def test_qr_command_file_stdin_and_errors(tmp_path, capsys, monkeypatch):
+    import io
+    import sys
+
+    pytest.importorskip("segno")
+    out = tmp_path / "qr.svg"
+    assert (
+        main(
+            [
+                "qr",
+                "hello",
+                "--scale",
+                "2",
+                "--border",
+                "1",
+                "--dark",
+                "#123456",
+                "--light",
+                "#ffffff",
+                "--error",
+                "h",
+                "-o",
+                str(out),
+            ]
+        )
+        == 0
+    )
+    svg = out.read_text(encoding="utf-8")
+    assert svg.startswith("<svg") and "#123456" in svg
+    assert str(out) in capsys.readouterr().out
+    assert main(["barcode", "hello"]) == 0
+    assert capsys.readouterr().out.startswith("<svg")
+    monkeypatch.setattr(sys, "stdin", io.StringIO("hello\r\n"))
+    assert main(["qr", "-"]) == 0
+    assert capsys.readouterr().out.startswith("<svg")
+    for arguments, message in [
+        (["qr", "hello", "--scale", "0"], "scale"),
+        (["qr", "hello", "--border", "-1"], "border"),
+        (["qr", "hello", "--error", "x"], "error level"),
+        (["qr", "hello", "--dark", "bad color;"], "dark color"),
+        (["qr", "hello", "--light", "bad color;"], "light color"),
+    ]:
+        assert main(arguments) == 2
+        assert message in capsys.readouterr().err
+    assert main(["qr", "hello", "-o", str(tmp_path)]) == 2
+    assert "cannot write" in capsys.readouterr().err
+    import isis_report_lib.codes as codes
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(codes, "qr_code", boom)
+    assert main(["qr", "hello"]) == 1
+    assert "failed to generate QR code: boom" in capsys.readouterr().err
+
+
+def test_qr_command_missing_barcode_extra(capsys, monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "segno", None)
+    assert main(["qr", "hello"]) == 2
+    assert "barcode" in capsys.readouterr().err
+
+
 def test_diff_command_formats_and_errors(tmp_path, capsys, monkeypatch):
     payload = {"meta": {"title": "T"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}, {"a": 2}]}
     changed = {"meta": {"title": "T"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}, {"a": 3}]}

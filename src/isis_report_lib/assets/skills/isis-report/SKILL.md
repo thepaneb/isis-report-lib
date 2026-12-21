@@ -97,9 +97,21 @@ Factur-X tooling; validate the PDF/A-3b output with veraPDF.
 `isis-report mcp` (or `isis-report-mcp`) serves the same contract over stdio
 JSON-RPC for MCP clients: `render_html`, `render_text`, `generate_csv`,
 `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
-`validate_payload`, `payload_schema`, `lint_template`, `inspect_pdf_structure`,
-`diff` (alias `diff_payloads`), `export_xlsx` and `write_parquet`. Payloads keep
-the same validation, quotas and sanitization; no network or PDF tool is exposed.
+`qr_code`, `validate_payload`, `payload_schema`, `lint_template`,
+`inspect_pdf_structure`, `diff` (alias `diff_payloads`), `export_xlsx` and
+`write_parquet`. Payloads keep the same validation, quotas and sanitization; no
+network or PDF tool is exposed.
+
+## QR codes
+
+`qr_code(value, scale=4, border=2, dark="#0A2F46", light="#ffffff", error="m")`
+returns an inline SVG string (needs the optional `[barcode]` extra/segno;
+invalid `value`/`scale`/`border`/`dark`/`light`/`error` options raise field-aware
+errors). CLI: `isis-report qr VALUE [--scale N] [--border N] [--dark COLOR]
+[--light COLOR] [--error l|m|q|h] [-o FILE]` (alias `barcode`; `VALUE=-` reads
+the value from stdin). MCP: `qr_code` takes `value` and the same optional
+fields and returns SVG text; a missing extra returns a tool error with the
+install hint. The SVG is plain text (emit it unescaped in your own template).
 
 ## Inspecting and validating
 

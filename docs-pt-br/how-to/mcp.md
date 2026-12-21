@@ -31,6 +31,7 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `generate_json` | `payload` | exportação JSON dos dados |
 | `generate_jsonl` | `payload` | um objeto JSON por linha |
 | `render_chart` | `spec` (objeto de spec de gráfico ou string JSON) | SVG do gráfico |
+| `qr_code` | `value`, `scale`, `border`, `dark`, `light`, `error` (`l`/`m`/`q`/`h`) opcionais | texto SVG do QR code (precisa do extra `[barcode]`/segno) |
 | `payload_schema` | - | JSON Schema do payload |
 | `lint_template` | `template` (nome ou arquivo), `template_dir` opcional, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, `password` opcional, `format` (`json` ou `text`) | árvore de estrutura JSON ou texto indentado |
@@ -39,6 +40,11 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `validate_payload` | `payload`, `template_name`, `template_dir`, `max_rows` e `max_bytes` opcionais | relatório JSON consolidado (`valid`, resumo do payload, `limits` efetivos, `template` variáveis/desconhecidas, `errors`) |
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` da pasta `.xlsx` (precisa do extra `[xlsx]`) |
 | `write_parquet` | `payload`, `table` opcional | JSON `{mime_type, size, base64}` de uma tabela Parquet (precisa do extra `[arrow]`) |
+
+`qr_code` envolve `qr_code()` e devolve texto SVG; usa o extra opcional
+`[barcode]` (segno), e a ausência do extra retorna `isError: true` com a dica de
+instalação. Opções inválidas reportam caminhos em `structuredContent.field`
+(`value`, `scale`, `border`, `dark`, `light`, `error`).
 
 O servidor implementa `initialize`, `ping`, `tools/list`, `tools/call`,
 `resources/list`, `resources/read`, `prompts/list` e `prompts/get`;
