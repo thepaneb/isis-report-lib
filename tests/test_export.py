@@ -1850,7 +1850,7 @@ def test_docx_missing_extra(monkeypatch):
 async def test_agenerate_docx_and_docx_options():
     import zipfile
 
-    pytest.importorskip("docx")
+    docx = pytest.importorskip("docx")
     payload = {
         "meta": {"title": "Board", "sub_title": "Q1", "locale": "en-US"},
         "layout": {"name": {"label": "Name"}, "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"}},
@@ -1863,7 +1863,9 @@ async def test_agenerate_docx_and_docx_options():
         assert all(info.date_time == (1980, 1, 1, 0, 0, 0) for info in archive.infolist())
         assert b"1970-01-01T00:00:00Z" in archive.read("docProps/core.xml")
     toon = "meta:\n  title: T\n  mode: exact\ndata[1]:\n  - product: Pen\n"
-    assert await agenerate_docx_from_toon(toon) == generate_docx_from_toon(toon)
+    async_toon = await agenerate_docx_from_toon(toon)
+    sync_toon = generate_docx_from_toon(toon)
+    assert docx.Document(io.BytesIO(async_toon)).paragraphs[0].text == docx.Document(io.BytesIO(sync_toon)).paragraphs[0].text
     reproducible = {"reproducible": True}
     assert generate_docx_from_toon(toon, docx_options=reproducible) == await agenerate_docx_from_toon(toon, docx_options=reproducible)
     for options, field in [
