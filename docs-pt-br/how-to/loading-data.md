@@ -36,9 +36,13 @@ saem com código 2 e a dica de instalação; o `validate` também aceita `--shee
 
 Para criar um projeto a partir de um arquivo de dados real em vez do payload de
 exemplo, `isis-report init sales --from data.csv` (ou `.parquet`/`.xlsx`/`.xlsm`,
-com `--sheet`, `--delimiter` e `--sample-rows`) infere `payload.json` com um
-layout plano (rótulos, máscaras e alinhamento), linhas de amostra e uma nota no
-README; Parquet e Excel usam os extras opcionais `[arrow]`/`[xlsx]`.
+linhas brutas `.json`, `.jsonl`, tabelas `.md`/`.markdown` ou filhos da raiz
+`.xml`, com `--sheet` para Excel, `--delimiter` para CSV e `--sample-rows`)
+infere `payload.json` com um layout plano (rótulos, máscaras e alinhamento),
+linhas de amostra e uma nota no README; listas/objetos de linha JSON são
+aceitos enquanto um payload de relatório completo é rejeitado com dica para usá-lo
+diretamente, XML mantém a rejeição de DOCTYPE/entidade e o limite de bytes, e
+Parquet/Excel usam os extras opcionais `[arrow]`/`[xlsx]`.
 
 `.toon` é o formato compacto de autoria (`data[n]` guarda os registros):
 

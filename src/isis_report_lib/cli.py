@@ -315,7 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         metavar="FILE",
-        help="Infer payload.json from a data file (CSV, Parquet or Excel).",
+        help="Infer payload.json from a data file (CSV, Parquet, Excel, JSON, JSONL, Markdown or XML).",
     )
     init.add_argument("--sheet", default=None, help="Excel sheet name used with --from (default: active sheet).")
     init.add_argument("--delimiter", default=",", help="CSV delimiter used with --from (default: ',').")
@@ -1710,7 +1710,7 @@ def _init_readme_from(source: Path, included: int, total: int) -> str:
 - `payload.json` - a report payload inferred from `{name}` ({note}).
 - `templates/report.jinja` - a custom template extending the bundled one.
 
-Replace `data` with your full dataset (or load it with `from_csv`/`from_parquet`/`from_excel`), then generate a PDF:
+Replace `data` with your full dataset (or load it with `from_csv`/`from_parquet`/`from_excel`/`from_json`/`from_jsonl`/`from_markdown`/`from_xml`), then generate a PDF:
 
 ```bash
 isis-report generate payload.json -o report.pdf \\
@@ -1727,12 +1727,12 @@ isis-report serve payload.json --open --watch
 
 def _init_payload_from_source(source: Path, args: argparse.Namespace) -> tuple[str, str]:
     from isis_report_lib.errors import InputError
-    from isis_report_lib.inputs import from_csv, from_excel, from_parquet
+    from isis_report_lib.inputs import from_csv, from_excel, from_json, from_jsonl, from_markdown, from_parquet, from_xml
 
     extension = source.suffix.lower().lstrip(".")
-    if extension not in ("csv", "parquet", "xlsx", "xlsm"):
+    if extension not in ("csv", "parquet", "xlsx", "xlsm", "json", "jsonl", "md", "markdown", "xml"):
         raise InputError(
-            f"Unsupported --from extension {extension!r} for {source} (expected csv, parquet or xlsx/xlsm)",
+            f"Unsupported --from extension {extension!r} for {source} (expected csv, parquet, xlsx/xlsm, json, jsonl, md/markdown or xml)",
             field="from",
         )
     if isinstance(args.sample_rows, bool) or not isinstance(args.sample_rows, int) or args.sample_rows < 0:
@@ -1746,8 +1746,31 @@ def _init_payload_from_source(source: Path, args: argparse.Namespace) -> tuple[s
         data_payload = from_csv(source, delimiter=args.delimiter)
     elif extension == "parquet":
         data_payload = from_parquet(source)
-    else:
+    elif extension in ("xlsx", "xlsm"):
         data_payload = from_excel(source, sheet=args.sheet)
+    elif extension == "json":
+        try:
+            loaded = json.loads(source.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            raise InputError(f"Invalid JSON in {source!r}: {error.msg}", field="json") from None
+        except RecursionError:
+            raise InputError("JSON input is nested too deeply to parse", field="json") from None
+        if isinstance(loaded, dict):
+            if any(key in loaded for key in ("meta", "layout", "data", "sections")):
+                raise InputError(
+                    "init --from expects raw JSON rows, not a full report payload; use the payload file directly with generate or validate",
+                    field="from",
+                )
+            loaded = [loaded]
+        if not isinstance(loaded, list) or not all(isinstance(item, dict) for item in loaded):
+            raise InputError("JSON input must be a list of row objects or a row object", field="json")
+        data_payload = from_json(loaded)
+    elif extension == "jsonl":
+        data_payload = from_jsonl(source)
+    elif extension in ("md", "markdown"):
+        data_payload = from_markdown(source)
+    else:
+        data_payload = from_xml(source)
     rows = data_payload.get("data")
     if not isinstance(rows, list) or not rows:
         raise InputError(f"No data rows found in {source}", field="from")

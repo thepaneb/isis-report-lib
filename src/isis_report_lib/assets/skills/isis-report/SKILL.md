@@ -37,7 +37,9 @@ report.export_xlsx({"excel_table": True})
 
 The CLI can scaffold a project and infer a starter payload from data:
 `isis-report init my-report --from sales.csv --sample-rows 10` creates
-`payload.json`, `templates/report.jinja` and `README.md`.
+`payload.json`, `templates/report.jinja` and `README.md`. `--from` accepts CSV,
+Parquet, Excel, raw JSON rows, JSONL, Markdown tables and XML root children
+(`--sheet` for Excel, `--delimiter` for CSV); full payload JSON is rejected.
 
 CLI payload inputs: `.json`, `.jsonl`, `.toon`, `.csv`, `.md`/`.markdown`,
 `.xlsx`/`.xlsm` (`--sheet`), `.parquet` and `.xml`, with `--input-format xlsx`

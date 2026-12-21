@@ -7,7 +7,7 @@ index is [`toolbox.json`](toolbox.json) (kept in sync with the CLI by a test).
 
 ```bash
 isis-report init my-report
-isis-report init sales --from sales.csv --sample-rows 10   # infer payload from CSV/Parquet/Excel
+isis-report init sales --from sales.csv --sample-rows 10   # infer payload from CSV/Parquet/Excel/JSON/JSONL/Markdown/XML
 cd my-report
 isis-report serve payload.json --open --watch
 ```
