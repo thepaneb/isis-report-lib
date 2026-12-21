@@ -130,7 +130,7 @@
     {
       "id": "action",
       "kind": "integration",
-      "command": "uses: thepaneb/isis-report-lib/.github/actions/render@v1.7.0",
+      "command": "uses: thepaneb/isis-report-lib/.github/actions/render@v1.8.0",
       "summary": "Composite GitHub Action that installs the library and renders a report in a workflow."
     },
     {
@@ -142,7 +142,7 @@
     {
       "id": "docker",
       "kind": "integration",
-      "command": "docker run --rm -v \"$PWD:/work\" ghcr.io/thepaneb/isis-report-lib:1.7.0 generate payload.json -o report.pdf",
+      "command": "docker run --rm -v \"$PWD:/work\" ghcr.io/thepaneb/isis-report-lib:1.8.0 generate payload.json -o report.pdf",
       "summary": "Container image with Chromium and the CLI."
     }
   ]

@@ -252,7 +252,7 @@ docker run --rm -v "$PWD:/work" isis-report generate examples/sales_order.toon -
 Or use the published GHCR image, built from the release wheel:
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.7.0 generate examples/sales_order.toon -o report.pdf
+docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.8.0 generate examples/sales_order.toon -o report.pdf
 ```
 
 The local `Dockerfile` uses the hash-pinned `docker/requirements.in`; after a
