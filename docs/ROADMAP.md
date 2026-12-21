@@ -825,13 +825,13 @@ unchanged.
   `--template-dir`, `--template-name`, `--max-rows`, `--max-bytes` and
   `--unlimited` while preserving `checked`/`problems`/`summaries`; public API
   snapshot, docs, MCP/agent guides and tests are updated.
-- **Markdown input in the CLI** - wire `from_markdown` into CLI input
-  detection: `.md`/`.markdown` plus `--input-format markdown` for `generate`,
-  `render`, `serve`, `diff` and `validate`, including batch directory
-  discovery and `.md` in `_VALIDATE_SUFFIXES`; validate should also accept
-  `--input-format`/`--delimiter` like the other commands. Keep the first
-  GFM table default and document the input list in README, loading-data,
-  CLI recipes and toolbox with CLI tests.
+- **Markdown input in the CLI** - **done (2026-12-21)**: `.md`/`.markdown`
+  and `--input-format markdown` (first GFM table via `from_markdown`) work in
+  `generate`, `render`, `serve`, `diff` and `validate`, including batch
+  directory discovery; directory `validate` discovers Markdown files with
+  tables, accepts `--input-format`/`--delimiter`, and skips documentation
+  Markdown files without tables; README, loading-data, CLI recipes, toolbox
+  and CLI tests are updated.
 - **Factur-X/ZUGFeRD hybrid invoices** - port the Rust 2.0 e-invoice support
   behind the existing `[pdf]` extra: optional `FacturX(xml, level="en16931",
   file_name="factur-x.xml", version="1.0")` builder (`MINIMUM`, `BASIC WL`,
@@ -865,8 +865,8 @@ unchanged.
   Rust-specific WASM/PyO3 bindings and the differential parity harness stay
   outside the Python package.
 
-**Suggested priority:** Markdown CLI input, Factur-X/ZUGFeRD hybrid invoices,
-then the agent skill and recipes refresh.
+**Suggested priority:** Factur-X/ZUGFeRD hybrid invoices, then the agent skill
+and recipes refresh.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

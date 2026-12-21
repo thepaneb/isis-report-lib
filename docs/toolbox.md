@@ -15,6 +15,7 @@ isis-report serve payload.json --open --watch
 
 ```bash
 isis-report generate payload.json -o report.pdf
+isis-report generate table.md -o report.pdf
 isis-report generate payload.json -o report.xlsx
 isis-report generate payload.json -o report.html --interactive
 isis-report generate payload.json -o report.md

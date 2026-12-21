@@ -2,6 +2,7 @@
 
 ```bash
 isis-report generate order.toon -o report.pdf --page-format Letter
+isis-report generate table.md -o report.pdf
 isis-report generate data.csv --delimiter ";" -o report.xlsx
 isis-report generate payload.json --format csv --bom -o report.csv
 isis-report generate payload.json -o report.xlsx --excel-table --totals-formula --merge-title --native-sparklines
