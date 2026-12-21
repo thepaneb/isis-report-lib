@@ -1476,6 +1476,23 @@ when it is invalid. The summary carries `valid`, `title`, the effective
 and `sections` counts. `limits` is the operator quota cap (`None` =
 defaults, `{}` = off); payload `meta.limits` may only tighten it.
 
+### `validate_project_summary`
+
+```python
+def validate_project_summary(payload: Any, template_name: str = 'tabular.jinja', template_dir: str | pathlib.Path | None = None, limits: dict[str, int] | None = None) -> dict[str, typing.Any]
+```
+
+Validate a payload and its template and return one consolidated report.
+
+The report contains `valid`, the payload summary (`title`, `locale`,
+`tables`, `summary`, `sections`), effective `limits`, a `template`
+block (`name`, `valid`, `variables`, `unknown_variables`) and
+`errors` (`kind`, optional `field`, `message`). Composed payloads
+auto-select `sections.jinja` when the default template is kept. Validation
+failures (including a broken payload or quota error) still return a report
+instead of raising; the template is still linted from raw metadata when
+possible. `limits` is the operator cap (`None` = defaults, `{}` = off).
+
 ## Report facade
 
 ### `Report`

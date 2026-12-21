@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, final
 
-from isis_report_lib.errors import LayoutError, PayloadError, QuotaExceededError
+from isis_report_lib.errors import LayoutError, PayloadError, QuotaExceededError, ReportError
 from isis_report_lib.logging_utils import get_logger, log_value
 
 logger = get_logger()
@@ -162,6 +162,158 @@ def validate_payload_summary(payload: Any, limits: dict[str, int] | None = None)
         ],
         "summary": len(summaries),
         "sections": len(sections) if isinstance(sections, list) else 0,
+    }
+
+
+_ERROR_KINDS = {
+    "PayloadError": "payload",
+    "LayoutError": "layout",
+    "QuotaExceededError": "quota",
+    "FormattingError": "formatting",
+    "TemplateError": "template",
+    "ExportError": "export",
+    "InputError": "input",
+    "PdfOptionError": "pdf",
+    "PdfError": "pdf",
+    "SignatureError": "signature",
+}
+
+
+def _validation_error_entry(error: ReportError) -> dict[str, Any]:
+    """JSON-safe validation error entry with optional field path."""
+    entry: dict[str, Any] = {"kind": _ERROR_KINDS.get(type(error).__name__, "error")}
+    field = getattr(error, "field", None)
+    if field:
+        entry["field"] = str(field)
+    entry["message"] = str(error)
+    return entry
+
+
+def _template_validation(
+    template_name: str,
+    template_dir: str | Path | None,
+    meta: dict[str, Any],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Lint a template and return its report block plus any error entries."""
+    from isis_report_lib.rendering import lint_template
+
+    try:
+        lint = lint_template(template_name, template_dir, meta)
+    except ReportError as error:
+        template = {"name": template_name, "valid": False, "variables": [], "unknown_variables": []}
+        entry: dict[str, Any] = {
+            "kind": "template",
+            "field": getattr(error, "field", None) or template_name,
+            "message": str(error),
+        }
+        return template, [entry]
+    valid = not lint.unknown_variables
+    template = {
+        "name": template_name,
+        "valid": valid,
+        "variables": list(lint.variables),
+        "unknown_variables": list(lint.unknown_variables),
+    }
+    errors: list[dict[str, Any]] = []
+    if not valid:
+        errors.append(
+            {
+                "kind": "template",
+                "field": "template.unknown_variables",
+                "message": f"Template {template_name!r} uses unknown variables: {', '.join(lint.unknown_variables)}",
+            }
+        )
+    return template, errors
+
+
+def _operator_limits(limits: dict[str, int] | None) -> dict[str, int]:
+    """Effective operator caps: defaults for None, merged over defaults for partial maps."""
+    if limits is None:
+        return dict(DEFAULT_LIMITS)
+    normalized = _normalize_limits(limits)
+    return {**DEFAULT_LIMITS, **normalized} if normalized else {}
+
+
+def _payload_limits(raw_payload: Any) -> dict[str, int]:
+    """Best-effort normalized payload meta.limits for reporting on failures."""
+    meta = raw_payload.get("meta") if isinstance(raw_payload, dict) else None
+    if not isinstance(meta, dict) or meta.get("limits") is None:
+        return {}
+    try:
+        return _normalize_limits(meta["limits"])
+    except PayloadError:
+        return {}
+
+
+def validate_project_summary(
+    payload: Any,
+    template_name: str = "tabular.jinja",
+    template_dir: str | Path | None = None,
+    limits: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Validate a payload and its template and return one consolidated report.
+
+    The report contains ``valid``, the payload summary (``title``, ``locale``,
+    ``tables``, ``summary``, ``sections``), effective ``limits``, a ``template``
+    block (``name``, ``valid``, ``variables``, ``unknown_variables``) and
+    ``errors`` (``kind``, optional ``field``, ``message``). Composed payloads
+    auto-select ``sections.jinja`` when the default template is kept. Validation
+    failures (including a broken payload or quota error) still return a report
+    instead of raising; the template is still linted from raw metadata when
+    possible. ``limits`` is the operator cap (``None`` = defaults, ``{}`` = off).
+    """
+    from isis_report_lib.api import _normalize_payload
+    from isis_report_lib.exporting import collect_tables
+    from isis_report_lib.formatting import DEFAULT_LOCALE
+    from isis_report_lib.models import ReportPayload
+
+    normalized: Any = _normalize_payload(payload) if isinstance(payload, ReportPayload) else payload
+    source: Any = normalized if isinstance(normalized, dict) else payload
+    raw_meta: dict[str, Any] = source["meta"] if isinstance(source, dict) and isinstance(source.get("meta"), dict) else {}
+    has_sections = isinstance(source, dict) and "sections" in source
+    if not isinstance(template_name, str) or not template_name.strip():
+        template_name = "tabular.jinja"
+    effective_template = "sections.jinja" if has_sections and template_name == "tabular.jinja" else template_name
+    operator = _operator_limits(limits)
+    effective_limits = _effective_limits(operator, _payload_limits(source))
+    try:
+        dataset, layout, meta = prepare_report(normalized, limits=limits)
+        tables, summaries = collect_tables(dataset, layout, meta)
+    except ReportError as error:
+        template, template_errors = _template_validation(effective_template, template_dir, raw_meta)
+        sections = source.get("sections") if isinstance(source, dict) else None
+        title = raw_meta.get("title")
+        locale = raw_meta.get("locale")
+        return {
+            "valid": False,
+            "title": title if isinstance(title, str) else None,
+            "locale": locale if isinstance(locale, str) else None,
+            "tables": [],
+            "summary": 0,
+            "sections": len(sections) if isinstance(sections, list) else 0,
+            "limits": effective_limits,
+            "template": template,
+            "errors": [_validation_error_entry(error), *template_errors],
+        }
+    template, errors = _template_validation(effective_template, template_dir, meta)
+    sections = dataset.get("sections")
+    return {
+        "valid": not errors,
+        "title": meta.get("title"),
+        "locale": meta.get("locale") or DEFAULT_LOCALE,
+        "tables": [
+            {
+                "key": table.key,
+                "rows": len(table.rows),
+                "columns": [column.key for column in table.columns],
+            }
+            for table in tables
+        ],
+        "summary": len(summaries),
+        "sections": len(sections) if isinstance(sections, list) else 0,
+        "limits": effective_limits,
+        "template": template,
+        "errors": errors,
     }
 
 

@@ -70,9 +70,17 @@ the same validation, quotas and sanitization; no network or PDF tool is exposed.
 
 ## Inspecting and validating
 
-- Call `validate_payload` before rendering to get a JSON summary (`valid`,
-  title/locale, per-table row/column counts, `summary` and `sections` counts)
-  without touching a browser or the network.
+- Call `validate_payload` before rendering to get one consolidated JSON report
+  (`valid`, payload summary, effective `limits`, template `variables`/
+  `unknown_variables` and `errors`) without touching a browser or the network.
+  Pass optional `template_name`, `template_dir` (trusted local configuration),
+  `max_rows` and `max_bytes` to lint the selected template and enforce quotas;
+  template findings return `valid: false` with `isError: false`, while payload
+  and quota failures stay tool errors. In Python use
+  `validate_project_summary(payload, template_name=..., template_dir=...,
+  limits=...)`; CLI `isis-report validate --template-dir ... --template-name
+  ... --max-rows ... --max-bytes ... --json` keeps `checked`/`problems` and
+  embeds the consolidated report in each `summaries` entry.
 - `payload_schema` returns the JSON Schema; the `isis-report://skill` and
   `isis-report://payload-schema` MCP resources expose the same contract.
 - `lint_template` checks custom Jinja templates for unknown variables against

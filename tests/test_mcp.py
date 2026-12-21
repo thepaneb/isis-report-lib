@@ -107,6 +107,13 @@ def test_tools_list_and_jsonrpc_errors():
     assert by_name["render_html"]["inputSchema"]["required"] == ["payload"]
     assert by_name["render_chart"]["inputSchema"]["required"] == ["spec"]
     assert by_name["validate_payload"]["inputSchema"]["required"] == ["payload"]
+    assert set(by_name["validate_payload"]["inputSchema"]["properties"]) == {
+        "payload",
+        "template_name",
+        "template_dir",
+        "max_rows",
+        "max_bytes",
+    }
     assert by_name["payload_schema"]["inputSchema"]["required"] == []
     assert by_name["lint_template"]["inputSchema"]["required"] == ["template"]
     assert by_name["inspect_pdf_structure"]["inputSchema"]["required"] == ["pdf_base64"]
@@ -170,21 +177,19 @@ def test_tool_errors_are_reported_without_crashing():
     assert "max_rows" in result["content"][0]["text"]
 
 
-def test_validate_payload_tool_summarizes_and_reports_fields():
-    from isis_report_lib import validate_payload_summary
+def test_validate_payload_tool_summarizes_and_reports_fields(tmp_path):
+    from isis_report_lib import validate_project_summary
 
     result = _call("validate_payload", {"payload": PAYLOAD_TEXT})
     assert result["isError"] is False
-    assert json.loads(result["content"][0]["text"]) == validate_payload_summary(PAYLOAD)
+    assert json.loads(result["content"][0]["text"]) == validate_project_summary(PAYLOAD)
     summary = json.loads(result["content"][0]["text"])
-    assert summary == {
-        "valid": True,
-        "title": "Hi",
-        "locale": "pt-BR",
-        "tables": [{"key": "data", "rows": 1, "columns": ["a"]}],
-        "summary": 0,
-        "sections": 0,
-    }
+    assert summary["valid"] is True and summary["title"] == "Hi" and summary["locale"] == "pt-BR"
+    assert summary["tables"] == [{"key": "data", "rows": 1, "columns": ["a"]}]
+    assert summary["summary"] == 0 and summary["sections"] == 0
+    assert summary["limits"] == {"max_rows": 1_000_000, "max_bytes": 64 * 1024 * 1024}
+    assert summary["template"]["name"] == "tabular.jinja" and summary["template"]["valid"] is True
+    assert summary["errors"] == []
     invalid = _call("validate_payload", {"payload": '{"data":"nope"}'})
     assert invalid["isError"] is True
     assert invalid["structuredContent"]["field"] == "data"
@@ -197,6 +202,53 @@ def test_validate_payload_tool_summarizes_and_reports_fields():
     missing = _call("validate_payload", {})
     assert missing["isError"] is True
     assert missing["structuredContent"]["field"] == "payload"
+
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "good.jinja").write_text("{{ dataset.groups | length }}", encoding="utf-8")
+    (templates / "bad.jinja").write_text("{{ mystery }}{{ dataset.groups }}", encoding="utf-8")
+    (templates / "broken.jinja").write_text("{% if %}", encoding="utf-8")
+    bad = _call(
+        "validate_payload",
+        {
+            "payload": PAYLOAD_TEXT,
+            "template_name": "bad.jinja",
+            "template_dir": str(templates),
+            "max_rows": 10,
+            "max_bytes": 4096,
+        },
+    )
+    assert bad["isError"] is False
+    report = json.loads(bad["content"][0]["text"])
+    assert report["valid"] is False and report["title"] == "Hi"
+    assert report["limits"] == {"max_rows": 10, "max_bytes": 4096}
+    assert report["template"]["name"] == "bad.jinja"
+    assert report["template"]["unknown_variables"] == ["mystery"]
+    assert report["errors"][0]["kind"] == "template"
+    good = _call("validate_payload", {"payload": PAYLOAD_TEXT, "template_name": "good.jinja", "template_dir": str(templates)})
+    assert good["isError"] is False
+    assert json.loads(good["content"][0]["text"])["valid"] is True
+    broken = _call("validate_payload", {"payload": PAYLOAD_TEXT, "template_name": "broken.jinja", "template_dir": str(templates)})
+    assert broken["isError"] is False
+    broken_report = json.loads(broken["content"][0]["text"])
+    assert broken_report["valid"] is False and broken_report["errors"][0]["field"] == "broken.jinja"
+    sections = json.dumps({"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]})
+    section_report = json.loads(_call("validate_payload", {"payload": sections})["content"][0]["text"])
+    assert section_report["template"]["name"] == "sections.jinja"
+    for args, field in [
+        ({"payload": PAYLOAD_TEXT, "template_name": 1}, "template_name"),
+        ({"payload": PAYLOAD_TEXT, "template_dir": 1}, "template_dir"),
+        ({"payload": PAYLOAD_TEXT, "max_rows": 0}, "max_rows"),
+        ({"payload": PAYLOAD_TEXT, "max_rows": True}, "max_rows"),
+        ({"payload": PAYLOAD_TEXT, "max_bytes": "2"}, "max_bytes"),
+    ]:
+        error = _call("validate_payload", args)
+        assert error["isError"] is True and error["structuredContent"]["field"] == field
+    quota = _call(
+        "validate_payload",
+        {"payload": json.dumps({"meta": {"title": "T"}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}, {"a": 2}]}), "max_rows": 1},
+    )
+    assert quota["isError"] is True and quota["structuredContent"]["field"] == "meta.limits.max_rows"
 
 
 def test_serve_reads_ndjson_and_skips_notifications():

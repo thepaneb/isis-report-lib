@@ -31,6 +31,19 @@ _PAYLOAD_PROPERTIES = {
         "description": "Report payload as a JSON string (object with meta/layout/data or sections).",
     }
 }
+_VALIDATE_PROPERTIES = {
+    "payload": _PAYLOAD_PROPERTIES["payload"],
+    "template_name": {
+        "type": "string",
+        "description": "Template to lint (default: tabular.jinja; sections payloads use sections.jinja when the default is kept).",
+    },
+    "template_dir": {
+        "type": "string",
+        "description": "Trusted local custom template directory layered over the bundled templates.",
+    },
+    "max_rows": {"type": "integer", "description": "Operator cap on data records (positive integer)."},
+    "max_bytes": {"type": "integer", "description": "Operator cap on payload bytes (positive integer)."},
+}
 _DIFF_PROPERTIES = {
     "left": {"type": "string", "description": "First report payload as a JSON string."},
     "right": {"type": "string", "description": "Second report payload as a JSON string."},
@@ -84,8 +97,8 @@ TOOLS: tuple[dict[str, Any], ...] = (
     ),
     _tool(
         "validate_payload",
-        "Validate a JSON payload and summarize its tables, columns, summary and sections.",
-        _PAYLOAD_PROPERTIES,
+        "Validate a JSON payload and its template and return one JSON report with the payload summary, effective limits, template variables/unknown variables and errors.",
+        _VALIDATE_PROPERTIES,
         ["payload"],
     ),
     _tool(
@@ -333,9 +346,38 @@ def _call_tool(params: Any) -> dict[str, Any]:
         raw_payload = arguments.get("payload")
         payload = _parse_payload(raw_payload if isinstance(raw_payload, str) else "")
         if name == "validate_payload":
-            from isis_report_lib.service import validate_payload_summary
+            from isis_report_lib.service import validate_project_summary
 
-            return _tool_result(json.dumps(validate_payload_summary(payload), ensure_ascii=False, indent=2))
+            template_name = arguments.get("template_name", "tabular.jinja")
+            if template_name is None:
+                template_name = "tabular.jinja"
+            if not isinstance(template_name, str):
+                raise PayloadError("Invalid template_name (must be a string)", field="template_name")
+            template_name = template_name.strip() or "tabular.jinja"
+            template_dir = arguments.get("template_dir")
+            if template_dir is not None:
+                if not isinstance(template_dir, str):
+                    raise PayloadError("Invalid template_dir (must be a string)", field="template_dir")
+                template_dir = template_dir.strip() or None
+            limits: dict[str, int] = {}
+            for key in ("max_rows", "max_bytes"):
+                value = arguments.get(key)
+                if value is None:
+                    continue
+                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                    raise PayloadError(f"Invalid {key} (must be a positive integer)", field=key)
+                limits[key] = value
+            report = validate_project_summary(
+                payload,
+                template_name=template_name,
+                template_dir=template_dir,
+                limits=limits if limits else None,
+            )
+            non_template = [entry for entry in report["errors"] if entry["kind"] != "template"]
+            if non_template:
+                first_error = non_template[0]
+                return _tool_error(first_error["message"], first_error.get("field"))
+            return _tool_result(json.dumps(report, ensure_ascii=False, indent=2))
         from isis_report_lib.api import (
             generate_csv,
             generate_json,

@@ -1315,6 +1315,94 @@ def test_validate_payload_summary_helper():
     assert quota.value.field == "meta.limits.max_rows"
 
 
+def test_validate_project_summary_helper(tmp_path):
+    from isis_report_lib import DEFAULT_LIMITS, PayloadError, ReportPayload, validate_project_summary
+
+    table_payload = {
+        "meta": {"title": "Hi"},
+        "layout": {"a": {"label": "A", "format_mask": "int", "aggregate": "sum"}},
+        "data": [{"a": 1}, {"a": 2}],
+    }
+    report = validate_project_summary(table_payload)
+    assert report["valid"] is True
+    assert report["title"] == "Hi" and report["locale"] == "pt-BR"
+    assert report["tables"] == [{"key": "data", "rows": 2, "columns": ["a"]}]
+    assert report["summary"] == 1 and report["sections"] == 0
+    assert report["limits"] == dict(DEFAULT_LIMITS)
+    assert report["template"] == {
+        "name": "tabular.jinja",
+        "valid": True,
+        "variables": report["template"]["variables"],
+        "unknown_variables": [],
+    }
+    assert "meta" in report["template"]["variables"]
+    assert report["errors"] == []
+
+    limited = validate_project_summary(table_payload, limits={"max_rows": 10})
+    assert limited["valid"] is True and limited["limits"] == {"max_rows": 10, "max_bytes": DEFAULT_LIMITS["max_bytes"]}
+    tightened = validate_project_summary(
+        {"meta": {"title": "T", "limits": {"max_rows": 1}}, "layout": {"a": {"label": "A"}}, "data": [{"a": 1}]},
+        limits={"max_rows": 10},
+    )
+    assert tightened["valid"] is True and tightened["limits"]["max_rows"] == 1
+    assert validate_project_summary(table_payload, limits={})["limits"] == {}
+    model = validate_project_summary(ReportPayload(meta={"title": "Model"}, data=[{"a": 1}]))
+    assert model["valid"] is True and model["title"] == "Model"
+
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "good.jinja").write_text("{{ dataset.groups | length }} {{ meta.title }}", encoding="utf-8")
+    (templates / "bad.jinja").write_text("{{ mystery }}{{ dataset.groups }}", encoding="utf-8")
+    (templates / "broken.jinja").write_text("{% if %}", encoding="utf-8")
+    good = validate_project_summary(table_payload, template_name="good.jinja", template_dir=templates)
+    assert good["valid"] is True and good["template"]["name"] == "good.jinja"
+    assert good["errors"] == [] and "meta" in good["template"]["variables"]
+    bad = validate_project_summary(table_payload, template_name="bad.jinja", template_dir=templates)
+    assert bad["valid"] is False and bad["title"] == "Hi"
+    assert bad["tables"] == [{"key": "data", "rows": 2, "columns": ["a"]}]
+    assert bad["template"]["valid"] is False and bad["template"]["unknown_variables"] == ["mystery"]
+    assert bad["errors"] == [
+        {
+            "kind": "template",
+            "field": "template.unknown_variables",
+            "message": "Template 'bad.jinja' uses unknown variables: mystery",
+        }
+    ]
+    broken = validate_project_summary(table_payload, template_name="broken.jinja", template_dir=templates)
+    assert broken["valid"] is False and broken["template"]["valid"] is False
+    assert broken["errors"][0]["kind"] == "template" and broken["errors"][0]["field"] == "broken.jinja"
+    missing = validate_project_summary(table_payload, template_name="missing.jinja", template_dir=templates)
+    assert missing["valid"] is False and missing["errors"][0]["field"] == "missing.jinja"
+    bad_dir = validate_project_summary(table_payload, template_dir=tmp_path / "nope")
+    assert bad_dir["valid"] is False and bad_dir["errors"][0]["kind"] == "template"
+
+    composed = {"meta": {"title": "S"}, "sections": [{"type": "text", "paragraphs": ["Hi"]}]}
+    sections = validate_project_summary(composed)
+    assert sections["valid"] is True and sections["template"]["name"] == "sections.jinja"
+    assert sections["sections"] == 1
+
+    invalid = validate_project_summary(
+        {"meta": {"title": "Raw", "locale": "en-US"}, "data": "nope"},
+        template_name="bad.jinja",
+        template_dir=templates,
+    )
+    assert invalid["valid"] is False
+    assert invalid["title"] == "Raw" and invalid["locale"] == "en-US"
+    assert invalid["tables"] == [] and invalid["summary"] == 0 and invalid["sections"] == 0
+    assert invalid["limits"] == dict(DEFAULT_LIMITS)
+    assert [entry["kind"] for entry in invalid["errors"]] == ["payload", "template"]
+    assert invalid["errors"][0]["field"] == "data"
+    assert invalid["template"]["unknown_variables"] == ["mystery"]
+
+    quota = validate_project_summary(table_payload, limits={"max_rows": 1})
+    assert quota["valid"] is False and quota["errors"][0]["kind"] == "quota"
+    assert quota["errors"][0]["field"] == "meta.limits.max_rows"
+    assert quota["limits"] == {"max_rows": 1, "max_bytes": DEFAULT_LIMITS["max_bytes"]}
+    assert quota["template"]["valid"] is True
+    with pytest.raises(PayloadError):
+        validate_project_summary(table_payload, limits={"max_rows": 0})
+
+
 def test_image_cells():
     import io
 

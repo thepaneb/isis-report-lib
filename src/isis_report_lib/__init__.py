@@ -148,6 +148,7 @@ if TYPE_CHECKING:
         normalize_limits,
         validate_payload,
         validate_payload_summary,
+        validate_project_summary,
     )
     from isis_report_lib.signing import (
         HMAC_MIN_KEY_BYTES,
@@ -312,6 +313,7 @@ _MODULE_EXPORTS: dict[str, tuple[str, ...]] = {
         "normalize_limits",
         "validate_payload",
         "validate_payload_summary",
+        "validate_project_summary",
     ),
     "isis_report_lib.signing": (
         "HMAC_MIN_KEY_BYTES",
@@ -426,6 +428,7 @@ __all__ = [
     "check_quotas",
     "validate_payload",
     "validate_payload_summary",
+    "validate_project_summary",
     "Crosstab",
     "build_crosstab",
     "render_chart",
