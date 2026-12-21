@@ -882,15 +882,14 @@ input options and `Report` exports), so the gaps below keep the Python
 contracts and optional extras unchanged.
 
 **Rust parity**
-- **QR generation in the CLI and MCP** - expose the existing `qr_code` helper
-  as `isis-report qr VALUE` (alias `barcode`) with `--scale`, `--border`,
-  `--dark`, `--light`, `--error l|m|q|h`, `-o FILE` and `VALUE=-` reading stdin
-  (trimming the trailing newline), and as an MCP `qr_code` tool taking `value`
-  plus the same optional options and returning SVG text. Keep `[barcode]`
-  (segno) optional: a missing extra returns exit 2 / `isError: true` with the
-  install hint; validate options with field-aware errors (`value`, `scale`,
-  `border`, `dark`, `light`, `error`); update the generated completions/man
-  (automatic), toolbox, `llms.txt`, agent skill, cookbook and CLI/MCP tests.
+- **QR generation in the CLI and MCP** - **done (2026-12-21)**: `isis-report
+  qr VALUE` (alias `barcode`; `--scale`, `--border`, `--dark`, `--light`,
+  `--error l|m|q|h`, `-o FILE`, `VALUE=-` reads stdin) and the MCP `qr_code`
+  tool expose the existing `qr_code` helper as SVG text; `[barcode]`/segno
+  stays optional (missing extra returns exit 2 / `isError: true` with the
+  install hint), `qr_code` raises field-aware `InputError` paths
+  (`value`/`scale`/`border`/`dark`/`light`/`error`), and completions/man,
+  toolbox/llms, agent skill, cookbook, MCP docs and tests are updated.
 - **Scaffold from real data (`init --from`)** - extend `isis-report init
   [DIR] --from FILE` to infer `payload.json` from CSV, Parquet or Excel
   (`.xlsx`/`.xlsm`, `--sheet`, `--delimiter`, `--sample-rows`, default 5)
@@ -922,8 +921,8 @@ contracts and optional extras unchanged.
 - No Python exporter rewrite for parity with Rust micro-optimizations; the
   performance item is a regression gate, not a port.
 
-**Suggested priority:** QR CLI/MCP exposure, then `init --from`, then the
-performance gate expansion; cut the 1.7.0 release after survey 14 is complete.
+**Suggested priority:** `init --from` payload inference, then the performance
+gate expansion; cut the 1.7.0 release after survey 14 is complete.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used

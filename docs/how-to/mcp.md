@@ -31,6 +31,7 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `generate_json` | `payload` | JSON dataset export |
 | `generate_jsonl` | `payload` | one JSON object per line |
 | `render_chart` | `spec` (chart spec object or JSON string) | the chart SVG |
+| `qr_code` | `value`, optional `scale`, `border`, `dark`, `light`, `error` (`l`/`m`/`q`/`h`) | SVG QR code text (needs `[barcode]` extra/segno) |
 | `payload_schema` | - | the payload JSON Schema |
 | `lint_template` | `template` (name or file), optional `template_dir`, `payload` | JSON `{template, variables, unknown_variables}` |
 | `inspect_pdf_structure` | `pdf_base64`, optional `password`, `format` (`json` or `text`) | JSON structure tree or indented text |
@@ -39,6 +40,11 @@ The equivalent with the main CLI is `"command": "isis-report", "args": ["mcp"]`.
 | `validate_payload` | `payload`, optional `template_name`, `template_dir`, `max_rows`, `max_bytes` | consolidated JSON report (`valid`, payload summary, effective `limits`, `template` variables/unknowns, `errors`) |
 | `export_xlsx` | `payload` | JSON `{mime_type, size, base64}` of the `.xlsx` workbook (needs `[xlsx]` extra) |
 | `write_parquet` | `payload`, optional `table` | JSON `{mime_type, size, base64}` of one Parquet table (needs `[arrow]` extra) |
+
+`qr_code` wraps `qr_code()` and returns SVG text; it uses the optional
+`[barcode]` extra (segno), and a missing extra returns `isError: true` with the
+install hint. Invalid options report `structuredContent.field` paths (`value`,
+`scale`, `border`, `dark`, `light`, `error`).
 
 The server implements `initialize`, `ping`, `tools/list`, `tools/call`,
 `resources/list`, `resources/read`, `prompts/list` and `prompts/get`;

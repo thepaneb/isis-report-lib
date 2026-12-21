@@ -86,6 +86,12 @@
       "summary": "Render any chart spec (JSON object, from a file or stdin) to standalone SVG."
     },
     {
+      "id": "qr",
+      "kind": "cli",
+      "command": "isis-report qr \"https://example.com/order/42\" -o qr.svg",
+      "summary": "Generate a QR code as standalone SVG (needs the optional [barcode] extra/segno); --scale, --border, --dark, --light, --error l|m|q|h and '-' reads the value from stdin; alias barcode; MCP tool qr_code."
+    },
+    {
       "id": "diff",
       "kind": "cli",
       "command": "isis-report diff a.json b.json --format csv",

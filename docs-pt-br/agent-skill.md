@@ -31,6 +31,8 @@ um pacote instalado sempre carrega a versão correspondente ao código.
 - Validação consolidada (`validate_payload`, `validate_project_summary`, CLI
   `validate --json`), `lint_template`, `migrate jrxml`, `diff`/`diff_payloads`
   e inspeção da árvore de estrutura do PDF.
+- Geração de QR por `qr_code`, `isis-report qr`/`barcode` e MCP `qr_code`
+  (extra opcional `[barcode]`/segno).
 - Regras de segurança (dados não confiáveis, sem caminhos/URLs/senhas em
   payloads, quotas).
 - Armadilhas (dados crus sem layout, limites do WeasyPrint, Factur-X PDF/A-3b,

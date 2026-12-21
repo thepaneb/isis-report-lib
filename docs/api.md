@@ -758,9 +758,10 @@ Return a QR code for `value` as an inline SVG string.
 
 `error` is the error-correction level (`l`/`m`/`q`/`h`), `scale`
 the pixel size of each module and `border` the quiet zone in modules.
-Requires the optional `[barcode]` extra (segno). The result is a plain
-string: emit it unescaped in your own template (`{{ qr | safe }}`) or save
-it as an SVG file.
+Requires the optional `[barcode]` extra (segno). Also exposed by the
+`isis-report qr` CLI command and the MCP `qr_code` tool. The result is a
+plain string: emit it unescaped in your own template (`{{ qr | safe }}`)
+or save it as an SVG file.
 
 ## Exports (XLSX/CSV)
 

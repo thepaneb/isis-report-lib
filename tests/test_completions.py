@@ -24,6 +24,7 @@ def test_render_completions_for_all_shells():
     bash = render_completions("bash", parser)
     assert "bash zsh fish powershell elvish" in bash
     assert "--output" in bash and "--page-format" in bash
+    assert "qr" in bash and "--scale" in bash
     fish = render_completions("fish", parser)
     assert "-s o -l output -r" in fish
     zsh = render_completions("zsh", parser)
@@ -51,9 +52,11 @@ def test_render_man_page_roff_and_text():
     assert ".SH COMMANDS" in roff and ".SH COMMAND OPTIONS" in roff
     assert ".B generate" in roff and "\\-\\-output" in roff
     assert ".SS completions" in roff and ".SS man" in roff
+    assert "\\-\\-scale" in roff
     text = render_man_page(parser, format="text")
     assert "NAME" in text and "COMMANDS" in text and "COMMAND OPTIONS" in text
     assert "generate" in text and "completions" in text and "--output" in text
+    assert "qr" in text and "--scale" in text
     with pytest.raises(ValueError, match="Unsupported man page format"):
         render_man_page(parser, format="html")
 

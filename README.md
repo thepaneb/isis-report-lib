@@ -152,6 +152,11 @@ isis-report generate invoice.json -o invoice.pdf --factur-x factur-x.xml --factu
 # Chart spec (JSON) to standalone SVG (file, or - for stdin)
 isis-report chart chart.json -o chart.svg
 
+# QR code SVG (needs the optional [barcode] extra); - reads the value from stdin
+isis-report qr "https://example.com/order/42" -o qr.svg
+isis-report qr "hello" --scale 2 --border 1 --dark "#123456" --light "#ffffff" --error h
+isis-report barcode "hello" -o qr.svg   # alias
+
 # Shell completion and manual page (generated from the CLI parser)
 isis-report completions bash > isis-report.bash
 isis-report man > isis-report.1
@@ -621,7 +626,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `FacturX(xml, level?, file_name?, version?)` / `PdfProfile()` / `PdfPermissions()` / `PdfEncryption()` / `PdfMetadata()` | fluent builders for `pdf_options` (`PdfProfile().with_pdf_a("2b").with_encryption(...).to_dict()`, `PdfProfile().with_factur_x(FacturX(xml))` selects PDF/A-3b) |
 | `Watermark(text)` / `Media.image(bytes, mime_type?)` | builders for `meta.watermark` (chainable, `to_dict()`) and data-URI images (still validated on use) |
 | `ReadOptions` | TypedDict of the shared reader options (`delimiter`, `encoding`, `table`, `header_row`, `limit`, `coerce`, `sheet`) |
-| `qr_code(value, scale=4, border=2, dark=, light=, error="m")` | inline SVG QR code (needs `.[barcode]` extra) |
+| `qr_code(value, scale=4, border=2, dark=, light=, error="m")` | inline SVG QR code (needs `.[barcode]` extra; CLI `isis-report qr`/`barcode`, MCP `qr_code`) |
 | `collect_tables(dataset, layout)` | flat tables + summary rows (powers XLSX/CSV) |
 | `list_pdf_attachments(pdf, password?)` / `extract_pdf_attachment(pdf, name, password?)` | embedded-file metadata and bytes, from the name tree and catalog `/AF` (CLI: `isis-report inspect`) |
 | `inspect_pdf_security(pdf, password?)` | `PdfSecurityInfo`: cipher, encryption version/revision, key length, metadata encryption and permission bits |

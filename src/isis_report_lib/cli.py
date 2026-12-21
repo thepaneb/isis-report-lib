@@ -185,6 +185,16 @@ def build_parser() -> argparse.ArgumentParser:
     chart.add_argument("-o", "--output", type=Path, default=None, help="Write the SVG here instead of stdout.")
     chart.set_defaults(func=_cmd_chart)
 
+    qr = sub.add_parser("qr", aliases=["barcode"], help="Generate a QR code as SVG.")
+    qr.add_argument("value", help="Value to encode (- reads it from stdin).")
+    qr.add_argument("--scale", type=int, default=4, help="Pixel size of each module (default: 4).")
+    qr.add_argument("--border", type=int, default=2, help="Quiet zone in modules (default: 2).")
+    qr.add_argument("--dark", default="#0A2F46", help="Foreground color (#rgb/#rrggbb or CSS name).")
+    qr.add_argument("--light", default="#ffffff", help="Background color (#rgb/#rrggbb or CSS name).")
+    qr.add_argument("--error", default="m", metavar="LEVEL", help="Error-correction level: l, m, q or h (default: m).")
+    qr.add_argument("-o", "--output", type=Path, default=None, help="Write the SVG here instead of stdout.")
+    qr.set_defaults(func=_cmd_qr)
+
     diff = sub.add_parser("diff", help="Compare rendered outputs of two payloads (exit 0 identical, 1 different).")
     diff.add_argument("left", type=Path, help="First input file (.json, .jsonl, .toon, .csv or .md).")
     diff.add_argument("right", type=Path, help="Second input file (.json, .jsonl, .toon, .csv or .md).")
@@ -873,6 +883,40 @@ def _cmd_chart(args: argparse.Namespace) -> int:
         return 1
     if args.output:
         args.output.write_text(svg, encoding="utf-8", newline="\n")
+        print(str(args.output))
+    else:
+        print(svg)
+    return 0
+
+
+def _cmd_qr(args: argparse.Namespace) -> int:
+    """Render a QR code from a value (or stdin) to standalone SVG."""
+    from isis_report_lib.codes import qr_code
+
+    try:
+        value = args.value
+        if value == "-":
+            value = sys.stdin.read().rstrip("\r\n")
+        svg = qr_code(
+            value,
+            scale=args.scale,
+            border=args.border,
+            dark=args.dark,
+            light=args.light,
+            error=args.error,
+        )
+    except (ValueError, ImportError) as error:
+        print(f"isis-report: error: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:  # noqa: BLE001 - report any QR generation failure as exit 1
+        print(f"isis-report: failed to generate QR code: {error}", file=sys.stderr)
+        return 1
+    if args.output:
+        try:
+            args.output.write_text(svg, encoding="utf-8", newline="\n")
+        except OSError as error:
+            print(f"isis-report: error: cannot write {args.output}: {error}", file=sys.stderr)
+            return 2
         print(str(args.output))
     else:
         print(svg)

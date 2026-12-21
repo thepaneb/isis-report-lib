@@ -22,15 +22,25 @@ def test_qr_code_options():
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "message"),
+    ("kwargs", "message", "field"),
     [
-        ({"scale": 0}, "scale"),
-        ({"border": -1}, "border"),
-        ({"error": "x"}, "error level"),
-        ({"dark": "bad color;"}, "dark color"),
-        ({"light": "not a color"}, "light color"),
+        ({"scale": 0}, "scale", "scale"),
+        ({"scale": True}, "scale", "scale"),
+        ({"border": -1}, "border", "border"),
+        ({"border": True}, "border", "border"),
+        ({"error": "x"}, "error level", "error"),
+        ({"error": 1}, "error level", "error"),
+        ({"dark": "bad color;"}, "dark color", "dark"),
+        ({"light": "not a color"}, "light color", "light"),
     ],
 )
-def test_qr_code_rejects_invalid_options(kwargs, message):
-    with pytest.raises(ValueError, match=message):
+def test_qr_code_rejects_invalid_options(kwargs, message, field):
+    with pytest.raises(ValueError, match=message) as excinfo:
         qr_code("payload", **kwargs)
+    assert excinfo.value.field == field
+
+
+def test_qr_code_requires_value():
+    with pytest.raises(ValueError, match="QR value is required") as excinfo:
+        qr_code(None)
+    assert excinfo.value.field == "value"

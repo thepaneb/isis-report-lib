@@ -38,6 +38,7 @@ isis-report validate payload.json --template-dir templates --template-name repor
 isis-report lint templates/report.jinja --input payload.json
 isis-report diff a.json b.json --format csv
 isis-report chart chart.json -o chart.svg
+isis-report qr "https://example.com/order/42" --error h -o qr.svg   # precisa do extra [barcode]
 isis-report completions bash -o isis-report.bash   # completições de shell (bash/zsh/fish/powershell/elvish)
 isis-report man -o isis-report.1                       # página de manual roff (--format text para texto puro)
 ```
