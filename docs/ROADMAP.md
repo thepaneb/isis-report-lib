@@ -631,6 +631,47 @@ and the developer experience around the expanded surface.
 **Suggested priority:** box plot charts, `Report` facade exports, remaining
 field-aware errors, 20-locale labels, lean import/startup.
 
+### Evolution survey 10 (2026-12-20)
+
+Tenth survey after survey 9 closed the Python surface gaps and the Rust port
+added post-2.0 MCP, CLI and binary-export features. The Python library keeps its
+Babel/CLDR, Chromium and standard-library contracts intact.
+
+**MCP protocol and binary exports**
+- **MCP resources and prompts** - initialize should advertise `resources` and
+  `prompts` alongside `tools`; add `resources/list`/`resources/read` for
+  `isis-report://skill` (`agent_skill()`) and `isis-report://payload-schema`,
+  and `prompts/list`/`prompts/get` for a `render_report` prompt that guides an
+  agent through a valid payload. Keep stdlib-only stdio JSON-RPC, field-aware
+  tool errors and no network/PDF backend.
+- **MCP binary export tools** - expose `export_xlsx` and `write_parquet` tools
+  returning base64-encoded bytes (`mime_type`, `size` and `base64` in the
+  result) so agents can save workbooks and Parquet without spawning the CLI;
+  reuse `generate_xlsx`/`write_parquet` quotas and the optional `[xlsx]` /
+  `[arrow]` extras, with clear `isError` messages when an extra is missing.
+
+**CLI and Python API parity**
+- **XLSX option flags in the CLI** - `generate` currently exposes no XLSX
+  options; add `--excel-table`, `--totals-formula`, `--merge-title` and
+  `--native-sparklines` (wired to `xlsx_options` for single and batch
+  `generate --format xlsx`), update shell completions/man output through the
+  parser and document the CLI recipes.
+- **`generate_parquet` public helper** - the Rust port exposes both
+  `write_parquet` and `generate_parquet`; Python only has the stream writer.
+  Add `generate_parquet(payload, table=None, limits=None) -> bytes` (and an
+  async `agenerate_parquet` if the CSV/XLSX/DOCX pattern warrants it), have
+  `write_parquet` delegate, export it from the package root, update the public
+  API snapshot and guide, and let MCP/CLI reuse it.
+
+**Deliberately not proposed**
+- PAdES remains a non-goal; HTML streaming stays deferred after its measured
+  no-gain result; native Excel charts stay limited to openpyxl-supported kinds;
+  Rust-specific WASM and PyO3 bindings and the differential parity harness stay
+  outside the Python package.
+
+**Suggested priority:** MCP resources and prompts, MCP binary export tools,
+CLI XLSX option flags, `generate_parquet`.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
