@@ -828,7 +828,11 @@ def test_validate_command(tmp_path, capsys):
     payload.write_text('{"meta": {"title": "T"}, "data": [{"v": 1}]}', encoding="utf-8")
     assert main(["validate", str(tmp_path / "project")]) == 1
     assert main(["validate", str(tmp_path / "project"), "--json"]) == 1
-    assert "problems" in capsys.readouterr().out
+    output = json.loads(capsys.readouterr().out)
+    assert output["checked"] == 2
+    assert output["problems"] and "report.jinja" in output["problems"][0]
+    assert [entry["path"] for entry in output["summaries"]] == [str(payload)]
+    assert output["summaries"][0]["summary"]["valid"] is True
     assert main(["validate", str(tmp_path / "missing")]) == 2
 
 
@@ -841,7 +845,17 @@ def test_validate_multiple_formats(tmp_path, capsys):
     csv.write_text("v\n1\n2\n", encoding="utf-8")
     assert main(["validate", str(toon), str(jsonl), str(csv), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
-    assert report == {"checked": 3, "problems": []}
+    assert report["checked"] == 3 and report["problems"] == []
+    assert [entry["path"] for entry in report["summaries"]] == [str(toon), str(jsonl), str(csv)]
+    assert report["summaries"][0]["summary"] == {
+        "valid": True,
+        "title": "T",
+        "locale": "pt-BR",
+        "tables": [{"key": "data", "rows": 1, "columns": ["v"]}],
+        "summary": 0,
+        "sections": 0,
+    }
+    assert [entry["summary"]["tables"][0]["rows"] for entry in report["summaries"]] == [1, 2, 2]
 
 
 def test_generate_batch_directory(tmp_path, capsys):

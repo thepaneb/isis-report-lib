@@ -129,6 +129,42 @@ def validate_payload(payload: Any) -> dict[str, Any]:
     return normalized
 
 
+def validate_payload_summary(payload: Any, limits: dict[str, int] | None = None) -> dict[str, Any]:
+    """Validate a payload and return a JSON-safe summary of its prepared shape.
+
+    Runs the same preparation and quotas as the generators (no rendering,
+    network or browser) and raises ``PayloadError`` (or another ``ReportError``)
+    when it is invalid. The summary carries ``valid``, ``title``, the effective
+    ``locale``, each table's ``key``/``rows``/``columns`` and the ``summary``
+    and ``sections`` counts. ``limits`` is the operator quota cap (``None`` =
+    defaults, ``{}`` = off); payload ``meta.limits`` may only tighten it.
+    """
+    from isis_report_lib.api import _normalize_payload
+    from isis_report_lib.exporting import collect_tables
+    from isis_report_lib.formatting import DEFAULT_LOCALE
+    from isis_report_lib.models import ReportPayload
+
+    normalized = _normalize_payload(payload) if isinstance(payload, ReportPayload) else payload
+    dataset, layout, meta = prepare_report(normalized, limits=limits)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    sections = dataset.get("sections")
+    return {
+        "valid": True,
+        "title": meta.get("title"),
+        "locale": meta.get("locale") or DEFAULT_LOCALE,
+        "tables": [
+            {
+                "key": table.key,
+                "rows": len(table.rows),
+                "columns": [column.key for column in table.columns],
+            }
+            for table in tables
+        ],
+        "summary": len(summaries),
+        "sections": len(sections) if isinstance(sections, list) else 0,
+    }
+
+
 def _count_data_records(data: Any) -> int:
     """Count record objects in a data tree (every dict under lists counts, at any depth).
 

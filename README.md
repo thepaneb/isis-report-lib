@@ -155,6 +155,9 @@ isis-report man > isis-report.1
 # Lint a template against the rendering context (exit 1 on unknown names)
 isis-report lint templates/report.jinja --input payload.json
 
+# Validate payloads/templates; --json keeps checked/problems and adds payload summaries
+isis-report validate payload.json --json
+
 # Batch: every .json/.jsonl/.toon/.csv in a directory into one output directory
 isis-report generate reports/ -o out/ --format pdf
 isis-report generate reports/ -o out/ --format csv --verbose   # progress and timing on stderr
@@ -181,7 +184,7 @@ isis-report mcp
 
 JSONL accepts one JSON object per line and skips blank lines.
 
-`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path).
+`--quiet`/`-q` suppresses status output (errors still go to stderr) and `--verbose`/`-v` prints progress and timing to stderr on `generate`, `render` and `validate`. In batch `generate`, `--json` streams one JSON object per input file (`status`, `input`, `output`, `format`, `size`, `duration_ms`, or `error`, plus `field` when the failure knows the offending path). `validate --json` keeps `checked` and `problems` and adds `summaries` (`path` plus each valid payload's validation summary).
 
 ## Plain text for AI/RAG
 
@@ -600,6 +603,7 @@ PDF functions require the optional `[pdf]` extra (Playwright + Chromium);
 | `lint_template(template_name, template_dir?, meta?) -> TemplateLint` | static template lint: sorted `variables` and `unknown_variables` against the rendering context (CLI `isis-report lint`) |
 | `inspect_pdf_structure(pdf_bytes, *, password?)` / `structure_text(tree)` | dump a PDF structure tree (`object`, `role`, `title`/`alt`/`actual_text`, `children`, `{"mcid"}` leaves; CLI `isis-report structure` text or `--json`) |
 | `validate_payload(payload)` | full payload validation (envelope, layout, sections, field rules) returning the normalized dict |
+| `validate_payload_summary(payload, limits?)` | validate a payload and return a JSON-safe summary (`valid`, `title`, `locale`, per-table `key`/`rows`/`columns`, `summary` and `sections` counts; CLI `isis-report validate --json`, MCP `validate_payload`) |
 | `register_mask(name, formatter)` / `available_masks()` | add a custom `format_mask` (a plugin can also declare an `isis_report_lib.masks` entry point) |
 | `register_section(name, renderer)` / `available_sections()` | add a custom section `type` (renderer returns HTML, allow-list sanitized; an `isis_report_lib.sections` entry point works too) |
 | `PdfProfile()` / `PdfPermissions()` / `PdfEncryption()` / `PdfMetadata()` | fluent builders for `pdf_options` (`PdfProfile().with_pdf_a("2b").with_encryption(...).to_dict()`) |

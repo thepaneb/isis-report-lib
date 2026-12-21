@@ -1253,10 +1253,10 @@ def _load_any_payload(path: Path) -> dict[str, Any]:
     return from_csv(path)
 
 
-def _validate_file(path: Path) -> str | None:
-    """Validate one payload or template file; return an error message or None."""
+def _validate_file(path: Path) -> tuple[str | None, dict[str, Any] | None]:
+    """Validate one payload or template file; return (error message, payload summary)."""
     from isis_report_lib.rendering import get_jinja_env
-    from isis_report_lib.service import prepare_report
+    from isis_report_lib.service import validate_payload_summary
 
     try:
         if path.suffix.lower() == ".jinja":
@@ -1264,11 +1264,10 @@ def _validate_file(path: Path) -> str | None:
             env.get_template(path.name)
             for dependency in _template_dependencies(env.parse(path.read_text(encoding="utf-8"))):
                 env.get_template(dependency)
-            return None
-        prepare_report(_load_any_payload(path))
-        return None
+            return None, None
+        return None, validate_payload_summary(_load_any_payload(path))
     except Exception as error:  # noqa: BLE001 - report every validation failure
-        return f"{path}: {error}"
+        return f"{path}: {error}", None
 
 
 def _template_dependencies(ast: Any) -> set[str]:
@@ -1295,13 +1294,22 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             print(f"isis-report: error: not found: {root}", file=sys.stderr)
             return 2
     problems = []
+    summaries = []
     for path in files:
         _progress(args, f"checking {path}")
-        message = _validate_file(path)
+        message, summary = _validate_file(path)
         if message is not None:
             problems.append(message)
+        elif summary is not None:
+            summaries.append({"path": str(path), "summary": summary})
     if args.json:
-        print(json.dumps({"checked": len(files), "problems": problems}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"checked": len(files), "problems": problems, "summaries": summaries},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
         for problem in problems:
             print(f"isis-report: error: {problem}", file=sys.stderr)

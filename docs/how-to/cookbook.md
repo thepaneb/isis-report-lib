@@ -434,7 +434,8 @@ isis-report serve report.toon --open --watch
 Point an MCP client at the stdio server; the tools reuse library validation,
 quotas and sanitization (`render_html`, `render_text`, `generate_csv`,
 `generate_markdown`, `generate_json`, `generate_jsonl`, `render_chart`,
-`payload_schema`, `lint_template`, `inspect_pdf_structure`, `diff`).
+`validate_payload`, `payload_schema`, `lint_template`, `inspect_pdf_structure`,
+`diff`).
 
 ```json
 {
@@ -446,9 +447,11 @@ quotas and sanitization (`render_html`, `render_text`, `generate_csv`,
 }
 ```
 
+`validate_payload` validates a payload and returns a JSON summary (`valid`,
+title/locale, per-table row/column counts, `summary` and `sections` counts);
 `diff` compares two payload JSON strings (`format` defaults to `html`);
 `inspect_pdf_structure` accepts in-memory `pdf_base64` bytes and `format`
-`json`/`text`; both report validation failures with `isError: true` and
+`json`/`text`; tools report validation failures with `isError: true` and
 `structuredContent.field`.
 
 ## Chart spec to SVG

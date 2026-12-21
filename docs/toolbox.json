@@ -41,7 +41,7 @@
       "id": "validate",
       "kind": "cli",
       "command": "isis-report validate my-report",
-      "summary": "Validate payloads against the schema and templates against Jinja (recursively; --json for a report)."
+      "summary": "Validate payloads against the schema and templates against Jinja (recursively; --json keeps checked/problems and adds per-payload summaries)."
     },
     {
       "id": "skill",
@@ -107,7 +107,7 @@
       "id": "mcp",
       "kind": "cli",
       "command": "isis-report mcp",
-      "summary": "Run the stdio Model Context Protocol server (tools, resources and prompts; render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, payload_schema, lint_template, inspect_pdf_structure, diff, export_xlsx, write_parquet)."
+      "summary": "Run the stdio Model Context Protocol server (tools, resources and prompts; render_html, render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, validate_payload, payload_schema, lint_template, inspect_pdf_structure, diff, export_xlsx, write_parquet)."
     },
     {
       "id": "action",
