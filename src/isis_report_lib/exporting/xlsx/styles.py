@@ -150,6 +150,26 @@ def _apply_axis_titles(chart: Any, spec: dict[str, Any]) -> None:
         chart.y_axis.title = y_title
 
 
+_CHART_PIXELS_PER_CM = 96 / 2.54
+
+
+def _chart_pixel_option(spec: dict[str, Any], key: str, default: int) -> int:
+    value = spec.get(key)
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return default
+
+
+def _apply_chart_options(chart: Any, spec: dict[str, Any]) -> None:
+    """Apply native chart dimensions (pixels -> cm), style and legend visibility."""
+    chart.width = _chart_pixel_option(spec, "width", 600) / _CHART_PIXELS_PER_CM
+    chart.height = _chart_pixel_option(spec, "height", 300) / _CHART_PIXELS_PER_CM
+    style = spec.get("style")
+    chart.style = style if isinstance(style, int) and not isinstance(style, bool) and 1 <= style <= 48 else 10
+    if spec.get("legend") is False:
+        chart.legend = None
+
+
 def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     """Add a native Excel chart next to a chart section's data (openpyxl)."""
     from openpyxl.chart import (
@@ -184,9 +204,7 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
         scatter.series.append(scatter_series)
         scatter.title = str(table.chart.get("title") or table.key)
         _apply_axis_titles(scatter, table.chart)
-        scatter.height = 8
-        scatter.width = 16
-        scatter.style = 10
+        _apply_chart_options(scatter, table.chart)
         ws.add_chart(scatter, f"D{header_row}")
         return
     if kind in ("gauge", "heatmap", "waterfall", "treemap", "funnel", "bullet", "boxplot", "box", "histogram"):
@@ -216,9 +234,7 @@ def _add_native_chart(ws: Any, header_row: int, table: Table) -> None:
     chart.title = str(table.chart.get("title") or table.key)
     if kind in ("bar", "line", "area", "radar", "stacked"):
         _apply_axis_titles(chart, table.chart)
-    chart.height = 8
-    chart.width = 16
-    chart.style = 10
+    _apply_chart_options(chart, table.chart)
     color = _chart_color(table.chart)
     if color is not None:
         for series in chart.series:

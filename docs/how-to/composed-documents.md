@@ -92,14 +92,18 @@ XLSX adds a native Excel chart for `bar` (vertical or horizontal), `line`,
 On axis-based kinds (`bar`/`line`/`area`/`stacked`/`radar`/`scatter`),
 `x_title` and `y_title` set the axis titles (validated as strings); `color`
 paints the line stroke for `line`/`radar`/`scatter` (plus scatter markers) and
-the solid fill for `bar`/`area`/`stacked`. `gauge`, `heatmap`, `waterfall`,
-`treemap`, `funnel`, `bullet`, `boxplot`, `histogram` and labels-only `scatter`
-remain SVG-only (their data rows still flatten to CSV/XLSX).
+the solid fill for `bar`/`area`/`stacked`. `width` and `height` are positive
+pixel integers (the native chart converts them to centimetres at 96 px/in,
+defaulting to 600x300), `style` selects an Excel chart style (1-48) and
+`legend: false` hides the legend. `gauge`, `heatmap`, `waterfall`, `treemap`,
+`funnel`, `bullet`, `boxplot`, `histogram` and labels-only `scatter` remain
+SVG-only (their data rows still flatten to CSV/XLSX).
 
 ```python
 {"type": "chart", "title": "Trend",
  "chart": {"kind": "bar", "labels": ["Jan", "Feb"], "values": [10, 20],
-           "color": "#1B7A3D", "x_title": "Month", "y_title": "Sales"}}
+           "color": "#1B7A3D", "x_title": "Month", "y_title": "Sales",
+           "width": 640, "height": 320, "style": 42, "legend": False}}
 ```
 
 ### Images, watermark and contents

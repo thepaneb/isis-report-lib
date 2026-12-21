@@ -194,6 +194,27 @@ def test_build_chart_axis_title_validation():
     assert exc.value.field == "sections.0.chart.x_title"
 
 
+def test_build_chart_size_style_and_legend_validation():
+    from isis_report_lib import PayloadError, render_html
+
+    spec = {"kind": "bar", "labels": ["A"], "values": [1]}
+    assert build_chart({**spec, "width": 800, "height": 400, "style": 48, "legend": False}).startswith("<svg")
+    bad_values = {
+        "width": (0, -1, 1.5, "600", True, False),
+        "height": (0, 1.5, "tall", True),
+        "style": (0, 49, 1.5, "42", True, False),
+        "legend": (0, 1, "false", []),
+    }
+    for key, values in bad_values.items():
+        for value in values:
+            with pytest.raises(PayloadError, match=key) as exc:
+                build_chart({**spec, key: value})
+            assert exc.value.field == key
+    with pytest.raises(PayloadError, match="style") as exc:
+        render_html({"meta": {"title": "T"}, "sections": [{"type": "chart", "chart": {**spec, "style": 49}}]})
+    assert exc.value.field == "sections.0.chart.style"
+
+
 def test_build_chart_scatter_numeric_x_and_validation():
     svg = build_chart({"kind": "scatter", "x": [1, 2], "values": [3, 4]})
     assert svg.count("<circle") == 2
