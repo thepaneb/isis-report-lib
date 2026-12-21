@@ -253,9 +253,9 @@ greenlet==3.5.6 \
     --hash=sha256:fe3170a69fe039b18ad18171e66faa9a75f6fe9d78f968fd9b54e09fbd714d81 \
     --hash=sha256:fea4427d1ffdb3b523d7daa6712038428a4c16c450b9777bdd1221cfee0eab49
     # via playwright
-isis-report-lib==1.7.0 \
-    --hash=sha256:601ca6b7006d7042fcd5edcb86cc7bcad8cedeff25d14c0662fdf9d6c89d26a9 \
-    --hash=sha256:1191ed7bea6cd510bf389494f33eea32ec02b0f299bfcb79c52eb422eeb59258
+isis-report-lib==1.8.0 \
+    --hash=sha256:7fe826162325c26603e65c61de3b0385d5eb98932a9283b32492c283e8bc15c9 \
+    --hash=sha256:ec264f9ee07c33b7ad00ce3ac4441609db5337d1788f22f55d24961912571b63
     # via -r docker/requirements.in
 jinja2==3.1.6 \
     --hash=sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d \
