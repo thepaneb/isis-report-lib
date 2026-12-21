@@ -32,6 +32,9 @@ O equivalente com o CLI principal é `"command": "isis-report", "args": ["mcp"]`
 | `generate_jsonl` | `payload` | um objeto JSON por linha |
 | `render_chart` | `spec` (objeto de spec de gráfico ou string JSON) | SVG do gráfico |
 | `payload_schema` | - | JSON Schema do payload |
+| `lint_template` | `template` (nome ou arquivo), `template_dir` opcional, `payload` | JSON `{template, variables, unknown_variables}` |
+| `inspect_pdf_structure` | `pdf_base64`, `password` opcional, `format` (`json` ou `text`) | árvore de estrutura JSON ou texto indentado |
+| `diff` | `left`, `right` (strings JSON de payload), `format` e `context` opcionais | diff unificado ou `identical` |
 
 O servidor implementa `initialize`, `ping`, `tools/list` e `tools/call`;
 notificações como `notifications/initialized` são ignoradas, métodos
@@ -55,7 +58,8 @@ busca também informam o campo (`payload`, `spec` ou `name`).
 - O servidor não acessa a rede e nunca expõe o backend Chromium de PDF; as
   ferramentas retornam apenas texto.
 - Caminhos, URLs, senhas e chaves no payload nunca são lidos; imagens são
-  data URIs apenas.
+  data URIs apenas. `inspect_pdf_structure` decodifica bytes PDF em base64 na
+  memória (`password` opcional na requisição) e nunca lê caminho ou URL.
 
 ## Uso em processo
 

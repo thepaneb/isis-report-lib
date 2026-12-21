@@ -612,10 +612,11 @@ and the developer experience around the expanded surface.
   `from isis_report_lib import X` and `dir()` keep working; cold import dropped
   from ~335 ms to ~60 ms locally and `bench/bench.py --import-check` enforces
   the 150 ms budget in `bench_budgets.json` (CI perf budgets).
-- **MCP tools for the new inspection commands** - expose `lint_template`,
-  `inspect_pdf_structure` and `diff` (or `diff_reports`) through the MCP server
-  so agents can validate and inspect without spawning the CLI, reusing the
-  same error/field contract as the tools already there.
+- **MCP tools for the new inspection commands** - **done (2026-12-20)**: the
+  stdio server exposes `lint_template`, `inspect_pdf_structure` (in-memory
+  base64 PDF bytes, optional password, JSON/text output) and `diff` (payload
+  JSON strings, format/context -> unified diff or `identical`), with the same
+  `structuredContent.field` error contract as the existing tools.
 - **Update agent docs** - a generated `docs/llms.txt` (nav/toolbox links for
   LLM crawlers) and cookbook recipes for the survey 8 features (MCP client
   config, `chart` CLI, CI `diff`, structure inspection and template lint).
