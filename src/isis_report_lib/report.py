@@ -126,8 +126,12 @@ class Report:
         tables, summaries = self._tables()
         return render_jsonl(tables, summaries, self._data[2])
 
-    def export_docx(self) -> bytes:
-        """Build a Word (.docx) document (needs the optional ``[docx]`` extra)."""
+    def export_docx(self, docx_options: dict[str, Any] | None = None) -> bytes:
+        """Build a Word (.docx) document (needs the optional ``[docx]`` extra).
+
+        ``docx_options={"reproducible": True}`` fixes the zip timestamps and
+        document dates for byte-stable output.
+        """
         import io
 
         from isis_report_lib.exporting import write_docx
@@ -135,7 +139,7 @@ class Report:
         dataset, _layout, meta = self._data
         tables, summaries = self._tables()
         buffer = io.BytesIO()
-        write_docx(tables, summaries, meta, buffer, sections=dataset.get("sections"))
+        write_docx(tables, summaries, meta, buffer, sections=dataset.get("sections"), docx_options=docx_options)
         return buffer.getvalue()
 
     def export_parquet(self, table: str | None = None) -> bytes:

@@ -13,16 +13,19 @@ Markdown tables (CLI: `--format markdown` or a `.md` output).
 and
 `generate_parquet(payload, table=None)` (and async `agenerate_parquet`) returns one
 table as Parquet bytes and `write_parquet(payload, stream)` writes the same bytes
-to a stream (needs the `[arrow]` extra); `generate_docx(payload)` writes a Word
-document (needs the `[docx]` extra). The Word export keeps composed `sections` in order (text
-paragraphs, table sections with their summary, KPI tables, crosstab tables,
-chart data tables, TOC bullets and sanitized HTML as text) and embeds
-`meta.logo` and `image` section data URIs (PNG/JPEG/GIF) with caption and alt
-text; tabular payloads keep headings, tables and summary.
+to a stream (needs the `[arrow]` extra); `generate_docx(payload)` (async
+`agenerate_docx`; `_from_toon` variants too) writes a Word document (needs the
+`[docx]` extra) and `docx_options={"reproducible": True}` fixes the zip
+timestamps and document dates for byte-stable output. The Word export keeps
+composed `sections` in order (text paragraphs, table sections with their
+summary, KPI tables, crosstab tables, chart data tables, TOC bullets and
+sanitized HTML as text) and embeds `meta.logo` and `image` section data URIs
+(PNG/JPEG/GIF) with caption and alt text; tabular payloads keep headings, tables
+and summary.
 `Report(payload)` prepares the payload once and reuses it across exports:
 `report.render_html()`, `report.export_xlsx(...)`, `report.export_csv(delimiter=..., bom=...)`,
 `report.export_jsonl()`, `report.export_markdown()`, `report.export_json()`,
-`report.export_text(sanitize=...)`, `report.export_docx()`,
+`report.export_text(sanitize=...)`, `report.export_docx(docx_options=...)`,
 `report.export_parquet(table=...)` and
 `report.export_pdf(...)`/`await report.aexport_pdf(...)`. The `Report` limits
 come from the constructor (`Report(payload, limits=...)`). In Jupyter the

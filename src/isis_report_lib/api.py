@@ -477,8 +477,16 @@ def write_parquet(
     stream.write(generate_parquet(payload, table=table, limits=limits))
 
 
-def generate_docx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int] | None = None) -> bytes:
-    """Generate a Word (.docx) document (sync, no browser needed; needs ``[docx]``)."""
+async def agenerate_docx(
+    payload: dict[str, Any] | ReportPayload,
+    limits: dict[str, int] | None = None,
+    docx_options: dict[str, Any] | None = None,
+) -> bytes:
+    """Generate a Word (.docx) document (async, no browser needed; needs ``[docx]``).
+
+    ``docx_options={"reproducible": True}`` fixes the zip timestamps and
+    document dates for byte-stable output.
+    """
     import io
 
     from isis_report_lib.exporting import collect_tables, write_docx
@@ -487,13 +495,35 @@ def generate_docx(payload: dict[str, Any] | ReportPayload, limits: dict[str, int
     dataset, layout, meta = prepare_report(_normalize_payload(payload), limits=limits)
     tables, summaries = collect_tables(dataset, layout, meta)
     buffer = io.BytesIO()
-    write_docx(tables, summaries, meta, buffer, sections=dataset.get("sections"))
+    write_docx(tables, summaries, meta, buffer, sections=dataset.get("sections"), docx_options=docx_options)
     return buffer.getvalue()
 
 
-def generate_docx_from_toon(text: str, limits: dict[str, int] | None = None) -> bytes:
+def generate_docx(
+    payload: dict[str, Any] | ReportPayload,
+    limits: dict[str, int] | None = None,
+    docx_options: dict[str, Any] | None = None,
+) -> bytes:
+    """Generate a Word (.docx) document (sync, no browser needed; needs ``[docx]``)."""
+    return _run(agenerate_docx(payload, limits, docx_options))
+
+
+async def agenerate_docx_from_toon(
+    text: str,
+    limits: dict[str, int] | None = None,
+    docx_options: dict[str, Any] | None = None,
+) -> bytes:
+    """Generate a Word (.docx) document (async) from `.toon` text."""
+    return await agenerate_docx(parse_toon(text), limits, docx_options)
+
+
+def generate_docx_from_toon(
+    text: str,
+    limits: dict[str, int] | None = None,
+    docx_options: dict[str, Any] | None = None,
+) -> bytes:
     """Generate a Word (.docx) document (sync) from `.toon` text."""
-    return generate_docx(parse_toon(text), limits)
+    return _run(agenerate_docx_from_toon(text, limits, docx_options))
 
 
 async def arender_text(

@@ -45,6 +45,8 @@ def test_agent_skill_covers_components_validation_migration_facturx_and_diff():
         "--sheet",
         "--input-format xlsx",
         "export_docx",
+        "docx_options",
+        "agenerate_docx",
         "PDF/A-3b",
         "factur-x.xml",
         "/Data",

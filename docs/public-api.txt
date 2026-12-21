@@ -26,6 +26,9 @@ class CsvOptions
   key bom optional
   key delimiter optional
 value DEFAULT_LIMITS = {'max_rows': 1000000, 'max_bytes': 67108864}
+class DocxOptions
+  typeddict
+  key reproducible optional
 class ExportError
   error
 class FacturX
@@ -170,7 +173,7 @@ class Report
   aexport_pdf: method(self, pdf_options=None, template_dir=None, template_name='tabular.jinja', allowed_hosts=None, debug_dir=None)
   close: method(self)
   export_csv: method(self, delimiter=',', bom=False)
-  export_docx: method(self)
+  export_docx: method(self, docx_options=None)
   export_json: method(self)
   export_jsonl: method(self)
   export_markdown: method(self)
@@ -238,6 +241,8 @@ class XlsxOptions
 version __version__
 function agenerate_csv(payload, delimiter=',', bom=False, limits=None)
 function agenerate_csv_from_toon(text, delimiter=',', bom=False, limits=None)
+function agenerate_docx(payload, limits=None, docx_options=None)
+function agenerate_docx_from_toon(text, limits=None, docx_options=None)
 function agenerate_many(payloads, pdf_options=None, max_concurrency=4, template_dir=None, template_name='tabular.jinja', allowed_hosts=None, limits=None)
 function agenerate_many_with(items, max_concurrency=4, template_dir=None, template_name='tabular.jinja', allowed_hosts=None, limits=None)
 function agenerate_parquet(payload, table=None, limits=None)
@@ -279,8 +284,8 @@ function from_polars(df, meta=None, layout=None)
 function from_rows(rows, columns=None, meta=None, layout=None)
 function generate_csv(payload, delimiter=',', bom=False, limits=None)
 function generate_csv_from_toon(text, delimiter=',', bom=False, limits=None)
-function generate_docx(payload, limits=None)
-function generate_docx_from_toon(text, limits=None)
+function generate_docx(payload, limits=None, docx_options=None)
+function generate_docx_from_toon(text, limits=None, docx_options=None)
 function generate_ed25519_keypair()
 function generate_hmac_key(nbytes=32)
 function generate_json(payload, limits=None)

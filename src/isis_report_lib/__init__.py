@@ -9,6 +9,8 @@ if TYPE_CHECKING:
     from isis_report_lib.api import (
         agenerate_csv,
         agenerate_csv_from_toon,
+        agenerate_docx,
+        agenerate_docx_from_toon,
         agenerate_many,
         agenerate_many_with,
         agenerate_parquet,
@@ -66,6 +68,7 @@ if TYPE_CHECKING:
     from isis_report_lib.export import collect_tables
     from isis_report_lib.exporting import (
         CsvOptions,
+        DocxOptions,
         XlsxOptions,
     )
     from isis_report_lib.formatting import (
@@ -175,6 +178,8 @@ _MODULE_EXPORTS: dict[str, tuple[str, ...]] = {
     "isis_report_lib.api": (
         "agenerate_csv",
         "agenerate_csv_from_toon",
+        "agenerate_docx",
+        "agenerate_docx_from_toon",
         "agenerate_many",
         "agenerate_many_with",
         "agenerate_pdf",
@@ -232,6 +237,7 @@ _MODULE_EXPORTS: dict[str, tuple[str, ...]] = {
     "isis_report_lib.export": ("collect_tables",),
     "isis_report_lib.exporting": (
         "CsvOptions",
+        "DocxOptions",
         "XlsxOptions",
     ),
     "isis_report_lib.formatting": (
@@ -355,6 +361,7 @@ __all__ = [
     "PdfEncryption",
     "PdfMetadata",
     "XlsxOptions",
+    "DocxOptions",
     "CsvOptions",
     "TextOptions",
     "RenderOptions",
@@ -452,7 +459,9 @@ __all__ = [
     "generate_xlsx_from_toon",
     "agenerate_csv",
     "generate_csv",
+    "agenerate_docx",
     "generate_docx",
+    "agenerate_docx_from_toon",
     "generate_docx_from_toon",
     "agenerate_csv_from_toon",
     "generate_csv_from_toon",
