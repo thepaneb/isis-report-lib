@@ -1109,6 +1109,32 @@ PDF backends consume it; DOCX and XLSX exports ignore it.
 
 **Suggested priority:** survey 17 items are complete; cut the next release.
 
+### Evolution survey 18 (2026-12-21)
+
+Eighteenth survey after survey 17 completed footer parity in PDF, DOCX and the
+openpyxl XLSX path. The resolved `meta.footer` / `layout.$footer` is still not
+carried by the native XLSX fast path, and Summary/Notes sheets do not receive
+print setup/footer.
+
+**XLSX footer follow-up**
+
+- **Native XLSX footer support** - extend `isis-report-core` to accept resolved
+  print footer text and emit it for sheets, so the fast path no longer falls
+  back to openpyxl when `meta.footer` is present; keep the openpyxl fallback
+  for older cores that do not advertise footer support.
+- **XLSX Summary/Notes print setup and footer** - apply the same print footer
+  (and, where sensible, repeat-header/freeze setup) to Summary and Notes sheets
+  so printed workbooks carry the resolved footer consistently across exported
+  sheets, without changing cell content.
+
+**Deliberately not proposed**
+- No PDF branding/page counters in XLSX/DOCX/HTML, no new footer templating
+  language, and no workbook-wide header images/macros.
+- No runtime dependency additions.
+
+**Suggested priority:** Native XLSX footer support, XLSX Summary/Notes print
+setup and footer.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
