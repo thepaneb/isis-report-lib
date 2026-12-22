@@ -238,18 +238,9 @@ def _parse_payload(text: str, field: str = "payload") -> dict[str, Any]:
 
 
 def _template_options(arguments: dict[str, Any]) -> tuple[str, str | None]:
-    template_name = arguments.get("template_name", "tabular.jinja")
-    if template_name is None:
-        template_name = "tabular.jinja"
-    if not isinstance(template_name, str):
-        raise PayloadError("Invalid template_name (must be a string)", field="template_name")
-    template_name = template_name.strip() or "tabular.jinja"
-    template_dir = arguments.get("template_dir")
-    if template_dir is not None:
-        if not isinstance(template_dir, str):
-            raise PayloadError("Invalid template_dir (must be a string)", field="template_dir")
-        template_dir = template_dir.strip() or None
-    return template_name, template_dir
+    from isis_report_lib.options import normalize_template_options
+
+    return normalize_template_options(arguments)
 
 
 def _render_for_diff(payload: dict[str, Any], output_format: str) -> str:
@@ -411,17 +402,11 @@ def _call_tool(params: Any) -> dict[str, Any]:
         raw_payload = arguments.get("payload")
         payload = _parse_payload(raw_payload if isinstance(raw_payload, str) else "")
         if name == "validate_payload":
+            from isis_report_lib.options import normalize_limit_options
             from isis_report_lib.service import validate_project_summary
 
             template_name, template_dir = _template_options(arguments)
-            limits: dict[str, int] = {}
-            for key in ("max_rows", "max_bytes"):
-                value = arguments.get(key)
-                if value is None:
-                    continue
-                if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-                    raise PayloadError(f"Invalid {key} (must be a positive integer)", field=key)
-                limits[key] = value
+            limits = normalize_limit_options(arguments)
             report = validate_project_summary(
                 payload,
                 template_name=template_name,
@@ -446,36 +431,22 @@ def _call_tool(params: Any) -> dict[str, Any]:
         )
 
         if name == "render_html":
-            from pathlib import Path
-
             from jinja2 import TemplateNotFound, TemplateSyntaxError
 
             from isis_report_lib.errors import TemplateError
+            from isis_report_lib.options import normalize_render_options, template_dir_error_field
 
-            template_name, template_dir = _template_options(arguments)
-            inline_css = arguments.get("inline_css", False)
-            if not isinstance(inline_css, bool):
-                raise PayloadError("Invalid inline_css (must be a boolean)", field="inline_css")
-            interactive = arguments.get("interactive", False)
-            if not isinstance(interactive, bool):
-                raise PayloadError("Invalid interactive (must be a boolean)", field="interactive")
+            options = normalize_render_options(arguments)
+            template_name = options["template_name"]
+            template_dir = options["template_dir"]
             try:
-                return _tool_result(
-                    render_html(
-                        payload,
-                        template_dir=template_dir,
-                        template_name=template_name,
-                        inline_css=inline_css,
-                        interactive=interactive,
-                    )
-                )
+                return _tool_result(render_html(payload, **options))
             except TemplateNotFound:
                 raise PayloadError(f"Template {template_name!r} not found", field="template_name") from None
             except TemplateSyntaxError as error:
                 raise PayloadError(f"Template {template_name!r} has a syntax error: {error}", field="template_name") from None
             except TemplateError as error:
-                field = "template_dir" if template_dir is not None and not Path(template_dir).is_dir() else "template_name"
-                raise PayloadError(str(error), field=field) from None
+                raise PayloadError(str(error), field=template_dir_error_field(template_dir)) from None
         if name == "render_text":
             return _tool_result(render_text(payload))
         if name == "generate_csv":
