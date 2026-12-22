@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from dataclasses import dataclass
 from typing import Any
 
 from isis_report_lib.exporting.values import (
@@ -60,6 +61,16 @@ def needs_random_access(tables: list[Table]) -> bool:
     return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
 
 
+@dataclass(frozen=True)
+class NativeXlsxCapabilities:
+    workbook_properties: bool = False
+    cell_styles: bool = False
+    date_cells: bool = False
+    data_bars: bool = False
+    width_specs: bool = False
+    spanners: bool = False
+
+
 def _native_xlsx() -> Any:
     """Return the optional native XLSX writer, or ``None`` when it is not built."""
     try:
@@ -68,6 +79,18 @@ def _native_xlsx() -> Any:
         return importlib.import_module("isis_report_core")
     except ImportError:
         return None
+
+
+def capabilities(native: Any) -> NativeXlsxCapabilities:
+    """Report the capabilities exposed by the native XLSX core."""
+    return NativeXlsxCapabilities(
+        workbook_properties=bool(getattr(native, "supports_workbook_properties", False)),
+        cell_styles=bool(getattr(native, "supports_cell_styles", False)),
+        date_cells=bool(getattr(native, "supports_date_cells", False)),
+        data_bars=bool(getattr(native, "supports_data_bars", False)),
+        width_specs=bool(getattr(native, "supports_width_specs", False)),
+        spanners=bool(getattr(native, "supports_spanners", False)),
+    )
 
 
 def try_render_native(
@@ -99,6 +122,8 @@ def _native_workbook(
     """
     from isis_report_lib.formatting import cell_style_dict, field_text, localized_label, match_row_rule, scale_fill
 
+    caps = capabilities(native)
+
     if not tables and not summaries:
         return None
     if meta.get("style"):
@@ -111,14 +136,14 @@ def _native_workbook(
         # A theme's header color has no slot in the Rust spec yet.
         return None
     properties = _document_properties(meta)
-    if properties and not getattr(native, "supports_workbook_properties", False):
+    if properties and not caps.workbook_properties:
         # Older cores cannot write core properties; keep the metadata exact.
         return None
-    supports_styles = getattr(native, "supports_cell_styles", False)
-    supports_dates = getattr(native, "supports_date_cells", False)
-    supports_data_bars = getattr(native, "supports_data_bars", False)
-    supports_widths = getattr(native, "supports_width_specs", False)
-    supports_spanners = getattr(native, "supports_spanners", False)
+    supports_styles = caps.cell_styles
+    supports_dates = caps.date_cells
+    supports_data_bars = caps.data_bars
+    supports_widths = caps.width_specs
+    supports_spanners = caps.spanners
     currency_symbol = _currency_symbol(meta)
     used: set[str] = set()
     sheets: list[dict[str, Any]] = []
