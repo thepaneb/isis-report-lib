@@ -82,7 +82,7 @@ report.export_xlsx({"excel_table": True})
 ```
 
 ```yaml
-- uses: thepaneb/isis-report-lib/.github/actions/render@v1.8.0
+- uses: thepaneb/isis-report-lib/.github/actions/render@v1.9.0
   with:
     input: payload.json
     output: report.pdf
@@ -90,7 +90,7 @@ report.export_xlsx({"excel_table": True})
 ```
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.8.0 generate payload.json -o report.pdf
+docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.9.0 generate payload.json -o report.pdf
 ```
 
 ## For agents

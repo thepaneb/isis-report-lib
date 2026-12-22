@@ -105,6 +105,6 @@
 - **completions**: isis-report completions bash -o isis-report.bash - Print shell completion code for bash, zsh, fish, PowerShell or elvish, generated from the argparse tree.
 - **man**: isis-report man -o isis-report.1 - Print the manual page in roff (default) or plain text, generated from the argparse tree.
 - **mcp**: isis-report mcp - Run the stdio Model Context Protocol server (tools, resources and prompts; render_html (trusted local template_dir/template_name/inline_css/interactive for custom templates), render_text, generate_csv, generate_markdown, generate_json, generate_jsonl, render_chart, validate_payload, payload_schema, lint_template, inspect_pdf_structure, diff (alias diff_payloads), export_xlsx, export_docx (needs [docx]), write_parquet; recipes: how-to/cookbook.md#ci-validation-gate and how-to/cookbook.md#factur-x-hybrid-invoice).
-- **action**: uses: thepaneb/isis-report-lib/.github/actions/render@v1.8.0 - Composite GitHub Action that installs the library and renders a report in a workflow.
+- **action**: uses: thepaneb/isis-report-lib/.github/actions/render@v1.9.0 - Composite GitHub Action that installs the library and renders a report in a workflow.
 - **api**: from isis_report_lib import Report; Report(payload).export_xlsx() - Python API: prepared report with cached shaping and export methods.
-- **docker**: docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.8.0 generate payload.json -o report.pdf - Container image with Chromium and the CLI.
+- **docker**: docker run --rm -v "$PWD:/work" ghcr.io/thepaneb/isis-report-lib:1.9.0 generate payload.json -o report.pdf - Container image with Chromium and the CLI.
