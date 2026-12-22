@@ -52,6 +52,7 @@ nav = [
   ] },
   { "Explicação" = [
     { "Visão geral" = "explanation/index.md" },
+    { "Modelo arquitetural" = "architecture.md" },
     { "Comparação" = "comparison.md" },
     { "Core nativo do XLSX" = "explanation/native-xlsx-core.md" },
     { "Modelo de segurança (ASVS)" = "ASVS.md" },
