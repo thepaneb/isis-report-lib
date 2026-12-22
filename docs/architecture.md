@@ -64,7 +64,7 @@ must consume this tuple, not rebuild report semantics.
   post-processing (metadata/PDF-A-UA/encryption/attachments) when requested.
 - **XLSX/CSV/Markdown/JSON/JSONL/Parquet/DOCX/text**: `prepare_report` ->
   `collect_tables` / section-aware writer -> format-specific serializer.
-- **MCP/CLI**: parse request args -> call API/service helpers -> return text,
+- **MCP/CLI**: parse request arguments -> call API/service helpers -> return text,
   JSON or base64 bytes. They must not duplicate business rules.
 
 ## Architectural boundaries
