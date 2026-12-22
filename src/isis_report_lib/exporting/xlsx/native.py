@@ -65,6 +65,19 @@ def _native_xlsx() -> Any:
         return None
 
 
+def try_render_native(
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any],
+    options: dict[str, Any],
+) -> bytes | None:
+    """Render with the native core when available and supported, else ``None``."""
+    native = _native_xlsx()
+    if native is None or _native_unsupported(tables, options):
+        return None
+    return _native_workbook(native, tables, summaries, meta)
+
+
 def _native_workbook(
     native: Any,
     tables: list[Table],
