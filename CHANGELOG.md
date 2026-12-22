@@ -8,8 +8,15 @@ draft GitHub Release, uploads to PyPI via trusted publishing and publishes the
 release last.
 
 ## [Unreleased]
+
+## [1.9.0] - 2026-12-22
 ### Added
 - DOCX/XLSX footer parity: resolved `meta.footer` / `layout.$footer` lines (static text and formatted first-record fields) are written to Word section footers as plain-text lines and to Excel print footers (centered, lines joined with ` | `), without PDF branding/page numbers and without changing body/content; XLSX uses the openpyxl writer when a footer is present. Tests cover formatted footer content and the default empty DOCX footer.
+- Architecture model documentation: `docs/architecture.md` and `docs-pt-br/architecture.md` describe the current component model, runtime flows, boundaries and an incremental refinement plan (EN/PT-BR nav entries).
+
+### Changed
+- Architecture refactor (no behavior change): validation/limit/summary helpers extracted to `src/isis_report_lib/validation.py` with `service.py` re-exports preserved; MCP option normalization centralized in `src/isis_report_lib/options.py`; XLSX export modularized with `native.try_render_native()` / capability adapter, `cells.py`, `print_setup.py`, and `workbook.py` plus a `writers.py` compatibility facade.
+- Migration guides (EN/PT-BR) updated with `meta.footer` / `layout.$footer` mapping.
 
 ## [1.8.0] - 2026-12-21
 ### Added

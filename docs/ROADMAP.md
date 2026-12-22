@@ -63,6 +63,11 @@ Office properties, `time`/`datetime` masks with `timezone`, `init --from` for
 JSON/JSONL/Markdown/XML and per-page PDF footer content (`meta.footer` /
 `layout.$footer`).
 
+**Update (2026-12-22):** 1.9.0 is being released with survey 17 footer parity
+(DOCX section footers and XLSX print footers), architecture refactor slices
+(validation/options/XLSX modules and native capability adapter), architecture
+model docs and migration-guide footer mapping.
+
 ### Evolution survey (2026-12-15)
 
 Cross-check of the Rust port (1.1.0), the report-tool ecosystem (WeasyPrint,
