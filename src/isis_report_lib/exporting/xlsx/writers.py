@@ -13,6 +13,8 @@ from isis_report_lib.exporting.values import (
     _number_format,
 )
 from isis_report_lib.exporting.xlsx import native as _native
+from isis_report_lib.exporting.xlsx.cells import iter_rows as _iter_rows
+from isis_report_lib.exporting.xlsx.cells import write_cell as _write_cell
 from isis_report_lib.exporting.xlsx.options import _make_reproducible, _normalize_xlsx_options
 from isis_report_lib.exporting.xlsx.print_setup import apply_print_footer as _apply_print_footer
 from isis_report_lib.exporting.xlsx.print_setup import apply_workbook_properties as _apply_workbook_properties
@@ -77,51 +79,6 @@ def write_workbook(
 def _needs_random_access(tables: list[Table]) -> bool:
     """True when a table needs openpyxl's random-access worksheet (charts, spanners)."""
     return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
-
-
-def _write_cell(
-    ws: Any,
-    value: Any,
-    *,
-    font: Any = None,
-    fill: Any = None,
-    border: Any = None,
-    number_format: str | None = None,
-    alignment: Any = None,
-) -> Any:
-    """Build a styled WriteOnlyCell."""
-    from openpyxl.cell import WriteOnlyCell
-
-    cell = WriteOnlyCell(ws, value=value)
-    if font is not None:
-        cell.font = font
-    if fill is not None:
-        cell.fill = fill
-    if border is not None:
-        cell.border = border
-    if number_format:
-        cell.number_format = number_format
-    if alignment is not None:
-        cell.alignment = alignment
-    return cell
-
-
-def _iter_rows(table: Table):
-    """Yield [(raw, column, value)] per row using the same mapping as the XLSX path."""
-    from isis_report_lib.formatting import field_text
-
-    for record in table.rows:
-        row = []
-        for column in table.columns:
-            raw = record.get(column.key)
-            if isinstance(column.field, dict) and column.field.get("image"):
-                # Data-URI images are embedded in HTML only; the sheet keeps a label.
-                row.append((raw, column, column.label or "[image]"))
-                continue
-            mapped = field_text(raw, column.field)
-            value = mapped if mapped is not None else (None if raw is None else _native_value(raw, column.mask))
-            row.append((raw, column, _guard_formula(value, raw)))
-        yield row
 
 
 def _write_only(
