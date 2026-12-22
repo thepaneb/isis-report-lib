@@ -1135,6 +1135,52 @@ print setup/footer.
 **Suggested priority:** Native XLSX footer support, XLSX Summary/Notes print
 setup and footer.
 
+### Evolution survey 19 (2026-12-22)
+
+Nineteenth survey after survey 18 and the architecture refactor slices. The
+codebase shipped the 1.8.0 footer work, the architecture model doc and internal
+refactors (validation/options/XLSX/native capability adapter), but 1.9.0 is not
+cut, dependency PRs/alerts remain open and adoption packaging is still manual.
+
+**Release and supply-chain hygiene**
+
+- **Cut 1.9.0** - prepare release notes/changelog/version flow for the
+  post-1.8.0 work already on `main` (DOCX/XLSX footer parity, architecture
+  refactors, migration-guide updates), then tag and publish through the
+  existing workflow; follow up with the post-release Docker/docs pin PR.
+- **Dependabot/security alert triage** - rebase or supersede stale dependency
+  PRs, resolve the open dependency vulnerability alerts, and keep CI green
+  (no bypass of required checks; fork PRs follow the same-repo integration
+  rule).
+
+**Architecture completion**
+
+- **Finish step 6 (thin adapters)** - remove remaining duplicated option/limit
+  normalization in CLI/service-facing paths by reusing shared helpers where it
+  is safe, preserving field-aware errors and public API behavior.
+- **Native XLSX footer capability end-to-end** - extend `isis-report-core` to
+  advertise/emit print footer support, keep openpyxl fallback for older cores,
+  and apply footer/print setup consistently to Summary/Notes sheets.
+
+**Adoption and product**
+
+- **1.9.0 distribution package** - local LinkedIn PT-BR/EN release curation,
+  release notes highlights and a short demo/cookbook path (receipt footer,
+  batch CSV->PDF, CI validation) aligned with the published version.
+- **Agent/compliance use-case packaging** - cookbook and migration examples for
+  MCP validation/render flows, Factur-X/compliance validation and "first
+  success in 5 minutes" (`init`, Action, Docker, sample payloads).
+
+**Deliberately not proposed**
+- No new runtime dependencies for the release/hygiene work; optional extras
+  remain optional.
+- No server/daemon mode, no public PDF MCP rendering, no secrets in argv/logs,
+  and no bypass of branch protection or required checks.
+
+**Suggested priority:** Cut 1.9.0, Dependabot/security alert triage, finish step
+6 (thin adapters), native XLSX footer capability end-to-end, 1.9.0 distribution
+package.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
