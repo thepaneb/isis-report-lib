@@ -57,14 +57,12 @@ def write_workbook(
     xlsx_options = _normalize_xlsx_options(options)
     target = io.BytesIO() if xlsx_options.get("reproducible") else stream
 
-    native = _native._native_xlsx()
-    if native is not None and not _native._native_unsupported(tables, xlsx_options):
-        native_bytes = _native._native_workbook(native, tables, summaries, meta or {})
-        if native_bytes is not None:
-            target.write(native_bytes)
-            if target is not stream:
-                stream.write(_make_reproducible(target.getvalue()))
-            return
+    native_bytes = _native.try_render_native(tables, summaries, meta or {}, xlsx_options)
+    if native_bytes is not None:
+        target.write(native_bytes)
+        if target is not stream:
+            stream.write(_make_reproducible(target.getvalue()))
+        return
 
     meta = meta or {}
     if _needs_random_access(tables) or xlsx_options.get("merge_title"):
