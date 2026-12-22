@@ -68,7 +68,7 @@ def write_workbook(
         return
 
     meta = meta or {}
-    if _needs_random_access(tables) or xlsx_options.get("merge_title"):
+    if _native.needs_random_access(tables) or xlsx_options.get("merge_title"):
         _write_random_access(tables, summaries, meta, target, xlsx_options)
     else:
         _write_only(tables, summaries, meta, target, xlsx_options)
@@ -76,9 +76,7 @@ def write_workbook(
         stream.write(_make_reproducible(target.getvalue()))
 
 
-def _needs_random_access(tables: list[Table]) -> bool:
-    """True when a table needs openpyxl's random-access worksheet (charts, spanners)."""
-    return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
+_needs_random_access = _native.needs_random_access
 
 
 def _write_only(
