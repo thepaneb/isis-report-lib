@@ -8,13 +8,14 @@ from typing import Any
 from isis_report_lib.exporting.values import (
     _column_label,
     _currency_symbol,
-    _document_properties,
     _guard_formula,
     _native_value,
     _number_format,
 )
 from isis_report_lib.exporting.xlsx import native as _native
 from isis_report_lib.exporting.xlsx.options import _make_reproducible, _normalize_xlsx_options
+from isis_report_lib.exporting.xlsx.print_setup import apply_print_footer as _apply_print_footer
+from isis_report_lib.exporting.xlsx.print_setup import apply_workbook_properties as _apply_workbook_properties
 from isis_report_lib.exporting.xlsx.sparklines import inject_sparklines
 from isis_report_lib.exporting.xlsx.styles import (
     _add_excel_table,
@@ -76,48 +77,6 @@ def write_workbook(
 def _needs_random_access(tables: list[Table]) -> bool:
     """True when a table needs openpyxl's random-access worksheet (charts, spanners)."""
     return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
-
-
-def _footer_text(meta: dict[str, Any]) -> str | None:
-    footer = meta.get("footer")
-    if not isinstance(footer, dict):
-        return None
-    lines = footer.get("lines")
-    if not isinstance(lines, list):
-        text = footer.get("text")
-        lines = text.splitlines() if isinstance(text, str) and text else []
-    lines = [str(line).strip() for line in lines if str(line).strip()]
-    if not lines:
-        return None
-    return " | ".join(lines)
-
-
-def _apply_print_footer(ws: Any, meta: dict[str, Any]) -> None:
-    text = _footer_text(meta)
-    if not text:
-        return
-    # Excel header/footer sections use &L/&C/&R markers; escape literal ampersands.
-    safe = text.replace("&", "&&")
-    ws.oddFooter.center.text = safe
-    ws.evenFooter.center.text = safe
-
-
-def _apply_workbook_properties(wb: Any, meta: dict[str, Any]) -> None:
-    """Populate workbook core properties from ``meta`` (empty values omitted)."""
-    properties = _document_properties(meta)
-    if not properties:
-        return
-    workbook_properties = wb.properties
-    if "title" in properties:
-        workbook_properties.title = properties["title"]
-    if "subject" in properties:
-        workbook_properties.subject = properties["subject"]
-    if "author" in properties:
-        workbook_properties.creator = properties["author"]
-    if "description" in properties:
-        workbook_properties.description = properties["description"]
-    if "language" in properties:
-        workbook_properties.language = properties["language"]
 
 
 def _write_cell(
