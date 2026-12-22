@@ -16,6 +16,7 @@ JSONL, Parquet ou texto). A tabela abaixo mapeia os conceitos usuais do JRXML.
 | Banda de header do grupo | Campos do nível (`layout.<grupo>.<campo>`) |
 | Banda de detalhe | Lista de detalhe (`layout.<grupo>.<filho>`) |
 | Banda de summary | O footer de `aggregate` (ou `meta.summary_side`) |
+| Banda de page footer | `meta.footer` / `layout.$footer` (texto est�tico + campo opcional do primeiro registro formatado; p�ginas PDF, rodap�s de se��o DOCX, rodap� de impress�o XLSX) |
 | `<textField pattern="#,##0.00">` | `format_mask` com padrão literal (`#,##0.00`, `MM/yy`) mais `rounding` |
 | Totais `BigDecimal` | Campo `decimal: true` (sum/avg e `running_balance`) |
 | `printWhenExpression` | `$print_when`, `visible_when` ou `hide_if_missing` |
