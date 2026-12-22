@@ -55,6 +55,11 @@ def _native_unsupported(tables: list[Table], options: dict[str, Any]) -> bool:
     return any(column.field.get("validation") for table in tables for column in table.columns)
 
 
+def needs_random_access(tables: list[Table]) -> bool:
+    """True when a table needs openpyxl's random-access worksheet (charts, spanners)."""
+    return any(table.chart or any(column.field.get("spanner") for column in table.columns) for table in tables)
+
+
 def _native_xlsx() -> Any:
     """Return the optional native XLSX writer, or ``None`` when it is not built."""
     try:
