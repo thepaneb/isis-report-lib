@@ -16,6 +16,7 @@ The table below maps the usual JRXML concepts onto their equivalents.
 | group header band | fields of that level (`layout.<group>.<field>`) |
 | detail band | a detail list (`layout.<group>.<child>`) |
 | summary band | the `aggregate` footer (or `meta.summary_side`) |
+| page footer band | `meta.footer` / `layout.$footer` (static text + optional formatted first-record field; PDF pages, DOCX section footers, XLSX print footers) |
 | `<textField pattern="#,##0.00">` | `format_mask` literal pattern (`#,##0.00`, `MM/yy`) plus `rounding` |
 | `BigDecimal` totals | field `decimal: true` (sum/avg and `running_balance`) |
 | `printWhenExpression` | `$print_when`, field `visible_when` or `hide_if_missing` |
