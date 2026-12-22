@@ -1499,6 +1499,8 @@ Default tabular implementation of the pipeline.
 async def execute(self, payload: dict[str, typing.Any]) -> bytes
 ```
 
+## Validation
+
 ### `DEFAULT_LIMITS`
 
 **Value:** `{'max_rows': 1000000, 'max_bytes': 67108864}`
@@ -1516,7 +1518,7 @@ dict(**kwargs) -> new dictionary initialized with the name=value pairs
 ### `normalize_limits`
 
 ```python
-def normalize_limits(limits: dict[str, Any] | None) -> dict[str, int]
+def normalize_limits(limits: 'dict[str, Any] | None') -> 'dict[str, int]'
 ```
 
 Validate a limits mapping (operator cap or payload `meta.limits`).
@@ -1527,7 +1529,7 @@ Unknown keys and non-positive integers raise `ValueError`; `None` or
 ### `check_quotas`
 
 ```python
-def check_quotas(payload: dict[str, typing.Any], limits: dict[str, int] | None = None) -> None
+def check_quotas(payload: 'dict[str, Any]', limits: 'dict[str, int] | None' = None) -> 'None'
 ```
 
 Raise `QuotaExceededError` when `payload` exceeds the limits.
@@ -1539,7 +1541,7 @@ it, partial mappings are merged over the defaults). The payload's
 ### `validate_payload`
 
 ```python
-def validate_payload(payload: Any) -> dict[str, typing.Any]
+def validate_payload(payload: 'Any') -> 'dict[str, Any]'
 ```
 
 Validate a payload fully and return it normalized.
@@ -1552,7 +1554,7 @@ field rules, no rendering or browser) and raises `PayloadError` (a
 ### `validate_payload_summary`
 
 ```python
-def validate_payload_summary(payload: Any, limits: dict[str, int] | None = None) -> dict[str, typing.Any]
+def validate_payload_summary(payload: 'Any', limits: 'dict[str, int] | None' = None) -> 'dict[str, Any]'
 ```
 
 Validate a payload and return a JSON-safe summary of its prepared shape.
@@ -1567,7 +1569,7 @@ defaults, `{}` = off); payload `meta.limits` may only tighten it.
 ### `validate_project_summary`
 
 ```python
-def validate_project_summary(payload: Any, template_name: str = 'tabular.jinja', template_dir: str | pathlib.Path | None = None, limits: dict[str, int] | None = None) -> dict[str, typing.Any]
+def validate_project_summary(payload: 'Any', template_name: 'str' = 'tabular.jinja', template_dir: 'str | Path | None' = None, limits: 'dict[str, int] | None' = None) -> 'dict[str, Any]'
 ```
 
 Validate a payload and its template and return one consolidated report.

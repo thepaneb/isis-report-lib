@@ -41,6 +41,7 @@ GROUPS: tuple[tuple[str, str], ...] = (
     ("Media", "isis_report_lib.media"),
     ("Errors", "isis_report_lib.errors"),
     ("Service", "isis_report_lib.service"),
+    ("Validation", "isis_report_lib.validation"),
     ("Report facade", "isis_report_lib.report"),
     ("`.toon` parser", "isis_report_lib.toon"),
     ("Themes", "isis_report_lib.themes"),
@@ -53,7 +54,7 @@ _ROLE_RE = re.compile(r":(?:func|class|meth|attr|mod|data|exc|obj):`([^`]+)`")
 # Immutable values have no `__module__`; keep their source module explicit so
 # they land in the right section.
 _CONSTANT_MODULES = {
-    "DEFAULT_LIMITS": "isis_report_lib.service",
+    "DEFAULT_LIMITS": "isis_report_lib.validation",
     "HMAC_MIN_KEY_BYTES": "isis_report_lib.signing",
     "THEMES": "isis_report_lib.themes",
 }
