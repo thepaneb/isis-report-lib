@@ -773,12 +773,12 @@ def test_operator_limits_can_be_disabled(monkeypatch):
 
 
 def test_quota_size_recursion_fails_closed(monkeypatch):
-    from isis_report_lib import service
+    from isis_report_lib import service, validation
 
     def boom(*args, **kwargs):
         raise RecursionError("boom")
 
-    monkeypatch.setattr(service.json, "dumps", boom)
+    monkeypatch.setattr(validation.json, "dumps", boom)
     with pytest.raises(ValueError, match="nested too deeply"):
         service._check_payload_quotas({}, {"max_bytes": 10})
 
