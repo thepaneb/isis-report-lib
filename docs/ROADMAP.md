@@ -1195,10 +1195,14 @@ budget files; every item must be measured before/after and keep output parity.
 
 **Shaping and validation**
 
-- **Single-pass layout shaping** - reduce repeated traversals in
-  `layout/build.py` by accumulating totals, visibility flags and color domains
-  per level in one pass where possible; keep separate paths only for
-  `median`/`distinct` and existing semantics.
+- **Single-pass layout shaping** - **done (2026-12-23)**: `build_report` caches
+  parsed layout nodes and child-row lists per build, evaluates all `visible_when`
+  conditions per level in one row pass, computes aggregates over each sibling row
+  set in one pass (with dedicated handling for decimal/`distinct`/`count`), and
+  resolves color/data-bar/relative domains from one numeric scan per target;
+  local 100k-row profiles improved flat shaping from ~0.35s to ~0.15s median and
+  nested (2000 x 50) from ~0.16s to ~0.09s, with identical output and
+  `bench --check`/`--memory-check` green.
 - **Lower allocation/copy pressure** - avoid unnecessary list/dict copies in
   filter/sort/running-balance/meta defaults (copy-on-write only when a step
   mutates), while preserving the "no caller mutation" rule.
