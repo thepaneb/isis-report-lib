@@ -13,6 +13,7 @@ from isis_report_lib.exporting import (
     render_markdown,
     write_csv,
     write_docx,
+    write_jsonl,
     write_parquet,
     write_workbook,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "render_markdown",
     "write_csv",
     "write_docx",
+    "write_jsonl",
     "write_parquet",
     "write_workbook",
 ]
