@@ -1186,6 +1186,51 @@ cut, dependency PRs/alerts remain open and adoption packaging is still manual.
 **Suggested priority:** Dependabot/security alert triage, native XLSX footer
 capability end-to-end, 1.9.0 distribution package.
 
+### Performance optimization plan (2026-12-22)
+
+Profiling-driven performance work for large payloads and high-volume exports.
+The baseline is `bench/bench.py` (`--check`, `--memory-check`) and the existing
+budget files; every item must be measured before/after and keep output parity.
+
+**Shaping and validation**
+
+- **Single-pass layout shaping** - reduce repeated traversals in
+  `layout/build.py` by accumulating totals, visibility flags and color domains
+  per level in one pass where possible; keep separate paths only for
+  `median`/`distinct` and existing semantics.
+- **Lower allocation/copy pressure** - avoid unnecessary list/dict copies in
+  filter/sort/running-balance/meta defaults (copy-on-write only when a step
+  mutates), while preserving the "no caller mutation" rule.
+- **Quota size estimation** - replace whole-payload `json.dumps` size checks
+  with an iterative size estimator that can early-exit at the limit; keep
+  fail-closed behavior and memory bounded.
+
+**Formatting and export**
+
+- **Column-oriented formatting fast paths** - pre-resolve mask/locale/currency/
+  timezone/rounding/substitutions per column and fast-path common Python types
+  (`None`, `bool`, `int`, `float`, `str`) to cut per-cell overhead.
+- **XLSX native-capability expansion** - extend the native core/capability
+  adapter so footer/print-setup and other supported features avoid openpyxl
+  fallback; in openpyxl paths reuse styles and minimize per-cell object work.
+- **Streaming-friendly exports** - prefer incremental CSV/JSONL/text writing for
+  large datasets and avoid building intermediate strings where a stream API
+  exists.
+
+**Measurement**
+
+- **Profiling workflow** - capture cProfile/py-spy hotspots for 100k-row cases,
+  record median time and peak heap/RSS deltas, and only land optimizations that
+  keep `bench --check`/`--memory-check` green.
+
+**Deliberately not proposed**
+- No behavior changes to formatting, totals, ordering or escaping.
+- No new runtime dependency for performance; optional profiling tools stay
+  developer-only.
+
+**Suggested priority:** Quota size estimation, single-pass layout shaping,
+column-oriented formatting fast paths, XLSX native-capability expansion.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
