@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from typing import Any
 
@@ -29,16 +30,29 @@ def render_json(tables: list[Table], summaries: list[tuple[str, Any, str]], meta
     return json.dumps(document, ensure_ascii=False, default=str, indent=2) + "\n"
 
 
-def render_jsonl(tables: list[Table], summaries: list[tuple[str, Any, str]], meta: dict[str, Any] | None = None) -> str:
-    """Render tables + summary as JSON Lines (one object per line, for streaming)."""
+def write_jsonl(
+    tables: list[Table],
+    summaries: list[tuple[str, Any, str]],
+    meta: dict[str, Any] | None = None,
+    stream: Any = None,
+) -> None:
+    """Write tables + summary as JSON Lines to ``stream`` (one object per line)."""
+    if stream is None:
+        raise ValueError("write_jsonl requires a text stream")
     meta = meta or {}
-    lines = []
     header = {key: meta[key] for key in _META_KEYS if meta.get(key) is not None}
     if header:
-        lines.append(json.dumps({"meta": header}, ensure_ascii=False, default=str))
+        stream.write(json.dumps({"meta": header}, ensure_ascii=False, default=str) + "\n")
     for table in tables:
         for row in table.rows:
-            lines.append(json.dumps({"table": table.key, "row": row}, ensure_ascii=False, default=str))
+            stream.write(json.dumps({"table": table.key, "row": row}, ensure_ascii=False, default=str) + "\n")
     for label, value, mask in summaries:
-        lines.append(json.dumps({"summary": {"label": label, "value": value, "mask": mask}}, ensure_ascii=False, default=str))
-    return "\n".join(lines) + "\n" if lines else ""
+        summary = {"label": label, "value": value, "mask": mask}
+        stream.write(json.dumps({"summary": summary}, ensure_ascii=False, default=str) + "\n")
+
+
+def render_jsonl(tables: list[Table], summaries: list[tuple[str, Any, str]], meta: dict[str, Any] | None = None) -> str:
+    """Render tables + summary as JSON Lines (one object per line, for streaming)."""
+    out = io.StringIO()
+    write_jsonl(tables, summaries, meta, out)
+    return out.getvalue()

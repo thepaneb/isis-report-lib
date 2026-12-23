@@ -1003,6 +1003,16 @@ def test_write_csv_streams_the_same_text():
     assert stream.getvalue() == render_csv(tables, summaries, meta)
 
 
+def test_write_jsonl_streams_the_same_text():
+    from isis_report_lib.exporting import render_jsonl, write_jsonl
+
+    dataset, layout, meta = prepare_report(PAYLOAD)
+    tables, summaries = collect_tables(dataset, layout, meta)
+    stream = io.StringIO()
+    write_jsonl(tables, summaries, meta, stream)
+    assert stream.getvalue() == render_jsonl(tables, summaries, meta)
+
+
 def test_write_workbook_streams_the_same_workbook():
     from isis_report_lib.exporting import build_workbook, write_workbook
 
