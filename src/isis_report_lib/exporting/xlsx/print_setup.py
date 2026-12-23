@@ -23,14 +23,17 @@ def footer_text(meta: dict[str, Any]) -> str | None:
 
 
 def apply_print_footer(ws: Any, meta: dict[str, Any]) -> None:
-    """Apply the resolved footer to a worksheet print footer."""
+    """Apply the resolved footer to a worksheet print footer.
+
+    Only the odd footer is written: the even footer is ignored by Excel unless
+    "different odd & even pages" is enabled, which the writer never sets. The
+    native XLSX core has the same single-footer model.
+    """
     text = footer_text(meta)
     if not text:
         return
     # Excel header/footer sections use &L/&C/&R markers; escape literal ampersands.
-    safe = text.replace("&", "&&")
-    ws.oddFooter.center.text = safe
-    ws.evenFooter.center.text = safe
+    ws.oddFooter.center.text = text.replace("&", "&&")
 
 
 def apply_workbook_properties(wb: Any, meta: dict[str, Any]) -> None:
