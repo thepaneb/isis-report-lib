@@ -1164,9 +1164,10 @@ cut, dependency PRs/alerts remain open and adoption packaging is still manual.
   MCP and service-facing validation paths; CLI keeps argparse typing but uses the
   same limit normalization contract, preserving field-aware errors and public
   API behavior.
-- **Native XLSX footer capability end-to-end** - extend `isis-report-core` to
-  advertise/emit print footer support, keep openpyxl fallback for older cores,
-  and apply footer/print setup consistently to Summary/Notes sheets.
+- **Native XLSX footer capability end-to-end** - **done (2026-12-23)**:
+  `isis-report-core` advertises `supports_print_footer` and emits the resolved
+  footer on every sheet (tables, Summary and Notes); older cores fall back to
+  openpyxl when a footer is present.
 
 **Adoption and product**
 

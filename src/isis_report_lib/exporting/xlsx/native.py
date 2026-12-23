@@ -14,6 +14,7 @@ from isis_report_lib.exporting.values import (
     _native_value,
     _number_format,
 )
+from isis_report_lib.exporting.xlsx.print_setup import footer_text
 from isis_report_lib.exporting.xlsx.styles import _sheet_name
 from isis_report_lib.models import Column, Table
 
@@ -69,6 +70,7 @@ class NativeXlsxCapabilities:
     data_bars: bool = False
     width_specs: bool = False
     spanners: bool = False
+    print_footer: bool = False
 
 
 def _native_xlsx() -> Any:
@@ -90,6 +92,7 @@ def capabilities(native: Any) -> NativeXlsxCapabilities:
         data_bars=bool(getattr(native, "supports_data_bars", False)),
         width_specs=bool(getattr(native, "supports_width_specs", False)),
         spanners=bool(getattr(native, "supports_spanners", False)),
+        print_footer=bool(getattr(native, "supports_print_footer", False)),
     )
 
 
@@ -129,8 +132,9 @@ def _native_workbook(
     if meta.get("style"):
         # Location-based styling lives in the openpyxl writer.
         return None
-    if meta.get("footer"):
-        # Footer print text is handled by the openpyxl writer.
+    footer = footer_text(meta)
+    if footer and not caps.print_footer:
+        # Older cores cannot write print footers; keep the openpyxl output.
         return None
     if (meta.get("theme_tokens") or {}).get("brand_color"):
         # A theme's header color has no slot in the Rust spec yet.
@@ -139,6 +143,7 @@ def _native_workbook(
     if properties and not caps.workbook_properties:
         # Older cores cannot write core properties; keep the metadata exact.
         return None
+
     supports_styles = caps.cell_styles
     supports_dates = caps.date_cells
     supports_data_bars = caps.data_bars
@@ -273,6 +278,10 @@ def _native_workbook(
                 "width_maxes": [40, 12, 80],
             }
         )
+    if footer:
+        # The resolved footer applies to every sheet (tables, Summary and Notes).
+        for sheet in sheets:
+            sheet["footer"] = footer
     try:
         if properties:
             return native.write_workbook(sheets, properties)

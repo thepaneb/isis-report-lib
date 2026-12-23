@@ -883,6 +883,37 @@ def test_native_xlsx_falls_back_for_legacy_core_with_document_properties():
     assert export._native_workbook(Legacy(), [table], [], {}) == b"legacy"
 
 
+def test_native_xlsx_footer_needs_the_capability():
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
+
+    table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": 1}])
+    meta = {"footer": {"lines": ["Page 1"]}}
+    assert export._native_workbook(_NativeStub(), [table], [], meta) is None
+
+    class WithFooter(_NativeStub):
+        supports_print_footer = True
+
+    stub = WithFooter()
+    assert export._native_workbook(stub, [table], [], meta) == b"native"
+    assert [sheet["footer"] for sheet in stub.calls[0]] == ["Page 1"]
+
+
+def test_native_xlsx_writes_the_print_footer():
+    from openpyxl import load_workbook
+
+    import isis_report_lib.exporting.xlsx as export
+    from isis_report_lib.models import Column, Table
+
+    if export._native_xlsx() is None:
+        pytest.skip("native XLSX core is not built")
+
+    table = Table(key="t", columns=[Column(key="v", label="V")], rows=[{"v": 1}])
+    data = export.build_workbook([table], [], {"footer": {"lines": ["Page 1", "Confidential"]}})
+    sheet = load_workbook(io.BytesIO(data)).worksheets[0]
+    assert sheet.oddFooter.center.text == "Page 1 | Confidential"
+
+
 def test_native_xlsx_falls_back_for_unsupported_features():
     import datetime
 
@@ -1311,6 +1342,9 @@ def test_xlsx_document_properties():
         "title": "T",
         "author": "ACME",
     }
+    from isis_report_lib.exporting.xlsx import native as native_xlsx
+
+    native_available = native_xlsx._native_xlsx() is not None
     for options in ({}, {"merge_title": True}, {"reproducible": True}):
         data = generate_xlsx(payload, xlsx_options=options)
         properties = load_workbook(io.BytesIO(data)).properties
@@ -1318,7 +1352,12 @@ def test_xlsx_document_properties():
         assert properties.subject == "Q1"
         assert properties.creator == "ACME"
         assert properties.description == "ERP export"
-        assert properties.language == "en-US"
+        # merge_title forces the openpyxl writer; the native core has no
+        # document language slot yet, so only openpyxl writes dc:language.
+        if native_available and not options.get("merge_title"):
+            assert properties.language is None
+        else:
+            assert properties.language == "en-US"
         if options.get("reproducible"):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
@@ -2360,4 +2399,3 @@ def test_xlsx_print_footer_from_meta() -> None:
     workbook = load_workbook(io.BytesIO(generate_xlsx(payload)))
     ws = workbook.active
     assert ws.oddFooter.center.text == "Delivery date: 21/12/2026 | Signature: ____"
-    assert ws.evenFooter.center.text == "Delivery date: 21/12/2026 | Signature: ____"

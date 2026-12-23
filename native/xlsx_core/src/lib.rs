@@ -121,6 +121,7 @@ struct SheetSpec {
     width_maxes: Vec<u32>,
     width_specs: Vec<Option<String>>,
     spanners: Vec<(usize, usize, String)>,
+    footer: Option<String>,
 }
 
 fn opt_string(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Option<String>> {
@@ -325,6 +326,7 @@ fn parse_sheets(sheets: &Bound<'_, PyList>) -> PyResult<Vec<SheetSpec>> {
                 }
                 _ => Vec::new(),
             },
+            footer: opt_string(dict, "footer")?,
         });
     }
     Ok(specs)
@@ -378,6 +380,10 @@ fn write_sheets(specs: &[SheetSpec], properties: Option<&DocProperties>) -> Resu
     for spec in specs {
         let worksheet = workbook.add_worksheet();
         worksheet.set_name(&spec.name)?;
+        if let Some(footer) = &spec.footer {
+            // Excel footer sections use &L/&C/&R markers; escape literal ampersands.
+            worksheet.set_footer(format!("&C{}", footer.replace('&', "&&")));
+        }
         let columns = spec
             .header
             .len()
@@ -571,5 +577,6 @@ fn isis_report_core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("supports_width_specs", true)?;
     module.add("supports_spanners", true)?;
     module.add("supports_workbook_properties", true)?;
+    module.add("supports_print_footer", true)?;
     Ok(())
 }
