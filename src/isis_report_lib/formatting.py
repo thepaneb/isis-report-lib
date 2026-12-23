@@ -549,7 +549,6 @@ def _format_plain(
             name = field.get("name") if isinstance(field, dict) and isinstance(field.get("name"), str) else None
             raise FormattingError(str(error), field=f"layout.{name}.spark_kind" if name else "spark_kind") from None
     norm = normalize_locale(locale)
-    loc = _locale(norm)
     rounding = field.get("rounding") if isinstance(field, dict) else None
     if rounding is not None and rounding not in _ROUNDINGS:
         name = field.get("name") if isinstance(field, dict) and isinstance(field.get("name"), str) else None
@@ -557,8 +556,12 @@ def _format_plain(
             f"Unknown rounding mode: {rounding!r} (expected one of {sorted(_ROUNDINGS)})",
             field=f"layout.{name}.rounding" if name else "rounding",
         )
-    timezone = _field_timezone(field)
+    if format_mask == "str":
+        # Nothing locale-dependent: skip the locale/timezone resolution below.
+        return str(value)
     if format_mask not in _NAMED_MASKS:
+        loc = _locale(norm)
+        timezone = _field_timezone(field)
         _load_mask_plugins()
         custom = _CUSTOM_MASKS.get(format_mask)
         if custom is not None:
@@ -579,7 +582,7 @@ def _format_plain(
             if fast is not None:
                 return fast
             with _rounding_context(rounding):
-                return format_decimal(integer, format=_number_pattern(_INT_PATTERN), locale=loc)
+                return format_decimal(integer, format=_number_pattern(_INT_PATTERN), locale=_locale(norm))
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "float":
@@ -589,7 +592,7 @@ def _format_plain(
             if fast is not None:
                 return fast
             with _rounding_context(rounding):
-                return format_decimal(decimal_number, format=_number_pattern(_FLOAT_PATTERN), locale=loc)
+                return format_decimal(decimal_number, format=_number_pattern(_FLOAT_PATTERN), locale=_locale(norm))
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "percent":
@@ -599,10 +602,11 @@ def _format_plain(
             if fast is not None:
                 return fast
             with _rounding_context(rounding):
-                return format_percent(percent_number, format=_number_pattern(_PERCENT_PATTERN), locale=loc)
+                return format_percent(percent_number, format=_number_pattern(_PERCENT_PATTERN), locale=_locale(norm))
         except (ValueError, TypeError, NumberFormatError, ArithmeticError):
             return str(value)
     if format_mask == "currency":
+        loc = _locale(norm)
         code = currency or default_currency(norm)
         try:
             with _rounding_context(rounding):
@@ -615,7 +619,7 @@ def _format_plain(
             return yes if value.strip().lower() in {"true", "yes", "y", "1", "sim", "ja", "oui", "sí", "si"} else no
         return yes if value else no
     if format_mask in ("date", "time", "datetime"):
-        return _format_temporal(value, format_mask, loc, timezone)
+        return _format_temporal(value, format_mask, _locale(norm), _field_timezone(field))
     return str(value)
 
 
