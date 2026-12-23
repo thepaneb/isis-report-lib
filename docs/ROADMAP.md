@@ -1231,6 +1231,38 @@ budget files; every item must be measured before/after and keep output parity.
 **Suggested priority:** Quota size estimation, single-pass layout shaping,
 column-oriented formatting fast paths, XLSX native-capability expansion.
 
+**Hotspot analysis (2026-12-23)**: code-level evidence for the items above,
+ordered by expected impact on large payloads.
+
+- **Quota `max_bytes`** - `validation.py` serializes the whole payload with
+  `json.dumps` just to measure its size before any shaping; an iterative
+  estimator with early exit removes the peak allocation.
+- **XLSX double formatting** - `exporting/xlsx/workbook.py` calls `_iter_rows`
+  twice per table (width pass, then write pass), and each pass runs
+  `field_text`/`_native_value`/`_guard_formula` per cell
+  (`exporting/xlsx/cells.py`); reuse the converted rows or compute widths
+  incrementally.
+- **XLSX per-cell style objects** - `Font(...)`/`PatternFill(...)` are rebuilt
+  for every styled cell in `workbook.py`; cache by style combination.
+- **Repeated row scans in layout** - `_apply_color_domains` and
+  `_visible_fields` (`layout/fields.py`) scan all sibling rows per field, and
+  `_collect_summary` (`layout/build.py`) re-traverses the whole tree right after
+  `_build_layout`; aggregates scan rows again per aggregated field.
+- **Per-cell formatting dispatch** - `format_value` (`formatting.py`) re-resolves
+  mask/locale/currency for every cell even though the cached helpers already
+  exist; pre-resolve per column and fast-path common Python types.
+- **Defensive copies** - `service.py` copies section data with `list(data)` even
+  when it is already a list, and `_running_balance` copies every row before
+  knowing whether it mutates; copy-on-write preserves the no-caller-mutation
+  rule.
+- **Smaller items** - `render_csv` accumulates the whole output in memory
+  (`write_csv` is already streaming); image validation repeats per identical
+  value (`validate_image_fields`); the sync/async/from_toon wrappers in `api.py`
+  are repetitive (maintainability).
+- **Already efficient (keep)** - streaming CSV/JSONL writers, per-column number
+  formats, and native XLSX paths that avoid openpyxl when the core supports the
+  capability.
+
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
   0.16.0. Published: r/coolgithubprojects post + first comment, the
