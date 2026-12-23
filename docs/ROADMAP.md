@@ -1149,10 +1149,9 @@ cut, dependency PRs/alerts remain open and adoption packaging is still manual.
 
 **Release and supply-chain hygiene**
 
-- **Cut 1.9.0** - prepare release notes/changelog/version flow for the
-  post-1.8.0 work already on `main` (DOCX/XLSX footer parity, architecture
-  refactors, migration-guide updates), then tag and publish through the
-  existing workflow; follow up with the post-release Docker/docs pin PR.
+- **Cut 1.9.0** - **done (2026-12-22)**: release notes/changelog/version
+  prepared and published as 1.9.0 (tag/workflow), with the post-release
+  Docker/docs pin PR merged.
 - **Dependabot/security alert triage** - rebase or supersede stale dependency
   PRs, resolve the open dependency vulnerability alerts, and keep CI green
   (no bypass of required checks; fork PRs follow the same-repo integration
@@ -1160,9 +1159,11 @@ cut, dependency PRs/alerts remain open and adoption packaging is still manual.
 
 **Architecture completion**
 
-- **Finish step 6 (thin adapters)** - remove remaining duplicated option/limit
-  normalization in CLI/service-facing paths by reusing shared helpers where it
-  is safe, preserving field-aware errors and public API behavior.
+- **Finish step 6 (thin adapters)** - **done (2026-12-22)**: shared option/limit
+  normalization is centralized in `options.py` and `validation.py` and reused by
+  MCP and service-facing validation paths; CLI keeps argparse typing but uses the
+  same limit normalization contract, preserving field-aware errors and public
+  API behavior.
 - **Native XLSX footer capability end-to-end** - extend `isis-report-core` to
   advertise/emit print footer support, keep openpyxl fallback for older cores,
   and apply footer/print setup consistently to Summary/Notes sheets.
@@ -1182,9 +1183,8 @@ cut, dependency PRs/alerts remain open and adoption packaging is still manual.
 - No server/daemon mode, no public PDF MCP rendering, no secrets in argv/logs,
   and no bypass of branch protection or required checks.
 
-**Suggested priority:** Cut 1.9.0, Dependabot/security alert triage, finish step
-6 (thin adapters), native XLSX footer capability end-to-end, 1.9.0 distribution
-package.
+**Suggested priority:** Dependabot/security alert triage, native XLSX footer
+capability end-to-end, 1.9.0 distribution package.
 
 ### Adoption
 - **Distribution (in progress)** - 1.0.0 is out; the distribution kickoff used
