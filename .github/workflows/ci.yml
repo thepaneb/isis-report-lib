@@ -342,7 +342,8 @@ jobs:
         include:
           - os: ubuntu-24.04
           - os: windows-latest
-          - os: macos-15
+          # Intel image: the arm64 `macos-15` pool has had long queues.
+          - os: macos-15-intel
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
