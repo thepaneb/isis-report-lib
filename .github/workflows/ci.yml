@@ -385,18 +385,21 @@ jobs:
 
       - name: Install Pango (macOS)
         if: runner.os == 'macOS'
-        # Homebrew can stall on its auto-update (or a lock) for the whole job
-        # timeout; skip the update and bound the step so a hang fails fast.
+        # Homebrew stopped publishing bottles for macOS Intel in 2026, so
+        # `brew install pango` compiles from source and exceeds the job budget.
+        # Use the prebuilt conda-forge Pango via a checksum-pinned micromamba
+        # instead; on Apple Silicon Homebrew would still work.
         timeout-minutes: 6
         env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
-          HOMEBREW_NO_ENV_HINTS: 1
+          MAMBA_ROOT_PREFIX: ${{ runner.temp }}/micromamba
         run: |
-          if ! brew list --versions pango >/dev/null 2>&1; then
-            brew install pango
-          fi
-          echo "DYLD_FALLBACK_LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
+          curl -fsSL -o micromamba \
+            "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-osx-64"
+          echo "0d6a447ffb45a422089b10da0ee284a975e3c511e8445d561ce527626c542324  micromamba" | shasum -a 256 -c -
+          chmod +x micromamba
+          ./micromamba create -y -q -p "$RUNNER_TEMP/pango" \
+            -c conda-forge --override-channels pango
+          echo "DYLD_FALLBACK_LIBRARY_PATH=$RUNNER_TEMP/pango/lib" >> "$GITHUB_ENV"
 
       - name: Install
         run: |
