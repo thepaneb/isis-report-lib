@@ -204,7 +204,7 @@ def _prepare_sections(sections: list[dict[str, Any]], meta: dict[str, Any]) -> t
                 layout_raw = {}
             if not isinstance(layout_raw, dict):
                 raise PayloadError("Invalid table section layout (must be an object)", field=f"{base}.layout")
-            dataset, layout = build_report(list(data), layout_raw)
+            dataset, layout = build_report(data, layout_raw)
             entry: dict[str, Any] = {"type": "table", "title": section.get("title"), "dataset": dataset, "layout": layout}
             if isinstance(section.get("empty_text"), str) and section["empty_text"]:
                 entry["empty_text"] = section["empty_text"]
