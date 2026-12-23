@@ -1,6 +1,7 @@
 """HTML rendering tests (no browser needed) and pipeline tests with mocks."""
 
 import asyncio
+import json
 import re
 from unittest.mock import AsyncMock, patch
 
@@ -778,9 +779,41 @@ def test_quota_size_recursion_fails_closed(monkeypatch):
     def boom(*args, **kwargs):
         raise RecursionError("boom")
 
-    monkeypatch.setattr(validation.json, "dumps", boom)
+    monkeypatch.setattr(validation.json.JSONEncoder, "iterencode", boom)
     with pytest.raises(ValueError, match="nested too deeply"):
         service._check_payload_quotas({}, {"max_bytes": 10})
+
+
+def test_payload_size_matches_json_dumps():
+    from isis_report_lib import validation
+
+    payloads = [
+        {},
+        {"a": 1, "b": [1, 2.5, None, True, False], "c": "texto ção 😀", "d": {"x": "y"}},
+        {"meta": {"title": "T"}, "data": [{"n": index, "s": f"item-{index}"} for index in range(50)]},
+        {"numeric": {"1": "int key", "null": "none key", "2.5": "float key"}},
+        {"nan": float("nan"), "inf": float("inf")},
+    ]
+    for payload in payloads:
+        expected = len(json.dumps(payload, sort_keys=True, default=str).encode("utf-8"))
+        assert validation._payload_size(payload, 10**9) == expected
+
+    # Same failure mode as json.dumps(sort_keys=True) on mixed key types.
+    mixed = {"weird": {1: "int key", None: "none key"}}
+    with pytest.raises(TypeError):
+        json.dumps(mixed, sort_keys=True, default=str)
+    with pytest.raises(TypeError):
+        validation._payload_size(mixed, 10**9)
+
+
+def test_payload_size_stops_at_the_limit():
+    from isis_report_lib import validation
+
+    payload = {"data": [{"a": index} for index in range(1000)]}
+    full = len(json.dumps(payload, sort_keys=True, default=str).encode("utf-8"))
+    with pytest.raises(validation._SizeLimitReached) as exc:
+        validation._payload_size(payload, 100)
+    assert 100 < exc.value.size <= full
 
 
 def test_quotas_enforced_across_outputs():
