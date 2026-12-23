@@ -320,6 +320,31 @@ def _count_payload_records(payload: dict[str, Any]) -> int:
     return _count_data_records(payload.get("data", []))
 
 
+class _SizeLimitReached(Exception):
+    """Raised by :func:`_payload_size` once the measured size passes the limit."""
+
+    def __init__(self, size: int) -> None:
+        super().__init__(size)
+        self.size = size
+
+
+def _payload_size(payload: Any, limit: int) -> int:
+    """Return the UTF-8 size of the JSON payload, stopping once ``limit`` is passed.
+
+    Uses the same encoder settings as the previous whole-payload
+    ``json.dumps`` check (``sort_keys``, ``default=str``) but consumes the
+    encoder's chunks, so memory stays bounded and an oversized payload is
+    rejected without serializing all of it.
+    """
+    total = 0
+    for chunk in json.JSONEncoder(sort_keys=True, default=str).iterencode(payload):
+        # ensure_ascii is on, so every chunk is ASCII: len() is the byte count.
+        total += len(chunk)
+        if total > limit:
+            raise _SizeLimitReached(total)
+    return total
+
+
 def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> None:
     """Enforce the effective operator/payload quotas before any expensive shaping."""
     max_rows = limits.get("max_rows")
@@ -328,7 +353,12 @@ def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> No
         return
     if max_bytes is not None:
         try:
-            size = len(json.dumps(payload, sort_keys=True, default=str).encode("utf-8"))
+            size = _payload_size(payload, max_bytes)
+        except _SizeLimitReached as over:
+            raise QuotaExceededError(
+                f"Payload is at least {over.size} bytes, exceeding the max_bytes limit ({max_bytes})",
+                field="meta.limits.max_bytes",
+            ) from None
         except RecursionError as e:
             raise QuotaExceededError("Payload is nested too deeply to measure its size", field="meta.limits.max_bytes") from e
         if size > max_bytes:
