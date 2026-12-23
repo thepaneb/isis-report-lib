@@ -353,7 +353,8 @@ def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> No
         return
     if max_bytes is not None:
         try:
-            size = _payload_size(payload, max_bytes)
+            # Returns only when the payload fits; stops at the limit otherwise.
+            _payload_size(payload, max_bytes)
         except _SizeLimitReached as over:
             raise QuotaExceededError(
                 f"Payload is at least {over.size} bytes, exceeding the max_bytes limit ({max_bytes})",
@@ -361,11 +362,6 @@ def _check_payload_quotas(payload: dict[str, Any], limits: dict[str, int]) -> No
             ) from None
         except RecursionError as e:
             raise QuotaExceededError("Payload is nested too deeply to measure its size", field="meta.limits.max_bytes") from e
-        if size > max_bytes:
-            raise QuotaExceededError(
-                f"Payload is {size} bytes, exceeding the max_bytes limit ({max_bytes})",
-                field="meta.limits.max_bytes",
-            )
     if max_rows is not None:
         total = _count_payload_records(payload)
         if total > max_rows:
