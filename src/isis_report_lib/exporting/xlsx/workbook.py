@@ -109,18 +109,34 @@ def _write_only(
     def new_sheet(name: str):
         return wb.create_sheet(title=_sheet_name(name, used))
 
+    font_cache: dict[tuple[Any, ...], Any] = {}
+    fill_cache: dict[str, Any] = {}
+
+    def cached_font(color: Any, bold: bool, italic: bool) -> Any:
+        key = (color, bold, italic)
+        font = font_cache.get(key)
+        if font is None:
+            font = font_cache[key] = Font(color=color, bold=bold, italic=italic)
+        return font
+
+    def cached_fill(color: str) -> Any:
+        fill = fill_cache.get(color)
+        if fill is None:
+            fill = fill_cache[color] = PatternFill("solid", fgColor=_argb(color))
+        return fill
+
     def style_cell(cell: Any, raw: Any, column: Column) -> None:
         style = cell_style_dict(raw, {"cell_rules": column.rules})
         if style:
-            cell.font = Font(
-                color=_argb(style["color"]) if style.get("color") else cell.font.color,
-                bold=bool(style.get("bold", cell.font.bold or False)),
-                italic=bool(style.get("italic", cell.font.italic or False)),
+            cell.font = cached_font(
+                _argb(style["color"]) if style.get("color") else cell.font.color,
+                bool(style.get("bold", cell.font.bold or False)),
+                bool(style.get("italic", cell.font.italic or False)),
             )
         if style.get("background"):
-            cell.fill = PatternFill("solid", fgColor=_argb(style["background"]))
+            cell.fill = cached_fill(style["background"])
         elif (fill := scale_fill(raw, column.field)) is not None:
-            cell.fill = PatternFill("solid", fgColor=_argb(fill))
+            cell.fill = cached_fill(fill)
 
     if not tables and not summaries:
         ws = new_sheet(meta.get("title") or "Report")
@@ -147,8 +163,11 @@ def _write_only(
                 if length:
                     spark_specs.append({"column": index, "first": helper, "length": length})
                     helper += length
+        # Convert each row once: the width pass and the write pass share the
+        # result instead of re-running field formatting per cell twice.
+        converted = list(_iter_rows(table))
         widths = [len(header) for header in headers]
-        for row in _iter_rows(table):
+        for row in converted:
             for index, (_raw, _column, value) in enumerate(row):
                 widths[index] = max(widths[index], len(str(value if value is not None else "")))
         ws = new_sheet(table.key)
@@ -180,7 +199,7 @@ def _write_only(
         ws.append([_write_cell(ws, header, font=header_font, fill=header_fill, alignment=wrap) for header in headers])
         if not table.rows and table.note:
             ws.append([_write_cell(ws, table.note, font=note_font)])
-        for pos, (record, row) in enumerate(zip(table.rows, _iter_rows(table), strict=True)):
+        for pos, (record, row) in enumerate(zip(table.rows, converted, strict=True)):
             is_total = pos in table.total_rows
             record_style = match_row_rule(record, table.row_rules)
             cells = []
