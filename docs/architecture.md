@@ -1,8 +1,9 @@
 # Architecture model
 
 This page describes the **current architectural model** of `isis-report-lib` and
-the planned refinement path. It complements [Standards](STANDARDS.md) (binding
-rules) and [ADRs](adr/index.md) (accepted decisions).
+the refinement path, which is **complete** (all six steps implemented; see
+[Refinement plan](#refinement-plan)). It complements [Standards](STANDARDS.md)
+(binding rules) and [ADRs](adr/index.md) (accepted decisions).
 
 ## Context
 
@@ -106,33 +107,38 @@ flowchart TB
 
 ### Refinement plan
 
-1. **Document the model (this page)**
-   - Keep `STANDARDS.md` as rules; keep this page as the component/flow map.
-   - Add ADRs only for decisions that change boundaries or contracts.
+Status (2026-12-23): **complete**. Each step below lists what landed; step 6 was
+the last one and is recorded as done in the roadmap.
 
-2. **Slim service orchestration**
-   - Extract validation-summary/report-summary helpers into a dedicated module
-     (e.g. `validation.py`) while keeping `prepare_report` as the stable entry.
-   - Keep section/table shaping pure and testable.
+1. **Document the model (this page)** - done.
+   - `STANDARDS.md` holds the rules; this page is the component/flow map.
+   - ADRs are reserved for decisions that change boundaries or contracts.
 
-3. **Unify option contracts**
-   - Centralize option schemas/normalizers for PDF/DOCX/XLSX/render options where
-     API, CLI and MCP overlap.
-   - Preserve field-aware errors (`PayloadError`/`ExportError` paths).
+2. **Slim service orchestration** - done.
+   - Validation-summary/report-summary helpers live in `validation.py`;
+     `prepare_report` remains the stable entry.
+   - Section/table shaping stays pure and testable (`sections.py`, `layout/*`).
 
-4. **Modularize XLSX export**
-   - Separate workbook planning, openpyxl writer, native capability adapter and
-     print-setup/footer application.
-   - Make native fallback decisions explicit and testable.
+3. **Unify option contracts** - done.
+   - Option schemas/normalizers for PDF/DOCX/XLSX/render options are centralized
+     in `options.py` and `pdf_options.py`, shared by API, CLI and MCP.
+   - Field-aware errors (`PayloadError`/`ExportError` paths) are preserved.
 
-5. **Capability-driven native core**
-   - Keep a small capability object (`supports_workbook_properties`,
-     `supports_print_footer`, etc.) used by one adapter.
-   - Fall back to openpyxl when a required capability is missing.
+4. **Modularize XLSX export** - done.
+   - `exporting/xlsx/` separates workbook planning (`workbook.py`), cells
+     (`cells.py`), styles (`styles.py`), native capability adapter (`native.py`),
+     print setup/footer (`print_setup.py`) and sparklines.
+   - Native fallback decisions are explicit and testable.
 
-6. **Adapter thinness**
-   - CLI/MCP should map arguments to application calls; no format-specific
-     business rules beyond transport concerns.
+5. **Capability-driven native core** - done.
+   - `NativeXlsxCapabilities` (`supports_workbook_properties`,
+     `supports_print_footer`, ...) is consumed by one adapter.
+   - Missing capabilities fall back to openpyxl.
+
+6. **Adapter thinness** - done (2026-12-22).
+   - CLI/MCP map arguments to application calls; shared option/limit
+     normalization lives in `options.py`/`validation.py`, with no
+     format-specific business rules beyond transport concerns.
 
 ## Guardrails
 
