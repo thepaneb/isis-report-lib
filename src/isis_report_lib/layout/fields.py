@@ -249,23 +249,95 @@ def _apply_color_domains(fields: list[dict[str, Any]], rows: list[dict[str, Any]
     for f in fields:
         if not isinstance(f, dict):
             continue
-        if "color_scale" not in f and f.get("data_bar") is not True and not _has_relative_rule(f.get("cell_rules")):
+        has_color_scale = "color_scale" in f
+        has_data_bar = f.get("data_bar") is True
+        has_relative = _has_relative_rule(f.get("cell_rules"))
+        if not (has_color_scale or has_data_bar or has_relative):
             continue
-        values = [r.get(f["name"]) for r in rows if isinstance(r, dict)]
-        domain = color_domain(values)
-        if domain is None:
+        name = f["name"]
+        numbers = [float(v) for r in rows if isinstance(r, dict) and isinstance(v := r.get(name), (int, float)) and not isinstance(v, bool)]
+        if not numbers:
             continue
-        if "color_scale" in f:
+        domain = [min(numbers), max(numbers)]
+        if has_color_scale:
             f["color_domain"] = domain
-        if f.get("data_bar") is True:
+        if has_data_bar:
             f["data_domain"] = domain
-        if _has_relative_rule(f.get("cell_rules")):
-            numbers = [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if has_relative:
             f["value_domain"] = [domain[0], domain[1], sum(numbers) / len(numbers)]
 
 
 def _visible_fields(field_defs: dict[str, Any], rows: list[dict[str, Any]]) -> list[str]:
-    return [k for k, v in field_defs.items() if field_visible(v, rows, field_name=k)]
+    """Visible field names, evaluating every ``visible_when`` condition in one row pass."""
+    visible: list[bool] = []
+    checks: list[tuple[int, dict[str, Any], str]] = []
+    match_rule_fn: Any = None
+    has_dict_rows: bool | None = None
+
+    def any_dict_rows() -> bool:
+        nonlocal has_dict_rows
+        if has_dict_rows is None:
+            has_dict_rows = any(isinstance(row, dict) for row in rows)
+        return has_dict_rows
+
+    for name, field_def in field_defs.items():
+        if field_def.get("visible") is False:
+            visible.append(False)
+            continue
+        condition = field_def.get("visible_when")
+        if not condition:
+            visible.append(True)
+            continue
+        field_path = f"layout.{name}.visible_when"
+        if not isinstance(condition, dict) or "field" not in condition:
+            raise LayoutError(f"Invalid visible_when condition: {condition!r}", field=field_path)
+        scope = condition.get("scope", "any")
+        if scope not in ("any", "all"):
+            raise LayoutError(f"Invalid visible_when scope: {scope!r}", field=field_path)
+        field = condition.get("field")
+        if not isinstance(field, str):
+            if any_dict_rows():
+                raise ValueError(f"Condition needs a field name: {condition!r}")
+            visible.append(scope == "all")
+            continue
+        if match_rule_fn is None:
+            from isis_report_lib.formatting import match_rule as _match_rule
+
+            match_rule_fn = _match_rule
+        try:
+            match_rule_fn(None, condition)
+        except (TypeError, ValueError):
+            if any_dict_rows():
+                raise
+        visible.append(scope == "all")
+        checks.append((len(visible) - 1, condition, scope))
+    if checks:
+        active: list[list[Any]] = [
+            [position, condition["field"], condition, scope == "any", False] for position, condition, scope in checks
+        ]
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            remaining = False
+            for check in active:
+                if check[4]:
+                    continue
+                matched = match_rule_fn(row.get(check[1]), check[2])
+                if check[3]:
+                    if matched:
+                        visible[check[0]] = True
+                        check[4] = True
+                    else:
+                        remaining = True
+                else:
+                    if not matched:
+                        visible[check[0]] = False
+                        check[4] = True
+                    else:
+                        remaining = True
+            if not remaining:
+                break
+    return [name for name, flag in zip(field_defs, visible, strict=True) if flag]
 
 
 def field_visible(field_def: dict[str, Any], rows: list[dict[str, Any]], field_name: str | None = None) -> bool:
@@ -285,9 +357,13 @@ def field_visible(field_def: dict[str, Any], rows: list[dict[str, Any]], field_n
     return any(matches) if scope == "any" else all(matches)
 
 
-def validate_image_fields(field_defs: dict[str, Any], rows: list[Any]) -> None:
-    """Check that image fields hold valid data-URI images (media gate)."""
-    image_fields = [name for name, definition in field_defs.items() if isinstance(definition, dict) and definition.get("image")]
+def image_field_names(field_defs: dict[str, Any]) -> list[str]:
+    """Names of fields marked ``image: true`` in declaration order."""
+    return [name for name, definition in field_defs.items() if isinstance(definition, dict) and definition.get("image")]
+
+
+def validate_image_rows(image_fields: list[str], rows: list[Any]) -> None:
+    """Check image values for the given image field names (media gate)."""
     if not image_fields:
         return
     from isis_report_lib.media import normalize_image_src
@@ -302,3 +378,8 @@ def validate_image_fields(field_defs: dict[str, Any], rows: list[Any]) -> None:
                     normalize_image_src(value, f"field {name!r} image")
                 except ValueError as error:
                     raise LayoutError(str(error), field=f"layout.{name}.image") from None
+
+
+def validate_image_fields(field_defs: dict[str, Any], rows: list[Any]) -> None:
+    """Check that image fields hold valid data-URI images (media gate)."""
+    validate_image_rows(image_field_names(field_defs), rows)

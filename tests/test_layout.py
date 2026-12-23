@@ -287,6 +287,58 @@ def test_field_visible():
         field_visible({"label": "A", "visible_when": {"field": "x", "equals": 1, "scope": "many"}}, [{"x": 1}])
 
 
+def test_visible_fields_combines_conditions():
+    from isis_report_lib.layout import _visible_fields
+
+    fields = {
+        "any": {"label": "Any", "visible_when": {"field": "a", "equals": 1}},
+        "all": {"label": "All", "visible_when": {"field": "b", "not_null": True, "scope": "all"}},
+        "hidden": {"label": "Hidden", "visible": False, "visible_when": {"field": "x", "equals": 1}},
+        "always": {"label": "Always"},
+    }
+    assert _visible_fields(fields, [{"a": 0, "b": 1}, {"a": 1, "b": None}, {"a": 0, "b": 2}]) == ["any", "always"]
+    assert _visible_fields(fields, []) == ["all", "always"]
+    assert _visible_fields(fields, [{"a": 0, "b": 1}, "not-a-row"]) == ["all", "always"]
+
+
+def test_visible_fields_validation_and_errors():
+    from isis_report_lib.layout import _visible_fields
+
+    non_str = {"v": {"label": "V", "visible_when": {"field": 1, "equals": 1}}}
+    assert _visible_fields(non_str, []) == []
+    with pytest.raises(ValueError, match="Condition needs a field name"):
+        _visible_fields(non_str, [{"v": 1}])
+    invalid_rule = {"v": {"label": "V", "visible_when": {"field": "v"}}}
+    assert _visible_fields(invalid_rule, []) == []
+    with pytest.raises(ValueError, match="no known operator"):
+        _visible_fields(invalid_rule, [{"v": 1}])
+
+
+def test_aggregate_fields_matches_aggregate_values():
+    from decimal import Decimal
+
+    from isis_report_lib.layout.build import _aggregate_fields
+
+    rows = [
+        {"a": 0.1, "b": 1, "c": "x", "d": 4},
+        {"a": 0.2, "b": 2, "c": "y", "d": 1},
+        {"a": "bad", "b": 3, "c": "x", "d": 2},
+        {"b": 4, "d": 3},
+        "not-a-dict",
+    ]
+    specs = {
+        "a": ("sum", True),
+        "b": ("avg", False),
+        "c": ("distinct", False),
+        "d": ("median", False),
+        "n": ("count", False),
+    }
+    results = _aggregate_fields(rows, specs)
+    assert results == {"a": Decimal("0.3"), "b": 2.5, "c": 2, "d": 2.5, "n": 4}
+    for field, (func, decimal_mode) in specs.items():
+        assert results[field] == aggregate_values(rows, field, func, decimal_mode)
+
+
 def test_aggregate_values():
     rows = [{"v": 10}, {"v": 20}, {"v": None}, {"x": 1}]
     assert aggregate_values(rows, "v", "sum") == 30
