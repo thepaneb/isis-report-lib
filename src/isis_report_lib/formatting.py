@@ -446,12 +446,17 @@ def _fast_number(value: int | float, pattern: str, normalized_locale: str) -> st
     group, decimal_symbol = _fast_symbols(normalized_locale)
     integer, _, tail = f"{rounded:f}".partition(".")
     if len(integer) > 3:
-        parts: list[str] = []
-        while len(integer) > 3:
-            parts.insert(0, integer[-3:])
-            integer = integer[:-3]
-        parts.insert(0, integer)
-        integer = group.join(parts)
+        try:
+            # C-speed grouping, then swap the separator for the locale's symbol.
+            integer = f"{int(integer):,}".replace(",", group)
+        except ValueError:
+            # int() refuses absurdly long digit strings; group them manually.
+            parts: list[str] = []
+            while len(integer) > 3:
+                parts.insert(0, integer[-3:])
+                integer = integer[:-3]
+            parts.insert(0, integer)
+            integer = group.join(parts)
     text = f"{'-' if negative else ''}{integer}"
     if fraction:
         text += decimal_symbol + (tail or "0").ljust(fraction, "0")[:fraction]
