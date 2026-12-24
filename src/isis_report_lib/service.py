@@ -30,36 +30,56 @@ logger = get_logger()
 
 def with_meta_defaults(meta: dict[str, Any]) -> dict[str, Any]:
     """Fill display metadata the payload did not provide (e.g. print timestamp)."""
-    meta = dict(meta)
-    if not meta.get("printed_at"):
-        meta["printed_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
-    if not meta.get("direction"):
-        meta["direction"] = "ltr"
-    if meta.get("source_note") is not None and (not isinstance(meta["source_note"], str) or not meta["source_note"]):
+    out = meta
+    if not out.get("printed_at") or not out.get("direction"):
+        out = dict(out)
+        if not out.get("printed_at"):
+            out["printed_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+        if not out.get("direction"):
+            out["direction"] = "ltr"
+    if out.get("source_note") is not None and (not isinstance(out["source_note"], str) or not out["source_note"]):
         raise PayloadError("Invalid meta.source_note (must be a non-empty string)", field="meta.source_note")
-    if meta.get("summary_side") is not None and meta["summary_side"] not in ("top", "bottom"):
+    if out.get("summary_side") is not None and out["summary_side"] not in ("top", "bottom"):
         raise PayloadError("Invalid meta.summary_side (expected top|bottom)", field="meta.summary_side")
-    if meta.get("logo") is not None:
+    if out.get("logo") is not None:
         from isis_report_lib.media import normalize_image_src
 
-        meta["logo"] = normalize_image_src(meta["logo"], "meta.logo")
-    if meta.get("watermark") is not None:
+        logo = normalize_image_src(out["logo"], "meta.logo")
+        if logo is not out.get("logo"):
+            if out is meta:
+                out = dict(out)
+            out["logo"] = logo
+    if out.get("watermark") is not None:
         from isis_report_lib.media import normalize_watermark
 
-        meta["watermark"] = normalize_watermark(meta["watermark"])
-    if "limits" in meta and meta["limits"] is not None:
-        meta["limits"] = _normalize_limits(meta["limits"])
-    if meta.get("style") is not None:
+        watermark = normalize_watermark(out["watermark"])
+        if watermark is not out.get("watermark"):
+            if out is meta:
+                out = dict(out)
+            out["watermark"] = watermark
+    if "limits" in out and out["limits"] is not None:
+        limits = _normalize_limits(out["limits"])
+        if limits is not out.get("limits"):
+            if out is meta:
+                out = dict(out)
+            out["limits"] = limits
+    if out.get("style") is not None:
         from isis_report_lib.formatting import normalize_part_styles
 
-        meta["style"] = normalize_part_styles(meta["style"])
-    if meta.get("theme") is not None:
+        style = normalize_part_styles(out["style"])
+        if style is not out.get("style"):
+            if out is meta:
+                out = dict(out)
+            out["style"] = style
+    if out.get("theme") is not None:
         from isis_report_lib.themes import normalize_theme
 
-        tokens = normalize_theme(meta["theme"])
-        if tokens:
-            meta["theme_tokens"] = tokens
-    return meta
+        tokens = normalize_theme(out["theme"])
+        if tokens and tokens != out.get("theme_tokens"):
+            if out is meta:
+                out = dict(out)
+            out["theme_tokens"] = tokens
+    return out
 
 
 def _validate_payload_shape(payload: Any) -> None:
