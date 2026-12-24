@@ -686,6 +686,19 @@ def formatter_for(meta: dict[str, Any]):
     )
 
 
+def make_column_formatter(
+    mask: str,
+    field: dict[str, Any] | None,
+    locale: str = DEFAULT_LOCALE,
+    currency: str | None = None,
+) -> Any:
+    """Return ``f(value) -> str`` for a resolved column (CSV/Markdown/text exports)."""
+    norm = normalize_locale(locale)
+    if mask == "str" and not (isinstance(field, dict) and (field.get("missing_text") is not None or field.get("substitutions"))):
+        return lambda value: "" if value is None else str(value)
+    return lambda value: format_value(value, mask, norm, currency, field)
+
+
 CONDITION_OPS = (
     "equals",
     "not_equals",
