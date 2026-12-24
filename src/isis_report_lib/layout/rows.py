@@ -17,7 +17,7 @@ def evaluate_condition(row: dict[str, Any], condition: dict[str, Any]) -> bool:
 def filter_rows(rows: list[dict[str, Any]], print_when: dict[str, Any] | None) -> list[dict[str, Any]]:
     """Keep rows matching the ``$print_when`` condition (all rows when absent)."""
     if not print_when:
-        return list(rows)
+        return rows if isinstance(rows, list) else list(rows)
     if not isinstance(print_when, dict) or "field" not in print_when:
         raise ValueError(f"Invalid $print_when condition: {print_when!r}")
     return [r for r in rows if isinstance(r, dict) and evaluate_condition(r, print_when)]
@@ -46,7 +46,7 @@ def sort_rows(rows: list[dict[str, Any]], order_by: Any) -> list[dict[str, Any]]
     Null values always sort last, regardless of direction.
     """
     if not order_by:
-        return list(rows)
+        return rows if isinstance(rows, list) else list(rows)
     specs = order_by if isinstance(order_by, list) else [order_by]
     result = list(rows)
     for spec in reversed(specs):  # stable sort: last key has lowest priority
