@@ -1206,9 +1206,10 @@ budget files; every item must be measured before/after and keep output parity.
 - **Lower allocation/copy pressure** - avoid unnecessary list/dict copies in
   filter/sort/running-balance/meta defaults (copy-on-write only when a step
   mutates), while preserving the "no caller mutation" rule.
-- **Quota size estimation** - replace whole-payload `json.dumps` size checks
-  with an iterative size estimator that can early-exit at the limit; keep
-  fail-closed behavior and memory bounded.
+- **Quota size estimation** - **done (2026-12-23)**: `validation._payload_size()`
+  measures payload JSON bytes by consuming `JSONEncoder(sort_keys=True, default=str).iterencode(...)`
+  incrementally and stops as soon as `max_bytes` is exceeded, so oversized
+  payloads fail closed without building the full serialized string.
 
 **Formatting and export**
 
@@ -1233,15 +1234,16 @@ budget files; every item must be measured before/after and keep output parity.
 - No new runtime dependency for performance; optional profiling tools stay
   developer-only.
 
-**Suggested priority:** Quota size estimation, single-pass layout shaping,
-column-oriented formatting fast paths, XLSX native-capability expansion.
+**Suggested priority:** Lower allocation/copy pressure, column-oriented formatting
+fast paths, XLSX native-capability expansion.
 
 **Hotspot analysis (2026-12-23)**: code-level evidence for the items above,
 ordered by expected impact on large payloads.
 
-- **Quota `max_bytes`** - `validation.py` serializes the whole payload with
-  `json.dumps` just to measure its size before any shaping; an iterative
-  estimator with early exit removes the peak allocation.
+- **Quota `max_bytes`** - **done (2026-12-23)**: `validation.py` now measures
+  payload JSON size incrementally via `JSONEncoder.iterencode(...)` and raises as
+  soon as the `max_bytes` limit is exceeded, avoiding the full `json.dumps`
+  string allocation.
 - **XLSX double formatting** - `exporting/xlsx/workbook.py` calls `_iter_rows`
   twice per table (width pass, then write pass), and each pass runs
   `field_text`/`_native_value`/`_guard_formula` per cell
