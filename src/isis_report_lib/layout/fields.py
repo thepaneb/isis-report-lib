@@ -368,16 +368,22 @@ def validate_image_rows(image_fields: list[str], rows: list[Any]) -> None:
         return
     from isis_report_lib.media import normalize_image_src
 
+    seen: dict[Any, None] = {}
     for row in rows:
         if not isinstance(row, dict):
             continue
         for name in image_fields:
             value = row.get(name)
-            if value is not None:
-                try:
-                    normalize_image_src(value, f"field {name!r} image")
-                except ValueError as error:
-                    raise LayoutError(str(error), field=f"layout.{name}.image") from None
+            if value is None:
+                continue
+            key = value if isinstance(value, str) else id(value)
+            if key in seen:
+                continue
+            try:
+                normalize_image_src(value, f"field {name!r} image")
+            except ValueError as error:
+                raise LayoutError(str(error), field=f"layout.{name}.image") from None
+            seen[key] = None
 
 
 def validate_image_fields(field_defs: dict[str, Any], rows: list[Any]) -> None:
