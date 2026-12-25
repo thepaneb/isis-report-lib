@@ -1203,12 +1203,15 @@ budget files; every item must be measured before/after and keep output parity.
   local 100k-row profiles improved flat shaping from ~0.35s to ~0.15s median and
   nested (2000 x 50) from ~0.16s to ~0.09s, with identical output and
   `bench --check`/`--memory-check` green.
-- **Lower allocation/copy pressure** - avoid unnecessary list/dict copies in
-  filter/sort/running-balance/meta defaults (copy-on-write only when a step
-  mutates), while preserving the "no caller mutation" rule.
-- **Quota size estimation** - replace whole-payload `json.dumps` size checks
-  with an iterative size estimator that can early-exit at the limit; keep
-  fail-closed behavior and memory bounded.
+- **Lower allocation/copy pressure** - **done (2026-12-24)**: `filter_rows()`/`sort_rows()`
+  return the original list on no-op paths, and `with_meta_defaults()` only copies
+  metadata when it actually injects/normalizes a value; running balance keeps
+  copy-on-write for missing specs. Behavior/no-caller-mutation preserved;
+  `pytest`, `bench --check` and `bench --memory-check` stayed green.
+- **Quota size estimation** - **done (2026-12-23)**: `validation._payload_size()`
+  measures payload JSON bytes by consuming `JSONEncoder(sort_keys=True, default=str).iterencode(...)`
+  incrementally and stops as soon as `max_bytes` is exceeded, so oversized
+  payloads fail closed without building the full serialized string.
 
 **Formatting and export**
 
@@ -1233,15 +1236,16 @@ budget files; every item must be measured before/after and keep output parity.
 - No new runtime dependency for performance; optional profiling tools stay
   developer-only.
 
-**Suggested priority:** Quota size estimation, single-pass layout shaping,
-column-oriented formatting fast paths, XLSX native-capability expansion.
+**Suggested priority:** Lower allocation/copy pressure, column-oriented formatting
+fast paths, XLSX native-capability expansion.
 
 **Hotspot analysis (2026-12-23)**: code-level evidence for the items above,
 ordered by expected impact on large payloads.
 
-- **Quota `max_bytes`** - `validation.py` serializes the whole payload with
-  `json.dumps` just to measure its size before any shaping; an iterative
-  estimator with early exit removes the peak allocation.
+- **Quota `max_bytes`** - **done (2026-12-23)**: `validation.py` now measures
+  payload JSON size incrementally via `JSONEncoder.iterencode(...)` and raises as
+  soon as the `max_bytes` limit is exceeded, avoiding the full `json.dumps`
+  string allocation.
 - **XLSX double formatting** - `exporting/xlsx/workbook.py` calls `_iter_rows`
   twice per table (width pass, then write pass), and each pass runs
   `field_text`/`_native_value`/`_guard_formula` per cell
@@ -1256,10 +1260,10 @@ ordered by expected impact on large payloads.
 - **Per-cell formatting dispatch** - `format_value` (`formatting.py`) re-resolves
   mask/locale/currency for every cell even though the cached helpers already
   exist; pre-resolve per column and fast-path common Python types.
-- **Defensive copies** - `service.py` copies section data with `list(data)` even
-  when it is already a list, and `_running_balance` copies every row before
-  knowing whether it mutates; copy-on-write preserves the no-caller-mutation
-  rule.
+- **Defensive copies** - **done (2026-12-24, partial)**: no-op filter/sort paths
+  avoid list copies and `with_meta_defaults()` copies only on actual mutation;
+  remaining copy pressure is limited to cases that still require defensive
+  copies (e.g. running-balance row materialization when specs are active).
 - **Smaller items** - `render_csv` accumulates the whole output in memory
   (`write_csv` is already streaming); image validation repeats per identical
   value (`validate_image_fields`); the sync/async/from_toon wrappers in `api.py`
