@@ -210,7 +210,7 @@ def _write_only(
                     cell.font = bold
                     cell.border = thin_top
                 if record_style:
-                    _apply_row_style(cell, record_style)
+                    _apply_row_style(cell, record_style, font_cache=font_cache, fill_cache=fill_cache)
                 style_cell(cell, raw, column)
                 number_format = formats[index]
                 if number_format and isinstance(value, (int, float)):
@@ -345,20 +345,35 @@ def _write_random_access(
     note_font = Font(italic=True, color=_argb("6B7280"))
     thin_top = Border(top=Side(style="thin"))
     wrap = Alignment(vertical="center", wrap_text=False)
+    font_cache: dict[tuple[Any, ...], Any] = {}
+    fill_cache: dict[str, Any] = {}
+
+    def cached_font(color: Any, is_bold: bool, italic: bool) -> Any:
+        key = (color, is_bold, italic)
+        font = font_cache.get(key)
+        if font is None:
+            font = font_cache[key] = Font(color=color, bold=is_bold, italic=italic)
+        return font
+
+    def cached_fill(color: str) -> Any:
+        fill = fill_cache.get(color)
+        if fill is None:
+            fill = fill_cache[color] = PatternFill("solid", fgColor=_argb(color))
+        return fill
 
     def apply_cell_style(cell, raw_value: Any, column) -> None:
         """Layer conditional formatting over the cell (no-op without matching rules)."""
         style = cell_style_dict(raw_value, {"cell_rules": column.rules})
         if style:
-            cell.font = Font(
-                color=_argb(style["color"]) if style.get("color") else cell.font.color,
-                bold=bool(style.get("bold", cell.font.bold or False)),
-                italic=bool(style.get("italic", cell.font.italic or False)),
+            cell.font = cached_font(
+                _argb(style["color"]) if style.get("color") else cell.font.color,
+                bool(style.get("bold", cell.font.bold or False)),
+                bool(style.get("italic", cell.font.italic or False)),
             )
         if style.get("background"):
-            cell.fill = PatternFill("solid", fgColor=_argb(style["background"]))
+            cell.fill = cached_fill(style["background"])
         elif (fill := scale_fill(raw_value, column.field)) is not None:
-            cell.fill = PatternFill("solid", fgColor=_argb(fill))
+            cell.fill = cached_fill(fill)
 
     if not tables and not summaries:
         ws = new_sheet(meta.get("title") or "Report")
@@ -434,7 +449,7 @@ def _write_random_access(
                     cell.font = bold
                     cell.border = thin_top
                 if record_style:
-                    _apply_row_style(cell, record_style)
+                    _apply_row_style(cell, record_style, font_cache=font_cache, fill_cache=fill_cache)
                 apply_cell_style(cell, raw, column)
                 number_format = _number_format(column.mask, currency_symbol)
                 if number_format and isinstance(value, (int, float)):

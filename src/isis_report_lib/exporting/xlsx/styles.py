@@ -75,18 +75,37 @@ def _explicit_width(column: Column, computed: float) -> float:
     return computed
 
 
-def _apply_row_style(cell: Any, style: dict[str, Any]) -> None:
+def _apply_row_style(
+    cell: Any,
+    style: dict[str, Any],
+    *,
+    font_cache: dict[tuple[Any, ...], Any] | None = None,
+    fill_cache: dict[str, Any] | None = None,
+) -> None:
     """Layer a row-level style under the cell (fill and font)."""
     from openpyxl.styles import Font, PatternFill
 
     if style.get("background"):
-        cell.fill = PatternFill("solid", fgColor=_argb(style["background"]))
+        color = style["background"]
+        if fill_cache is None:
+            cell.fill = PatternFill("solid", fgColor=_argb(color))
+        else:
+            fill = fill_cache.get(color)
+            if fill is None:
+                fill = fill_cache[color] = PatternFill("solid", fgColor=_argb(color))
+            cell.fill = fill
     if style.get("color") or style.get("bold") or style.get("italic"):
-        cell.font = Font(
-            color=_argb(style["color"]) if style.get("color") else cell.font.color,
-            bold=bool(style.get("bold", cell.font.bold or False)),
-            italic=bool(style.get("italic", cell.font.italic or False)),
-        )
+        color = _argb(style["color"]) if style.get("color") else cell.font.color
+        is_bold = bool(style.get("bold", cell.font.bold or False))
+        italic = bool(style.get("italic", cell.font.italic or False))
+        if font_cache is None:
+            cell.font = Font(color=color, bold=is_bold, italic=italic)
+        else:
+            key = (color, is_bold, italic)
+            font = font_cache.get(key)
+            if font is None:
+                font = font_cache[key] = Font(color=color, bold=is_bold, italic=italic)
+            cell.font = font
 
 
 def _add_excel_table(ws: Any, header_row: int, headers: list[str], rows: int, name: str) -> None:
