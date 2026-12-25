@@ -694,8 +694,28 @@ def make_column_formatter(
 ) -> Any:
     """Return ``f(value) -> str`` for a resolved column (CSV/Markdown/text exports)."""
     norm = normalize_locale(locale)
-    if mask == "str" and not (isinstance(field, dict) and (field.get("missing_text") is not None or field.get("substitutions"))):
+    has_field_text = isinstance(field, dict) and (field.get("missing_text") is not None or field.get("substitutions"))
+    if mask == "str" and not has_field_text:
         return lambda value: "" if value is None else str(value)
+    if mask == "bool" and not has_field_text:
+        yes, no = localized_label(norm, "yes"), localized_label(norm, "no")
+
+        def _fmt_bool(value: Any) -> str:
+            if value is None:
+                return ""
+            if isinstance(value, str):
+                return yes if value.strip().lower() in {"true", "yes", "y", "1", "sim", "ja", "oui", "s�", "si"} else no
+            return yes if value else no
+
+        return _fmt_bool
+    if not has_field_text and not (isinstance(field, dict) and field.get("markdown")):
+        # Common path: no substitutions/missing_text/markdown; keep full format_value semantics.
+        def _fmt(value: Any) -> str:
+            if value is None:
+                return ""
+            return _format_plain(value, mask, norm, currency, field)
+
+        return _fmt
     return lambda value: format_value(value, mask, norm, currency, field)
 
 
