@@ -385,6 +385,7 @@ def _write_random_access(
         ws = new_sheet(table.key)
         headers = _unique_headers([_column_label(column) for column in table.columns])
         use_table = bool(options.get("excel_table")) and bool(table.rows) and bool(table.columns)
+        formats = [_number_format(column.mask, currency_symbol) for column in table.columns]
         widths: list[int] = [0] * len(table.columns)
         row_idx = 1
         if meta.get("title"):
@@ -451,7 +452,7 @@ def _write_random_access(
                 if record_style:
                     _apply_row_style(cell, record_style, font_cache=font_cache, fill_cache=fill_cache)
                 apply_cell_style(cell, raw, column)
-                number_format = _number_format(column.mask, currency_symbol)
+                number_format = formats[col - 1]
                 if number_format and isinstance(value, (int, float)):
                     cell.number_format = number_format
                 if is_total and options.get("totals_formula"):
