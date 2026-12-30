@@ -1574,7 +1574,9 @@ current architecture (payload-first library, no server, deterministic outputs).
   XLSX style/format fast paths, image-validation dedupe) under
   `bench --check`/`--memory-check`; optimize only where profiling justifies it.
   *Status (2026-12-30):* perf budgets/memory checks exist (`bench/bench.py`);
-  recent slices shipped with before/after evidence.
+  recent slices shipped with before/after evidence. Fresh run (2026-12-30):
+  `bench --check` and `bench --memory-check` green (100k rows;
+  shaping 4.7 MiB / 40 MiB budget, xlsx 54.0 MiB / 100 MiB).
 - **Output parity matrix**: publish an explicit matrix of what is supported in
   PDF/HTML/XLSX/CSV/DOCX/JSONL/text (feature x format), with "supported / not
   supported / partial" and notes, to avoid surprises.
