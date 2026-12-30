@@ -84,6 +84,6 @@ Notes:
 ## How to use this matrix
 
 - Treat **PDF/HTML** as the visual reference outputs.
-- Treat **XLSX/CSV/JSON/JSONL/Parquet** as data exchange outputs (with format-specific affordances).
+- Treat **XLSX/CSV/JSON/JSONL/Parquet** as data exchange outputs (with format-specific features).
 - Treat **Text** as an LLM/RAG projection (visible content, sanitized).
 - When adding a feature, define its behavior for each target format or mark it explicitly as not supported.

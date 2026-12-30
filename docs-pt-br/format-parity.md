@@ -11,7 +11,7 @@ suportado, **N/A** não se aplica.
 
 | Formato | API / CLI principal | Precisa de browser | Uso típico |
 |---|---|---:|---|
-| HTML | `render_html` / `isis-report render` | Não | Preview, base para e-mail/template, embedding |
+| HTML | `render_html` / `isis-report render` | Não | Preview, base para email/template, embedding |
 | PDF | `generate_pdf` / `isis-report generate --format pdf` | Sim (padrão Playwright/Chromium) | Impressão/arquivo/distribuição |
 | XLSX | `generate_xlsx` / `--format xlsx` | Não | Análise/edição em planilha |
 | CSV | `generate_csv` / `--format csv` | Não | Intercâmbio/importação de dados |
