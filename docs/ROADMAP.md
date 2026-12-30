@@ -1563,6 +1563,55 @@ accepted; revisit if a co-maintainer joins.
 - **Throughput**: `generate_many` batch API, `bench/bench.py` with CI perf budgets.
 - **Trust & supply chain**: Jinja autoescape + sandboxed env, no-JS browser context, formula-injection guard, total `verify_pdf`, recursion guards, `pip-audit` gate, SHA-pinned Actions, OIDC publishing, OSSF Scorecard, Codecov, `SECURITY.md`, `docs/STANDARDS.md`, `docs/ASVS.md` (OWASP ASVS 4.0.3 mapping, L1 target).
 
+## Evolution roadmap (proposed, 2026-12-29)
+
+Analysis-driven roadmap to evolve `isis-report-lib` without penalizing the
+current architecture (payload-first library, no server, deterministic outputs).
+
+### 1. Consolidate the core (short term, low risk) - IN PROGRESS
+- **Performance with evidence**: keep recent gains (layout single-pass, quota
+  size estimation, no-op copy reduction, CSV/Markdown formatter pre-resolution,
+  XLSX style/format fast paths, image-validation dedupe) under
+  `bench --check`/`--memory-check`; optimize only where profiling justifies it.
+  *Status (2026-12-30):* perf budgets/memory checks exist (`bench/bench.py`);
+  recent slices shipped with before/after evidence. Fresh run (2026-12-30):
+  `bench --check` and `bench --memory-check` green (100k rows;
+  shaping 4.7 MiB / 40 MiB budget, xlsx 54.0 MiB / 100 MiB).
+- **Output parity matrix**: publish an explicit matrix of what is supported in
+  PDF/HTML/XLSX/CSV/DOCX/JSONL/text (feature x format), with "supported / not
+  supported / partial" and notes, to avoid surprises.
+  *Status (2026-12-30):* first matrix published in `docs/format-parity.md`
+  (EN/PT-BR). Keep it updated when features land.
+
+### 2. Improve adoption (short/medium term)
+- **First-success DX**: more copy-paste recipes for real cases (invoice,
+  statement, board pack, audit), payload presets and starter templates.
+- **Guided migration**: expand playbooks (Jasper/ReportLab/Styler) with
+  equivalences and honest limitations.
+- **Trust tooling**: promote `validate/lint/diff/inspect` as CI-ready gates
+  (ready-made workflows and examples).
+
+### 3. Product evolution (medium term, architecture-safe)
+- **Document composition**: strengthen sections/components (cover, TOC, KPI,
+  tables, attachments) with predictable pagination rules.
+- **Preview experience**: faster local preview and better diagnostics
+  (field/cause errors), while keeping the core library-only (no BI server).
+- **Safe extensibility**: formalize plugin/section/formatter/backend contracts
+  with validation/sandboxing (no unsafe surface expansion).
+
+### 4. Strategic differentiators (long term)
+- **Report-as-contract for AI/automation**: schema + validation + MCP/skill +
+  text/RAG output for agent pipelines.
+- **Compliance**: PDF/A, PDF/UA, signing, quotas and supply-chain as core
+  differentiators.
+- **Reproducibility**: same input producing consistent artifacts across channels.
+
+### Trade-offs to avoid
+- No BI/designer scope creep.
+- No new feature without defined format parity (or explicit "not supported").
+- Keep PDF engine optional/heavy path isolated; keep HTML/XLSX/CSV/text light.
+- No breaking payload/layout semantics without gradual deprecation.
+
 ## Non-goals (deliberate)
 
 PAdES signatures · WYSIWYG/visual report designer · scheduled bursting and

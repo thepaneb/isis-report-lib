@@ -44,6 +44,7 @@ nav = [
   ] },
   { "Referência" = [
     { "Toolbox" = "toolbox.md" },
+    { "Paridade de formatos" = "format-parity.md" },
     { "Galeria" = "gallery.md" },
     { "Referência da API (EN)" = "https://thepaneb.github.io/isis-report-lib/api/" },
     { "Suporte" = "support.md" },
