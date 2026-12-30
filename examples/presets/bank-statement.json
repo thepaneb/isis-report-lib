@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "title": "Bank statement",
+    "sub_title": "December 2026",
+    "locale": "en-US"
+  },
+  "layout": {
+    "account": {
+      "label": "Account"
+    },
+    "moves": {
+      "date": {
+        "label": "Date",
+        "format_mask": "date"
+      },
+      "description": {
+        "label": "Description"
+      },
+      "amount": {
+        "label": "Amount",
+        "format_mask": "currency",
+        "decimal": true
+      },
+      "balance": {
+        "label": "Balance",
+        "format_mask": "currency",
+        "running_balance": "amount",
+        "decimal": true
+      }
+    }
+  },
+  "data": [
+    {
+      "account": "001-9",
+      "moves": [
+        {
+          "date": "2026-12-01",
+          "description": "Opening balance",
+          "amount": 1000.0
+        },
+        {
+          "date": "2026-12-10",
+          "description": "Salary",
+          "amount": 2500.0
+        },
+        {
+          "date": "2026-12-15",
+          "description": "Utilities",
+          "amount": -320.45
+        }
+      ]
+    }
+  ]
+}
