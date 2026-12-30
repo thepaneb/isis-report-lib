@@ -61,10 +61,25 @@ Notes:
 | Capability | HTML | PDF | XLSX | CSV | Markdown | JSON | JSONL | DOCX | Text | Parquet |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | Page size/orientation/margins | N/A | Yes | Partial | N/A | N/A | N/A | N/A | Partial | N/A | N/A |
+| Print setup (repeat header/fit/landscape) | N/A | Partial | Yes | N/A | N/A | N/A | N/A | Partial | N/A | N/A |
+| Bookmarks / outline | Partial | Yes | No | No | No | No | No | Partial | No | No |
 | PDF metadata / PDF/A / PDF/UA | N/A | Yes | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 | Signature / encryption | N/A | Yes | No | No | No | No | No | No | No | No |
 | Allowed-host/resource policy | Yes | Yes | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 | Formula-injection guard | N/A | N/A | Yes | Yes | N/A | N/A | N/A | Partial | N/A | N/A |
+
+## Format-specific notes
+
+| Area | Notes |
+|---|---|
+| PDF/HTML | Reference visual outputs. HTML is sanitized; PDF uses the same rendered report plus page/print features. |
+| XLSX | Data-oriented workbook output. Supports table structure, summaries, number/date formats, formula injection guards, and selected visual features (e.g. data bars/cell styles/print setup) where implemented. Native charts depend on chart type/capability. |
+| CSV | Flat interchange output with header/rows and formula-injection guard. No styling, images, charts, or composed visual layout. |
+| Markdown | Readable plain-text tables/sections. No styling or executable/rich layout semantics. |
+| JSON/JSONL | Structured machine outputs. Preserve payload/result structure better than visual formats; JSONL is line-oriented for streaming/ingestion. |
+| DOCX | Editable document output. Supports report content in document form; visual parity with HTML/PDF is partial. |
+| Text | Sanitized visible-text projection for LLM/RAG/search. No layout/styling/media semantics. |
+| Parquet | Columnar data export for analytics. No visual/report-layout semantics. |
 
 ## How to use this matrix
 

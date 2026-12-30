@@ -61,10 +61,25 @@ Notas:
 | Capacidade | HTML | PDF | XLSX | CSV | Markdown | JSON | JSONL | DOCX | Text | Parquet |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | Tamanho/orientação/margens de página | N/A | Sim | Parcial | N/A | N/A | N/A | N/A | Parcial | N/A | N/A |
+| Configuração de impressão (repetir cabeçalho/ajuste/paisagem) | N/A | Parcial | Sim | N/A | N/A | N/A | N/A | Parcial | N/A | N/A |
+| Bookmarks / outline | Parcial | Sim | Não | Não | Não | Não | Não | Parcial | Não | Não |
 | Metadados PDF / PDF/A / PDF/UA | N/A | Sim | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 | Assinatura / criptografia | N/A | Sim | Não | Não | Não | Não | Não | Não | Não | Não |
 | Política de hosts/recursos permitidos | Sim | Sim | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
 | Proteção contra injeção de fórmula | N/A | N/A | Sim | Sim | N/A | N/A | N/A | Parcial | N/A | N/A |
+
+## Notas por formato
+
+| Área | Notas |
+|---|---|
+| PDF/HTML | Saídas visuais de referência. HTML é sanitizado; PDF usa o mesmo relatório renderizado com recursos de página/impressão. |
+| XLSX | Saída orientada a dados. Suporta estrutura de tabela, resumos, formatos numéricos/data, proteção contra injeção de fórmula e recursos visuais selecionados (ex.: data bars/estilos/configuração de impressão) quando implementados. Gráficos nativos dependem do tipo/capacidade. |
+| CSV | Saída plana de intercâmbio com cabeçalho/linhas e proteção contra injeção de fórmula. Sem estilo, imagens, gráficos ou layout visual composto. |
+| Markdown | Tabelas/seções legíveis em texto. Sem estilo ou semântica de layout rico/executável. |
+| JSON/JSONL | Saídas estruturadas para máquina. Preservam melhor a estrutura do resultado/payload; JSONL é linha a linha para streaming/ingestão. |
+| DOCX | Saída em documento editável. Suporta o conteúdo do relatório em formato de documento; paridade visual com HTML/PDF é parcial. |
+| Text | Projeção de texto visível sanitizado para LLM/RAG/busca. Sem semântica de layout/estilo/mídia. |
+| Parquet | Exportação colunar para analytics. Sem semântica visual/de layout de relatório. |
 
 ## Como usar esta matriz
 
