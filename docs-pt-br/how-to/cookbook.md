@@ -677,6 +677,146 @@ svg = response["result"]["content"][0]["text"]
 A ausência do extra `[barcode]` retorna saída `2` / `isError: true` com a dica
 de instalação; argumentos MCP inválidos reportam `structuredContent.field`.
 
+## Fatura (caso real)
+
+Uma fatura típica: campos de cabeçalho, itens, totais e PDF pronto para
+impressão. O mesmo payload também exporta para XLSX/CSV.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {
+        "title": "Fatura #2026-001",
+        "sub_title": "ACME Supplies",
+        "locale": "pt-BR",
+        "page": {"size": "A4", "orientation": "portrait"},
+    },
+    "layout": {
+        "customer": {"label": "Cliente"},
+        "issued_at": {"label": "Emissão", "format_mask": "date"},
+        "items": {
+            "$caption": "Itens",
+            "description": {"label": "Descrição"},
+            "qty": {"label": "Qtd", "format_mask": "int", "aggregate": "sum"},
+            "unit_price": {"label": "Preço unit.", "format_mask": "currency", "decimal": True},
+            "amount": {"label": "Valor", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+        },
+    },
+    "data": [
+        {
+            "customer": "Contoso Ltda.",
+            "issued_at": "2026-12-30",
+            "items": [
+                {"description": "Consultoria", "qty": 8, "unit_price": 150.00, "amount": 1200.00},
+                {"description": "Plano de suporte", "qty": 1, "unit_price": 300.00, "amount": 300.00},
+            ],
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Extrato bancário (caso real)
+
+Extrato com saldo inicial, movimentações e coluna de saldo acumulado.
+Use `decimal: True` para valores monetários.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Extrato bancário", "sub_title": "Dezembro 2026", "locale": "pt-BR"},
+    "layout": {
+        "account": {"label": "Conta"},
+        "moves": {
+            "date": {"label": "Data", "format_mask": "date"},
+            "description": {"label": "Descrição"},
+            "amount": {"label": "Valor", "format_mask": "currency", "decimal": True},
+            "balance": {"label": "Saldo", "format_mask": "currency", "running_balance": "amount", "decimal": True},
+        },
+    },
+    "data": [
+        {
+            "account": "001-9",
+            "moves": [
+                {"date": "2026-12-01", "description": "Saldo inicial", "amount": 1000.00},
+                {"date": "2026-12-10", "description": "Salário", "amount": 2500.00},
+                {"date": "2026-12-15", "description": "Utilidades", "amount": -320.45},
+            ],
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Board pack semanal (caso real)
+
+Um pacote gerencial de uma página misturando KPIs, tabela e gráficos com
+`sections`. Para um exemplo completo executável, veja `examples/board_pack.py`.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Board pack semanal", "sub_title": "Operações", "locale": "pt-BR"},
+    "sections": [
+        {"type": "kpi", "title": "Destaques", "items": [
+            {"label": "Receita", "value": 42000, "format_mask": "currency"},
+            {"label": "Pedidos", "value": 84, "format_mask": "int"},
+            {"label": "Taxa de reembolso", "value": 0.024, "format_mask": "percent"},
+        ]},
+        {"type": "table", "title": "Receita por região", "data": [
+            {"region": "Norte", "revenue": 25000},
+            {"region": "Sul", "revenue": 17000},
+        ], "layout": {
+            "region": {"label": "Região"},
+            "revenue": {"label": "Receita", "format_mask": "currency", "aggregate": "sum"},
+        }},
+        {"type": "chart", "title": "Pedidos por dia", "chart": {
+            "kind": "bar",
+            "labels": ["Seg", "Ter", "Qua", "Qui", "Sex"],
+            "values": [12, 18, 15, 20, 19],
+        }},
+        {"type": "text", "title": "Notas", "paragraphs": ["A taxa de reembolso permanece abaixo da meta de 3%."]},
+    ],
+}
+generate_pdf(payload)
+```
+
+## Log de auditoria (caso real)
+
+Uma visão de auditoria/exportação com filtro, ordenação e destaque de eventos
+de risco. O mesmo payload pode ser validado em CI antes da distribuição.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Log de auditoria", "locale": "pt-BR"},
+    "layout": {
+        "events": {
+            "$order_by": "-at",
+            "$print_when": {"field": "status", "in": ["ok", "negado"]},
+            "$row_rules": [{"field": "status", "equals": "negado", "background": "#FDECEC", "bold": True}],
+            "at": {"label": "Hora", "format_mask": "str"},
+            "user": {"label": "Usuário"},
+            "action": {"label": "Ação"},
+            "status": {"label": "Status"},
+            "ip": {"label": "IP"},
+        }
+    },
+    "data": [
+        {"events": [
+            {"at": "2026-12-30 10:15:00", "user": "alice", "action": "exportar", "status": "ok", "ip": "10.0.0.1"},
+            {"at": "2026-12-30 10:20:00", "user": "bob", "action": "login", "status": "negado", "ip": "10.0.0.9"},
+            {"at": "2026-12-30 10:25:00", "user": "carol", "action": "excluir", "status": "ignorado", "ip": "10.0.0.3"},
+        ]}
+    ],
+}
+generate_pdf(payload)
+```
+
 ## Comparar dois relatórios no CI
 
 `isis-report diff` renderiza ambos os payloads no formato escolhido e imprime um

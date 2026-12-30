@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "title": "Audit log",
+    "locale": "en-US"
+  },
+  "layout": {
+    "events": {
+      "$order_by": "-at",
+      "$print_when": {
+        "field": "status",
+        "in": [
+          "ok",
+          "denied"
+        ]
+      },
+      "$row_rules": [
+        {
+          "field": "status",
+          "equals": "denied",
+          "background": "#FDECEC",
+          "bold": true
+        }
+      ],
+      "at": {
+        "label": "Time",
+        "format_mask": "str"
+      },
+      "user": {
+        "label": "User"
+      },
+      "action": {
+        "label": "Action"
+      },
+      "status": {
+        "label": "Status"
+      },
+      "ip": {
+        "label": "IP"
+      }
+    }
+  },
+  "data": [
+    {
+      "events": [
+        {
+          "at": "2026-12-30 10:15:00",
+          "user": "alice",
+          "action": "export",
+          "status": "ok",
+          "ip": "10.0.0.1"
+        },
+        {
+          "at": "2026-12-30 10:20:00",
+          "user": "bob",
+          "action": "login",
+          "status": "denied",
+          "ip": "10.0.0.9"
+        }
+      ]
+    }
+  ]
+}

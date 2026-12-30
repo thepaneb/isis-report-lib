@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "title": "Invoice #2026-001",
+    "sub_title": "ACME Supplies",
+    "locale": "en-US",
+    "page": {
+      "size": "A4",
+      "orientation": "portrait"
+    }
+  },
+  "layout": {
+    "customer": {
+      "label": "Customer"
+    },
+    "issued_at": {
+      "label": "Issued",
+      "format_mask": "date"
+    },
+    "items": {
+      "$caption": "Items",
+      "description": {
+        "label": "Description"
+      },
+      "qty": {
+        "label": "Qty",
+        "format_mask": "int",
+        "aggregate": "sum"
+      },
+      "unit_price": {
+        "label": "Unit price",
+        "format_mask": "currency",
+        "decimal": true
+      },
+      "amount": {
+        "label": "Amount",
+        "format_mask": "currency",
+        "aggregate": "sum",
+        "decimal": true
+      }
+    }
+  },
+  "data": [
+    {
+      "customer": "Contoso Ltd.",
+      "issued_at": "2026-12-30",
+      "items": [
+        {
+          "description": "Consulting",
+          "qty": 8,
+          "unit_price": 150.0,
+          "amount": 1200.0
+        },
+        {
+          "description": "Support plan",
+          "qty": 1,
+          "unit_price": 300.0,
+          "amount": 300.0
+        }
+      ]
+    }
+  ]
+}
