@@ -40,6 +40,7 @@ nav = [
   ] },
   { "Reference" = [
     { "API reference" = "api.md" },
+    { "Output format parity" = "format-parity.md" },
     { "Toolbox" = "toolbox.md" },
     { "Gallery" = "gallery.md" },
     { "Support policy" = "support.md" },
