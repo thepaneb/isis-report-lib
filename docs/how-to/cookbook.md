@@ -673,6 +673,146 @@ svg = response["result"]["content"][0]["text"]
 A missing `[barcode]` extra returns exit `2` / `isError: true` with the install
 hint; invalid MCP arguments report `structuredContent.field`.
 
+## Invoice (real-world case)
+
+A typical invoice: header fields, line items, totals, notes and a print-ready
+PDF. The same payload also exports to XLSX/CSV.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {
+        "title": "Invoice #2026-001",
+        "sub_title": "ACME Supplies",
+        "locale": "en-US",
+        "page": {"size": "A4", "orientation": "portrait"},
+    },
+    "layout": {
+        "customer": {"label": "Customer"},
+        "issued_at": {"label": "Issued", "format_mask": "date"},
+        "items": {
+            "$caption": "Items",
+            "description": {"label": "Description"},
+            "qty": {"label": "Qty", "format_mask": "int", "aggregate": "sum"},
+            "unit_price": {"label": "Unit price", "format_mask": "currency", "decimal": True},
+            "amount": {"label": "Amount", "format_mask": "currency", "aggregate": "sum", "decimal": True},
+        },
+    },
+    "data": [
+        {
+            "customer": "Contoso Ltd.",
+            "issued_at": "2026-12-30",
+            "items": [
+                {"description": "Consulting", "qty": 8, "unit_price": 150.00, "amount": 1200.00},
+                {"description": "Support plan", "qty": 1, "unit_price": 300.00, "amount": 300.00},
+            ],
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Bank statement (real-world case)
+
+A statement with opening balance, movements and a running balance column.
+Use `decimal: True` for money.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Bank statement", "sub_title": "December 2026", "locale": "en-US"},
+    "layout": {
+        "account": {"label": "Account"},
+        "moves": {
+            "date": {"label": "Date", "format_mask": "date"},
+            "description": {"label": "Description"},
+            "amount": {"label": "Amount", "format_mask": "currency", "decimal": True},
+            "balance": {"label": "Balance", "format_mask": "currency", "running_balance": "amount", "decimal": True},
+        },
+    },
+    "data": [
+        {
+            "account": "001-9",
+            "moves": [
+                {"date": "2026-12-01", "description": "Opening balance", "amount": 1000.00},
+                {"date": "2026-12-10", "description": "Salary", "amount": 2500.00},
+                {"date": "2026-12-15", "description": "Utilities", "amount": -320.45},
+            ],
+        }
+    ],
+}
+generate_pdf(payload)
+```
+
+## Weekly board pack (real-world case)
+
+A one-page management pack mixing KPIs, a table and charts with `sections`.
+For a full runnable example see `examples/board_pack.py`.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Weekly board pack", "sub_title": "Operations", "locale": "en-US"},
+    "sections": [
+        {"type": "kpi", "title": "Highlights", "items": [
+            {"label": "Revenue", "value": 42000, "format_mask": "currency"},
+            {"label": "Orders", "value": 84, "format_mask": "int"},
+            {"label": "Refund rate", "value": 0.024, "format_mask": "percent"},
+        ]},
+        {"type": "table", "title": "Revenue by region", "data": [
+            {"region": "North", "revenue": 25000},
+            {"region": "South", "revenue": 17000},
+        ], "layout": {
+            "region": {"label": "Region"},
+            "revenue": {"label": "Revenue", "format_mask": "currency", "aggregate": "sum"},
+        }},
+        {"type": "chart", "title": "Orders by day", "chart": {
+            "kind": "bar",
+            "labels": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+            "values": [12, 18, 15, 20, 19],
+        }},
+        {"type": "text", "title": "Notes", "paragraphs": ["Refund rate remains below the 3% target."]},
+    ],
+}
+generate_pdf(payload)
+```
+
+## Audit log (real-world case)
+
+An audit/export view with filters, sorting and row highlighting for risky
+events. The same payload can be validated in CI before distribution.
+
+```python
+from isis_report_lib import generate_pdf
+
+payload = {
+    "meta": {"title": "Audit log", "locale": "en-US"},
+    "layout": {
+        "events": {
+            "$order_by": "-at",
+            "$print_when": {"field": "status", "in": ["ok", "denied"]},
+            "$row_rules": [{"field": "status", "equals": "denied", "background": "#FDECEC", "bold": True}],
+            "at": {"label": "Time", "format_mask": "str"},
+            "user": {"label": "User"},
+            "action": {"label": "Action"},
+            "status": {"label": "Status"},
+            "ip": {"label": "IP"},
+        }
+    },
+    "data": [
+        {"events": [
+            {"at": "2026-12-30 10:15:00", "user": "alice", "action": "export", "status": "ok", "ip": "10.0.0.1"},
+            {"at": "2026-12-30 10:20:00", "user": "bob", "action": "login", "status": "denied", "ip": "10.0.0.9"},
+            {"at": "2026-12-30 10:25:00", "user": "carol", "action": "delete", "status": "ignored", "ip": "10.0.0.3"},
+        ]}
+    ],
+}
+generate_pdf(payload)
+```
+
 ## Compare two reports in CI
 
 `isis-report diff` renders both payloads in the chosen output format and prints
